@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cove Home, right-click a page icon to edit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101014}
+a{color:inherit;text-decoration:none}a:hover{color:#63e2b7}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #63e2b7;outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav a,.nav button{width:40px;height:40px;display:grid;place-items:center;border-radius:4px;color:#a3a3ab;background:none;border:0}
+.nav a:hover,.nav button:hover{background:#1f1f24;color:#f0f0f2}
+.nav a.on{background:#17302a;color:#63e2b7}
+.grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-auto-rows:40px;gap:12px}
+.card{background:#18181c;border:1px solid #2d2d33;border-radius:4px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.card>h2{margin:0;padding:12px 16px;font-size:14px;line-height:20px;font-weight:600;color:#f0f0f2;border-bottom:1px solid #2d2d33}
+.card>div{flex:1;overflow:auto;min-height:0}
+.row{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:44px;border-bottom:1px solid #232328}
+.row:last-child{border-bottom:0}
+.row b{font-weight:500;color:#e6e6e9;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{font-size:12px;color:#9a9aa3;white-space:nowrap}
+.btn{height:32px;padding:0 14px;border:1px solid #47474f;border-radius:3px;background:none}.btn:hover{border-color:#63e2b7;color:#63e2b7}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#63e2b7;flex:none}
+@media(max-width:820px){.grid{display:flex;flex-direction:column}.nav{display:none!important}}
+svg.s{width:14px;height:14px}
+.swr{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;padding:0;border:0;background:none;font-weight:500;color:#e6e6e9}.sw{position:relative;width:36px;height:20px;border-radius:10px;background:#47474f}.sw:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}[aria-checked=true]>.sw{background:#63e2b7}[aria-checked=true]>.sw:after{left:19px;background:#0d2018}
+.slot{position:relative;display:flex;min-width:0}.slot>.card{flex:1}
+.cells{position:absolute;inset:0;background-image:linear-gradient(transparent 40px,#101014 40px),linear-gradient(90deg,#17171b calc(100% - 12px),transparent 0);background-size:100% 52px,calc((100% + 12px)/24) 52px}
+.ov{position:absolute;inset:0;border:0;border-radius:4px;background:rgba(16,16,20,.25);cursor:grab;touch-action:none;padding:0}.ov:hover{box-shadow:0 0 0 1px #63e2b7;background:none}.ov:active{cursor:grabbing}.ov[aria-pressed=true]{box-shadow:0 0 0 2px #63e2b7;background:none}
+.rz{position:absolute;right:0;bottom:0;width:26px;height:26px;border:0;background:none;cursor:nwse-resize;touch-action:none;padding:0}.rz:after{content:"";position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-right:2px solid #9a9aa3;border-bottom:2px solid #9a9aa3}
+.menu{position:absolute;z-index:5;width:220px;padding:4px;background:#222227;border:1px solid #3a3a42;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.menu button,.menu a,.add,.opts button{width:100%;box-sizing:border-box;min-height:36px;padding:0 12px;display:flex;align-items:center;gap:10px;border:0;border-radius:3px;background:none;text-align:left;color:#e6e6e9}.menu button:hover,.menu a:hover,.add:hover,.opts button:hover{background:#2d2d34;color:#63e2b7}
+.in{width:100%;height:34px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font:inherit;color:#e6e6e9;background:#101014;border:1px solid #47474f;border-radius:3px}.in:hover{border-color:#63e2b7}
+.opts{border:1px solid #3a3a42;border-radius:3px;background:#222227;padding:4px;margin-top:4px}
+.nav .menu .m{width:100%;height:36px;display:flex;place-items:normal;align-items:center;color:#e6e6e9}.nav .menu .m:hover{color:#63e2b7}
+</style>
+</helmet>
+<div onClick="{{ closeMenu }}" style="height: 100vh; min-height: 600px; display: flex; overflow: hidden; background: #101014; color: #c9c9cf; color-scheme: dark; font: 14px/20px system-ui, -apple-system, 'Segoe UI', sans-serif">
+<nav onKeyDown="{{ escape }}" class="nav" aria-label="Pages" style="width: 56px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #2d2d33; flex: none">
+<button aria-label="Show page names"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M9 3v18"></path></svg></button>
+<div style="position: relative"><a title="Home" aria-haspopup="menu" onContextMenu="{{ pages.Home.context }}" class="on" href="#" aria-label="Home" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></a><sc-if value="{{ pages.Home.open }}" hint-placeholder-val="{{ false }}"><div class="menu" role="group" aria-label="Home" style="left: 48px; top: 0"><div style="padding: 8px 12px 4px; font-size: 13px; color: #9a9aa3">Home</div><button class="m" onClick="{{ pages.Home.edit }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"></path></svg><span style="flex: 1">Edit layout</span></button><a class="m" href="settings.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"></path><circle cx="16" cy="6" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="14" cy="18" r="2"></circle></svg>Name, icon and address</a></div></sc-if></div>
+<div style="position: relative"><a title="School" aria-haspopup="menu" onContextMenu="{{ pages.School.context }}" href="#" aria-label="School"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></a><sc-if value="{{ pages.School.open }}" hint-placeholder-val="{{ false }}"><div class="menu" role="group" aria-label="School" style="left: 48px; top: 0"><div style="padding: 8px 12px 4px; font-size: 13px; color: #9a9aa3">School</div><button class="m" onClick="{{ pages.School.edit }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"></path></svg><span style="flex: 1">Edit layout</span></button><a class="m" href="settings.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"></path><circle cx="16" cy="6" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="14" cy="18" r="2"></circle></svg>Name, icon and address</a></div></sc-if></div>
+<div style="position: relative"><a title="Shelter" aria-haspopup="menu" onContextMenu="{{ pages.Shelter.context }}" href="#" aria-label="Shelter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg></a><sc-if value="{{ pages.Shelter.open }}" hint-placeholder-val="{{ false }}"><div class="menu" role="group" aria-label="Shelter" style="left: 48px; top: 0"><div style="padding: 8px 12px 4px; font-size: 13px; color: #9a9aa3">Shelter</div><button class="m" onClick="{{ pages.Shelter.edit }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"></path></svg><span style="flex: 1">Edit layout</span></button><a class="m" href="settings.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"></path><circle cx="16" cy="6" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="14" cy="18" r="2"></circle></svg>Name, icon and address</a></div></sc-if></div>
+<div style="position: relative"><a title="Server" aria-haspopup="menu" onContextMenu="{{ pages.Server.context }}" href="#" aria-label="Server"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg></a><sc-if value="{{ pages.Server.open }}" hint-placeholder-val="{{ false }}"><div class="menu" role="group" aria-label="Server" style="left: 48px; top: 0"><div style="padding: 8px 12px 4px; font-size: 13px; color: #9a9aa3">Server</div><button class="m" onClick="{{ pages.Server.edit }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"></path></svg><span style="flex: 1">Edit layout</span></button><a class="m" href="settings.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"></path><circle cx="16" cy="6" r="2"></circle><circle cx="8" cy="12" r="2"></circle><circle cx="14" cy="18" r="2"></circle></svg>Name, icon and address</a></div></sc-if></div>
+<span style="flex: 1"></span>
+<a href="settings.html" aria-label="A service has a problem" style="color: #f2c97d"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg></a>
+<a href="collections.html" aria-label="Collections"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0 M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0"></path></svg></a>
+<a href="settings.html" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></a>
+</nav>
+<main style="flex: 1; min-width: 0; overflow: auto; padding: 16px">
+
+<div class="grid" style="{{ gridStyle }}">
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="cells" aria-hidden="true"></div></sc-if>
+<sc-if value="{{ c.work.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.work.pos }}"><section class="card"><h2 style="display: flex; align-items: center; justify-content: space-between">Upcoming assignments<a href="#" aria-label="Canvas needs setup" title="Canvas needs setup" style="display: flex; color: #f2c97d"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20z"></path><path d="M12 10v4M12 17h.01"></path></svg></a></h2><div>
+<sc-for list="{{ work }}" as="w" hint-placeholder-count="9"><label class="row"><input type="checkbox" checked="{{ w.done }}" onChange="{{ w.toggle }}"><b style="{{ w.style }}">{{ w.title }}</b><small>{{ w.course }}</small><small style="width: 72px; text-align: right; color: {{ w.color }}">{{ w.due }}</small></label></sc-for>
+</div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Upcoming assignments: select or move" aria-pressed="{{ c.work.on }}" onPointerDown="{{ c.work.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.work.pick }}" onKeyDown="{{ c.work.key }}"></button><button class="rz" aria-label="Resize Upcoming assignments" onPointerDown="{{ c.work.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.notes.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.notes.pos }}"><section class="card"><h2>Notes</h2><div style="padding: 14px 16px; line-height: 22px"><p style="margin: 0 0 10px">Ask about moving the chem lab to Thursday.</p><p style="margin: 0 0 10px">The Pi needs a bigger SD card before the next backup. 64 GB is full by March at this rate.</p><p style="margin: 0">Bring old towels to the shelter on Saturday.</p></div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Notes: select or move" aria-pressed="{{ c.notes.on }}" onPointerDown="{{ c.notes.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.notes.pick }}" onKeyDown="{{ c.notes.key }}"></button><button class="rz" aria-label="Resize Notes" onPointerDown="{{ c.notes.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.bell.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.bell.pos }}"><section class="card"><h2>Bell schedule</h2><div>
+<div class="row"><small style="width: 44px">8:30</small><b>Chemistry</b><small>B204</small></div>
+<div class="row"><small style="width: 44px">9:25</small><b>English 11</b><small>A110</small></div>
+<div class="row" style="background: #17302a"><small style="width: 44px; color: #63e2b7">10:20</small><b style="color: #fff">Calculus</b><small style="color: #63e2b7">18 min left</small></div>
+<div class="row"><small style="width: 44px">11:15</small><b>Lunch</b></div>
+<div class="row"><small style="width: 44px">12:00</small><b>US History</b><small>C301</small></div>
+<div class="row"><small style="width: 44px">12:55</small><b>Computer Science</b><small>Lab 2</small></div>
+<div class="row"><small style="width: 44px">1:50</small><b>Spanish 3</b><small>A215</small></div>
+</div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Bell schedule: select or move" aria-pressed="{{ c.bell.on }}" onPointerDown="{{ c.bell.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.bell.pick }}" onKeyDown="{{ c.bell.key }}"></button><button class="rz" aria-label="Resize Bell schedule" onPointerDown="{{ c.bell.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.grades.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.grades.pos }}"><section class="card"><h2>Grades</h2><div>
+<sc-for list="{{ grades }}" as="g" hint-placeholder-count="6"><div class="row" style="min-height: 58px"><b>{{ g.name }}</b><span style="width: 84px; height: 4px; border-radius: 2px; background: #2d2d33"><span style="display: block; height: 4px; border-radius: 2px; background: #63e2b7; width: {{ g.pct }}%"></span></span><span style="width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: #f0f0f2">{{ g.pct }}%</span></div></sc-for>
+</div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Grades: select or move" aria-pressed="{{ c.grades.on }}" onPointerDown="{{ c.grades.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.grades.pick }}" onKeyDown="{{ c.grades.key }}"></button><button class="rz" aria-label="Resize Grades" onPointerDown="{{ c.grades.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.shifts.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.shifts.pos }}"><section class="card"><h2>Shelter shifts</h2><div>
+<div class="row" style="min-height: 62px"><b>Dog walking<br><small>Sat 16 Jan, 9:00 to 11:00</small></b><small style="color: #63e2b7">Signed up</small><button class="btn">Cancel</button></div>
+<div class="row" style="min-height: 62px"><b>Kennel cleaning<br><small>Sun 17 Jan, 8:00 to 10:00</small></b><small>2 spots</small><button class="btn">Sign up</button></div>
+<div class="row" style="min-height: 62px"><b>Adoption day<br><small>Sat 23 Jan, 12:00 to 16:00</small></b><small>5 spots</small><button class="btn">Sign up</button></div>
+</div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Shelter shifts: select or move" aria-pressed="{{ c.shifts.on }}" onPointerDown="{{ c.shifts.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.shifts.pick }}" onKeyDown="{{ c.shifts.key }}"></button><button class="rz" aria-label="Resize Shelter shifts" onPointerDown="{{ c.shifts.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.docker.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.docker.pos }}"><section class="card"><h2 style="display: flex; justify-content: space-between">Containers<span style="font-weight: 400; color: #ee9090">1 stopped</span></h2><div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #e88080"></i><b>sonarr</b><small style="color: #ee9090">Exited 12 min ago</small><button class="btn">Start</button></div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #63e2b7"></i><b>home-assistant</b><small>Up 21 days</small></div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #63e2b7"></i><b>jellyfin</b><small>Up 21 days</small></div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #63e2b7"></i><b>radarr</b><small>Up 6 days</small></div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #63e2b7"></i><b>mosquitto</b><small>Up 21 days</small></div>
+<div class="row"><i style="width: 8px; height: 8px; border-radius: 50%; background: #63e2b7"></i><b>cove</b><small>Up 3 days</small></div>
+</div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Containers: select or move" aria-pressed="{{ c.docker.on }}" onPointerDown="{{ c.docker.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.docker.pick }}" onKeyDown="{{ c.docker.key }}"></button><button class="rz" aria-label="Resize Containers" onPointerDown="{{ c.docker.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-if value="{{ c.room.show }}" hint-placeholder-val="{{ true }}"><div class="slot" style="{{ c.room.pos }}"><section class="card"><h2>Bedroom</h2><div style="display: flex; align-items: center; gap: 24px; padding: 0 16px"><span style="font-size: 32px; line-height: 40px; color: #f0f0f2">20.5°</span><span style="flex: 1; color: #9a9aa3">Heating to 21°</span><button class="btn" aria-pressed="{{ lamp }}" onClick="{{ toggleLamp }}" style="{{ lampStyle }}">{{ lampText }}</button></div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="Bedroom: select or move" aria-pressed="{{ c.room.on }}" onPointerDown="{{ c.room.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ c.room.pick }}" onKeyDown="{{ c.room.key }}"></button><button class="rz" aria-label="Resize Bedroom" onPointerDown="{{ c.room.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-if>
+<sc-for list="{{ added }}" as="a" hint-placeholder-count="0"><div class="slot" style="{{ a.pos }}"><section class="card"><h2>{{ a.name }}</h2><div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; text-align: center"><span>{{ a.msg }}</span><sc-if value="{{ a.missing }}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{ a.fix }}">Open settings</button></sc-if></div></section>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button class="ov" aria-label="{{ a.name }}: select or move" aria-pressed="{{ a.on }}" onPointerDown="{{ a.down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onClick="{{ a.pick }}" onKeyDown="{{ a.key }}"></button><button class="rz" aria-label="Resize {{ a.name }}" onPointerDown="{{ a.size }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}"></button></sc-if></div></sc-for>
+</div>
+</main>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><aside aria-label="Edit dashboard" style="width: 312px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; background: #18181c; border-left: 1px solid #2d2d33">
+<sc-if value="{{ listing }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 16px 12px; border-bottom: 1px solid #2d2d33"><h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600; color: #f0f0f2">Add a widget</h2><p style="margin: 0 0 12px; font-size: 13px; color: #a3a3ab">Or click a card to change its settings.</p><input class="in" type="search" aria-label="Search widgets" placeholder="Search widgets" value="{{ query }}" onChange="{{ search }}"></div>
+<div style="flex: 1; overflow: auto; min-height: 0; padding: 8px 4px"><sc-for list="{{ groups }}" as="g" hint-placeholder-count="5"><h3 style="margin: 8px 12px 2px; font-size: 13px; font-weight: 500; color: #9a9aa3">{{ g.name }}</h3><sc-for list="{{ g.items }}" as="w" hint-placeholder-count="3"><button class="add" onClick="{{ w.add }}"><span style="flex: 1">{{ w.name }}</span><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-for></sc-for><sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><p style="margin: 12px">No widget has that name.</p></sc-if></div></sc-if>
+<sc-if value="{{ configuring }}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 16px; border-bottom: 1px solid #2d2d33"><button onClick="{{ back }}" style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0; border: 0; background: none; color: #a3a3ab"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>All widgets</button><h2 style="margin: 6px 0 0; font-size: 16px; font-weight: 600; color: #f0f0f2">{{ sel.name }}</h2><p style="margin: 0; font-size: 13px; color: #a3a3ab">{{ sel.plugin }}</p></div>
+<div style="flex: 1; overflow: auto; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{ sel.fields }}" as="f" hint-placeholder-count="2"><div><sc-if value="{{ f.titled }}" hint-placeholder-val="{{ true }}"><div style="margin-bottom: 6px; font-weight: 500; color: #e6e6e9">{{ f.label }}</div></sc-if><sc-if value="{{ f.isSwitch }}" hint-placeholder-val="{{ false }}"><button class="swr" role="switch" aria-checked="{{ f.on }}" onClick="{{ f.flip }}"><span>{{ f.label }}</span><span class="sw" aria-hidden="true"></span></button></sc-if>
+<sc-if value="{{ f.isSelect }}" hint-placeholder-val="{{ true }}"><button class="in" aria-label="{{ f.label }}" aria-expanded="{{ f.open }}" onClick="{{ f.toggle }}" style="{{ f.style }}"><span>{{ f.value }}</span><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}"><div class="opts"><sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}">{{ o.name }}</button></sc-for></div></sc-if></sc-if>
+<sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ false }}"><input class="in" type="{{ f.type }}" aria-label="{{ f.label }}" value="{{ f.value }}" onChange="{{ f.change }}"></sc-if>
+<sc-if value="{{ f.hasMap }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ f.map }}" as="m" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 8px"><span style="line-height: 34px; color: #a3a3ab">{{ m.label }}</span><div><button class="in" aria-label="{{ m.label }}" aria-expanded="{{ m.open }}" onClick="{{ m.toggle }}" style="{{ m.style }}"><span>{{ m.value }}</span><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}"><div class="opts"><sc-for list="{{ m.options }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}">{{ o.name }}</button></sc-for></div></sc-if></div></div></sc-for></div></sc-if></div></sc-for>
+<sc-if value="{{ sel.empty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0">This widget has no settings.</p></sc-if>
+<button class="btn" onClick="{{ remove }}" style="align-self: flex-start; color: #ee9090">Remove card</button></div></sc-if>
+<div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #2d2d33"><button class="btn" style="flex: 1; height: 36px" onClick="{{ cancel }}">Cancel</button><button class="btn" style="flex: 1; height: 36px; background: #63e2b7; border-color: #63e2b7; color: #0d2018; font-weight: 600" onClick="{{ finish }}">Done</button></div>
+</aside></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const COLS = ['Assignments', 'Bell schedule', 'Books', 'Containers', 'Grades', 'Notes', 'Rooms', 'Shelter shifts'];
+const coll = (label, value, map, options) => ({ kind: 'collection', label, value, options: COLS, map: map.map((m) => ({ label: m, value: m, options: options || map })) });
+const pick = (label, value, options) => ({ kind: 'select', label, value, options });
+const num = (label, value) => ({ kind: 'input', type: 'number', label, value });
+const txt = (label, value) => ({ kind: 'input', type: 'text', label, value });
+const CARDS = [
+['work', 'Upcoming assignments', 'Canvas', 1, 1, 9, 10, [coll('Assignments', 'Assignments', ['Title', 'Course', 'Due', 'Done'], ['Title', 'Course', 'Due', 'Done', 'Points', 'My notes']), num('Days ahead', '14'), { kind: 'switch', label: 'Show finished', value: true }]],
+['notes', 'Text', 'Cove', 1, 11, 9, 6, [txt('Title', 'Notes')]],
+['bell', 'Bell schedule', 'Infinite Campus', 10, 1, 7, 8, [coll('Periods', 'Bell schedule', ['Name', 'Start', 'Room'])]],
+['grades', 'Grades', 'Infinite Campus', 10, 9, 7, 8, [coll('Grades', 'Grades', ['Course', 'Percent'])]],
+['shifts', 'Shelter shifts', 'Dog shelter', 17, 1, 8, 6, [coll('Shifts', 'Shelter shifts', ['Name', 'Start', 'End', 'Spots'])]],
+['docker', 'Containers', 'Docker', 17, 7, 8, 7, [coll('Containers', 'Containers', ['Name', 'State'])]],
+['room', 'Room', 'Home Assistant', 17, 14, 8, 3, [pick('Home Assistant', 'Home', ['Home']), pick('Room', 'Bedroom', ['Bedroom', 'Kitchen', 'Living room'])]]
+].map(([id, name, plugin, x, y, w, h, fields]) => ({ id, name, plugin, x, y, w, h, fields }));
+const PLUGINS = [
+['Cove', [['Text', 8, 4, () => [txt('Title', '')]], ['List', 8, 6, () => [coll('Records', '', ['Title', 'Done'])]], ['Button', 5, 3, () => [pick('Action', '', ['Start container', 'Submit assignment', 'Sign up for shift']), txt('Label', '')]], ['Table', 10, 6, () => [coll('Collection', '', [])]], ['Spacer', 6, 3, () => []]]],
+['Canvas', [['Upcoming assignments', 9, 8, () => [coll('Assignments', '', ['Title', 'Course', 'Due', 'Done']), num('Days ahead', '7'), { kind: 'switch', label: 'Show finished', value: false }]]]],
+['Docker', [['Containers', 8, 6, () => [coll('Containers', '', ['Name', 'State'])]]]],
+['Dog shelter', [['Shelter shifts', 8, 6, () => [coll('Shifts', '', ['Name', 'Start', 'End', 'Spots'])]]]],
+['Home Assistant', [['Room', 8, 3, () => [pick('Home Assistant', 'Home', ['Home']), pick('Room', '', ['Bedroom', 'Kitchen', 'Living room'])]]]],
+['Infinite Campus', [['Bell schedule', 7, 8, () => [coll('Periods', '', ['Name', 'Start', 'Room'])]], ['Grade calculator', 8, 6, () => [coll('Grades', '', ['Course', 'Percent'])]], ['Grades', 7, 8, () => [coll('Grades', '', ['Course', 'Percent'])]]]]
+];
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function settle(cards, active) {
+const placed = [];
+const rank = (c) => c.y - (c.id === active ? 0.5 : 0);
+[...cards].sort((a, b) => rank(a) - rank(b) || a.x - b.x).forEach((c) => {
+const n = { ...c }; const bad = () => placed.some((p) => hit(p, n));
+while (bad()) n.y++;
+while (n.y > 1) { n.y--; if (bad()) { n.y++; break; } }
+placed.push(n);
+});
+return cards.map((c) => placed.find((p) => p.id === c.id));
+}
+class Component extends DCLogic {
+state = { done: { 1: true }, lamp: true, cards: CARDS, saved: CARDS, query: '', open: null, next: 1, ...{} };
+change(id, fn) { this.setState((s) => ({ cards: settle(s.cards.map((c) => c.id === id ? fn(c) : c), id) })); }
+grab(e, id, mode) {
+const g = e.currentTarget.closest('.grid').getBoundingClientRect();
+const rows = this.rows();
+e.currentTarget.setPointerCapture(e.pointerId);
+this.drag = { id, mode, x: e.clientX, y: e.clientY, cw: g.width / 24, ch: g.height / (rows * 52 - 12) * 52, from: this.state.cards, moved: false };
+}
+rows() { return Math.max(...this.state.cards.map((c) => c.y + c.h - 1), 1) + (this.state.editing ? 4 : 0); }
+move = (e) => {
+const d = this.drag; if (!d) return;
+const dx = Math.round((e.clientX - d.x) / d.cw), dy = Math.round((e.clientY - d.y) / d.ch);
+if (!d.moved && !dx && !dy) return;
+d.moved = true;
+const cards = d.from.map((c) => c.id !== d.id ? c : d.mode === 'move'
+? { ...c, x: Math.max(1, Math.min(25 - c.w, c.x + dx)), y: Math.max(1, c.y + dy) }
+: { ...c, w: Math.max(5, Math.min(25 - c.x, c.w + dx)), h: Math.max(3, c.h + dy) });
+this.setState({ cards: settle(cards, d.id) });
+};
+up = () => { this.skip = !!(this.drag && this.drag.moved); this.drag = null; };
+add(name, plugin, w, h, fields) {
+this.setState((s) => {
+const c = { id: 'new' + s.next, name, plugin, w, h, x: 1, y: 1, fields, added: true };
+find: for (let y = 1; ; y++) for (let x = 1; x <= 25 - w; x++) { c.x = x; c.y = y; if (!s.cards.some((o) => hit(o, c))) break find; }
+return { cards: settle([...s.cards, c]), next: s.next + 1, selected: c.id, open: null };
+});
+}
+setField(i, fn) { this.setState((s) => ({ open: null, cards: s.cards.map((c) => c.id === s.selected ? { ...c, fields: c.fields.map((f, j) => j === i ? fn(f) : f) } : c) })); }
+control(key, f, set) {
+const open = this.state.open === key;
+return { label: f.label, value: f.value || 'Choose...', open, style: f.value ? '' : 'border-color: #f2c97d; color: #f2c97d', toggle: () => this.setState({ open: open ? null : key }), options: (f.options || []).map((name) => ({ name, pick: () => set(name) })) };
+}
+renderVals() {
+const s = this.state, editing = !!s.editing;
+const base = (() => {
+const work = [['Titration lab report','Chemistry','Today','#f2c97d'],['Read chapters 9 and 10','English 11','Today','#f2c97d'],['Problem set 14','Calculus','Tomorrow'],['Vocabulary quiz 6','Spanish 3','Thu 14 Jan'],['Linked list exercise','Comp Sci','Fri 15 Jan'],['Reconstruction essay draft','US History','Fri 15 Jan'],['Limits review','Calculus','Mon 18 Jan'],['Gas laws worksheet','Chemistry','Tue 19 Jan'],['Peer review, essay 2','English 11','Wed 20 Jan'],['Group project outline','Comp Sci','Fri 22 Jan']]
+.map((w, i) => { const done = !!this.state.done[i]; return { title: w[0], course: w[1], due: w[2], color: done ? '#9a9aa3' : (w[3] || '#c9c9cf'), done, style: done ? 'text-decoration: line-through; color: #9a9aa3' : '', toggle: () => this.setState({ done: { ...this.state.done, [i]: !done } }) }; });
+const grades = [['Chemistry',91],['English 11',88],['Calculus',94],['US History',86],['Computer Science',98],['Spanish 3',90]].map(([name, pct]) => ({ name, pct }));
+const lamp = this.state.lamp;
+return { work, grades, lamp, lampText: lamp ? 'Lamp on' : 'Lamp off', lampStyle: lamp ? 'border-color: #63e2b7; color: #63e2b7' : '', toggleLamp: () => this.setState({ lamp: !lamp }) };
+})();
+const view = (c) => {
+const lack = c.fields.find((f) => f.kind !== 'input' && f.kind !== 'switch' && !f.value);
+return { show: true, name: c.name, pos: `grid-area: ${c.y} / ${c.x} / span ${c.h} / span ${c.w}`, on: s.selected === c.id,
+missing: !!lack, msg: lack ? 'Choose ' + ({ collection: 'a collection', select: lack.label === 'Action' ? 'an action' : 'a room' })[lack.kind] : c.name === 'Spacer' ? 'Empty space' : c.fields[0] && c.fields[0].value ? 'Shows ' + c.fields[0].value : 'Nothing written yet',
+fix: () => this.setState((t) => ({ editing: true, saved: t.editing ? t.saved : t.cards, selected: c.id })),
+down: (e) => this.grab(e, c.id, 'move'), size: (e) => this.grab(e, c.id, 'size'),
+pick: () => { if (this.skip) { this.skip = false; return; } this.setState({ selected: c.id, open: null }); },
+key: (e) => {
+const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.setState((t) => ({ selected: null, cards: settle(t.cards.filter((o) => o.id !== c.id)) })); }
+if (d) { e.preventDefault(); this.change(c.id, (o) => e.shiftKey ? { ...o, w: Math.max(5, Math.min(25 - o.x, o.w + d[0])), h: Math.max(3, o.h + d[1]) } : { ...o, x: Math.max(1, Math.min(25 - o.w, o.x + d[0])), y: Math.max(1, o.y + d[1]) }); }
+} };
+};
+const c = {}; CARDS.forEach((k) => { const live = s.cards.find((o) => o.id === k.id); c[k.id] = live ? view(live) : { show: false }; });
+const chosen = editing && s.cards.find((o) => o.id === s.selected);
+const sel = chosen ? { name: chosen.name, plugin: chosen.plugin, empty: !chosen.fields.length, fields: chosen.fields.map((f, i) => ({
+...this.control('f' + i, f, (v) => this.setField(i, (o) => ({ ...o, value: v }))),
+...(f.kind === 'input' ? { value: f.value } : {}), isSelect: f.kind !== 'input' && f.kind !== 'switch', isSwitch: f.kind === 'switch', titled: f.kind !== 'switch', on: !!f.value, flip: () => this.setField(i, (o) => ({ ...o, value: !o.value })), isInput: f.kind === 'input', type: f.type || 'text',
+change: (e) => { const v = e.target.value; this.setField(i, (o) => ({ ...o, value: v })); },
+hasMap: !!(f.map && f.map.length && f.value),
+map: (f.map || []).map((m, j) => this.control('f' + i + 'm' + j, m, (v) => this.setField(i, (o) => ({ ...o, map: o.map.map((q, k) => k === j ? { ...q, value: v } : q) }))))
+})) } : { fields: [] };
+const q = s.query.trim().toLowerCase();
+const groups = PLUGINS.map(([name, items]) => ({ name, items: items.filter((w) => (w[0] + ' ' + name).toLowerCase().includes(q)).map(([n, w, h, f]) => ({ name: n, add: () => this.add(n, name, w, h, f()) })) })).filter((g) => g.items.length);
+const rows = this.rows();
+return { ...base, c, added: s.cards.filter((o) => o.added).map(view), sel, groups, none: !groups.length, query: s.query, search: (e) => this.setState({ query: e.target.value }),
+editing, viewing: !editing, pages: Object.fromEntries(['Home', 'School', 'Shelter', 'Server'].map((n) => [n, { open: s.menu === n && !editing, context: (e) => { e.preventDefault(); if (!editing) this.setState({ menu: n }); }, edit: () => n === 'Home' ? this.setState({ editing: true, menu: null, saved: s.cards, selected: null, query: '' }) : this.setState({ menu: null }) }])),
+closeMenu: () => { if (this.state.menu) this.setState({ menu: null }); }, escape: (e) => { if (e.key === 'Escape') this.setState({ menu: null }); }, listing: editing && !chosen, configuring: !!chosen, move: this.move, up: this.up,
+gridStyle: `position: relative; grid-template-rows: repeat(${rows}, 40px)` + (editing ? '; zoom: 0.78' : ''),
+back: () => this.setState({ selected: null, open: null }),
+remove: () => this.setState({ selected: null, cards: settle(s.cards.filter((o) => o.id !== s.selected)) }),
+cancel: () => this.setState({ editing: false, selected: null, cards: s.saved }),
+finish: () => this.setState({ editing: false, selected: null, saved: s.cards }) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>settings-page-document</title>
+<!-- Static copy of a design screen, for reading. Behaviour is in ../../prototypes and DESIGN.md. -->
+<link rel="stylesheet" href="../../tokens/cove-dark.css">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:var(--primary)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}svg.s{width:14px;height:14px}
+.nav a,.nav button{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--radius);color:var(--muted-foreground);background:none;border:0}.nav a:hover,.nav button:hover{background:var(--secondary);color:var(--heading)}.nav .on{background:var(--accent);color:var(--primary)}
+.cat{height:36px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:var(--radius);background:none;text-align:left}.cat:hover{background:var(--secondary)}.cat[aria-current=page]{background:var(--accent);color:var(--primary)}
+.list{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding-right:16px;border-bottom:1px solid var(--border)}.item:last-child{border-bottom:0}.item:hover{background:var(--secondary)}
+.hit{flex:1;min-width:0;min-height:60px;padding:0 0 0 16px;display:flex;align-items:center;gap:14px;border:0;background:none;text-align:left;touch-action:none}
+.item{position:relative}.item .hit:after{content:"";position:absolute;inset:0}.item>.btn{position:relative;z-index:1}
+.hit b{display:block;font-weight:500;color:var(--heading)}.sub{font-size:13px;color:var(--muted-foreground)}
+.h{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--muted-foreground)}
+.btn{height:32px;padding:0 14px;border:1px solid var(--input);border-radius:var(--radius);background:none;white-space:nowrap}.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.fill{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.add,.opts button{width:100%;box-sizing:border-box;min-height:36px;padding:0 12px;display:flex;align-items:center;gap:10px;border:0;border-radius:var(--radius);background:none;text-align:left;color:var(--heading)}.add:hover,.opts button:hover{background:var(--secondary);color:var(--primary)}
+.in{width:100%;height:34px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font:inherit;color:var(--heading);background:var(--background);border:1px solid var(--input);border-radius:var(--radius)}.in:hover{border-color:var(--primary)}
+.in::placeholder{color:var(--muted-foreground)}.opts{border:1px solid var(--input);border-radius:var(--radius);background:var(--popover);padding:4px;margin-top:4px}
+.ic{height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius);background:none;padding:0}.ic:hover{background:var(--secondary)}.ic[aria-pressed=true]{border-color:var(--primary);color:var(--primary)}
+.th{padding:0;border:0;background:none;text-align:left}.th>span:first-child{outline:1px solid var(--border)}.th[aria-pressed=true]>span:first-child{outline:2px solid var(--primary)}
+.swr{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:0;background:none;text-align:left;font-weight:500;color:var(--heading)}.sw{position:relative;width:36px;height:20px;flex:none;border-radius:10px;background:var(--input)}.sw:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}[aria-checked=true]>.sw{background:var(--primary)}[aria-checked=true]>.sw:after{left:19px;background:var(--primary-foreground)}
+.tag{font-size:12px;line-height:18px;padding:0 8px;border:1px solid var(--input);border-radius:var(--radius);color:var(--foreground)}
+.fld{width:100%;min-height:52px;padding:0 12px 0 8px;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;color:var(--heading);cursor:grab;touch-action:none}.fld:last-child{border-bottom:0}.fld:hover{background:var(--secondary)}
+.item>.swr{position:relative;z-index:1}.chip{height:26px;padding:0 8px;border:1px solid var(--input);border-radius:var(--radius);background:none;font-size:13px}.chip:hover{border-color:var(--primary);color:var(--primary)}.sec{display:flex;flex-direction:column;gap:8px}.sec>h3{margin:0;font-size:14px;font-weight:600;color:var(--heading)}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--primary);flex:none}
+@media(max-width:900px){.wrap{flex-direction:column;height:auto!important;overflow:visible!important}.nav{display:none!important}.wrap>*{width:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap" style="height: 100vh; min-height: 600px; display: flex; overflow: hidden; background: var(--background); color: var(--foreground); font: 14px / 20px system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;"><nav class="nav" aria-label="Pages" style="width: 56px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--border); flex: 0 0 auto;"><button aria-label="Show page names"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M9 3v18"></path></svg></button>
+<a href="dashboard.html" title="Home" aria-label="Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></a><a href="dashboard.html" title="School" aria-label="School"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></a><a href="dashboard.html" title="Shelter" aria-label="Shelter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg></a><a href="dashboard.html" title="Server" aria-label="Server"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg></a><span style="flex: 1 1 0%;"></span><button aria-label="A service has a problem" title="A service has a problem" style="color: var(--warning);"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg></button>
+<a href="collections.html" aria-label="Collections" title="Collections"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0 M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0"></path></svg></a><a class="on" href="#" aria-label="Settings" title="Settings" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></a></nav>
+<aside aria-label="Settings" style="width: 200px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); flex: 0 0 auto;"><button class="cat" aria-current="false"><span class="sc-interp">Services</span><span style="font-size: 13px; color: var(--warning);"><span class="sc-interp">2 problems</span></span></button>
+<button class="cat" aria-current="page"><span class="sc-interp">Pages</span></button>
+<button class="cat" aria-current="false"><span class="sc-interp">Plugins</span><span style="font-size: 13px; color: var(--primary);"><span class="sc-interp">1 update</span></span></button>
+<button class="cat" aria-current="false"><span class="sc-interp">Theme</span></button>
+</aside>
+<main style="flex: 1 1 0%; min-width: 0px; overflow: auto; padding: 16px;"><h2 class="h">In the sidebar. Drag to reorder.</h2>
+<div class="list"><div class="item" style=""><button class="hit" style="min-height: 48px; cursor: grab;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Home</span></b><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/home</span></span></button>
+</div>
+<div class="item" style=""><button class="hit" style="min-height: 48px; cursor: grab;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">School</span></b><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/school</span></span></button>
+</div>
+<div class="item" style=""><button class="hit" style="min-height: 48px; cursor: grab;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Shelter</span></b><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/shelter</span></span></button>
+</div>
+<div class="item" style=""><button class="hit" style="min-height: 48px; cursor: grab;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Server</span></b><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/server</span></span></button>
+</div>
+</div>
+<h2 class="h" style="margin-top: 24px;">Not in the sidebar</h2>
+<div class="list"><div class="item" style=""><button class="hit" style="min-height: 48px; cursor: pointer;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Books</span></b><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/books</span></span></button>
+</div>
+<div class="item" style=""><button class="hit" style="min-height: 48px; cursor: pointer;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M8 6L16 6 M16 14L16 18 M16 10h.01 M12 10h.01 M8 10h.01 M12 14h.01 M8 14h.01 M12 18h.01 M8 18h.01"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Grade calculator</span></b><span class="tag"><span class="sc-interp">Infinite Campus</span></span><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/grade-calculator</span></span></button>
+</div>
+<div class="item" style="background: var(--accent);"><button class="hit" style="min-height: 48px; cursor: pointer;"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4 M2 6h4 M2 10h4 M2 14h4 M2 18h4 M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg><b style="flex: 1 1 0%;"><span class="sc-interp">Reading notes</span></b><span class="tag"><span class="sc-interp">Document</span></span><span class="sub" style="width: 132px; text-align: right;"><span class="sc-interp">/reading-notes</span></span></button>
+</div>
+</div>
+</main>
+<aside aria-label="Details" style="width: 352px; flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border);"><div style="padding: 12px 16px; border-bottom: 1px solid var(--border);"><button style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0px; border: 0px; background: none; color: var(--muted-foreground);"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span class="sc-interp">Add a page</span></button>
+<h2 style="margin: 6px 0px 0px; font-size: 16px; font-weight: 600; color: var(--heading);"><span class="sc-interp">Reading notes</span></h2>
+<p class="sub" style="margin: 0px;"><span class="sc-interp">Document</span></p>
+</div>
+<div style="flex: 1 1 0%; overflow: auto; min-height: 0px; padding: 16px; display: flex; flex-direction: column; gap: 18px;"><div><div style="margin-bottom: 6px; font-weight: 500; color: var(--heading);"><span class="sc-interp">Name</span></div>
+<input class="in" type="text" autocomplete="off" aria-label="Name" placeholder="" value="Reading notes" style=""></div>
+<div><div style="margin-bottom: 6px; font-weight: 500; color: var(--heading);"><span class="sc-interp">Icon</span></div>
+<input class="in" type="search" aria-label="Search icons" placeholder="Search icons" value="" style="margin-bottom: 8px;"><div style="display: grid; grid-template-columns: repeat(6, minmax(0px, 1fr)); gap: 4px;"><button class="ic" aria-label="notebook-pen" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4 M2 6h4 M2 10h4 M2 14h4 M2 18h4 M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg></button>
+<button class="ic" aria-label="house" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button>
+<button class="ic" aria-label="graduation-cap" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></button>
+<button class="ic" aria-label="paw-print" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg></button>
+<button class="ic" aria-label="server" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg></button>
+<button class="ic" aria-label="calculator" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M8 6L16 6 M16 14L16 18 M16 10h.01 M12 10h.01 M8 10h.01 M12 14h.01 M8 14h.01 M12 18h.01 M8 18h.01"></path></svg></button>
+<button class="ic" aria-label="book-open" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"></path></svg></button>
+<button class="ic" aria-label="file-text" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5 M10 9H8 M16 13H8 M16 17H8"></path></svg></button>
+<button class="ic" aria-label="star" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"></path></svg></button>
+<button class="ic" aria-label="calendar" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3 M16 2v3 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M3 9h18"></path></svg></button>
+<button class="ic" aria-label="list" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01 M3 12h.01 M3 19h.01 M8 5h13 M8 12h13 M8 19h13"></path></svg></button>
+<button class="ic" aria-label="lightbulb" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5 M9 18h6 M10 22h4"></path></svg></button>
+<button class="ic" aria-label="school" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-3a2 2 0 0 0-4 0v3 M18 4.933V21 M0 0m4 6 7.106-3.79a2 2 0 0 1 1.788 0L20 6 M0 0m6 11-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11 M6 4.933V21 M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path></svg></button>
+<button class="ic" aria-label="university" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-3a2 2 0 0 0-4 0v3 M18 12h.01 M18 16h.01 M22 7a1 1 0 0 0-1-1h-2a2 2 0 0 1-1.143-.359L13.143 2.36a2 2 0 0 0-2.286-.001L6.143 5.64A2 2 0 0 1 5 6H3a1 1 0 0 0-1 1v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z M6 12h.01 M6 16h.01 M10 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path></svg></button>
+<button class="ic" aria-label="backpack" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M8 10h8 M8 18h8 M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6 M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg></button>
+<button class="ic" aria-label="pencil" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z M0 0m15 5 4 4"></path></svg></button>
+<button class="ic" aria-label="pen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg></button>
+<button class="ic" aria-label="ruler" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z M0 0m14.5 12.5 2-2 M0 0m11.5 9.5 2-2 M0 0m8.5 6.5 2-2 M0 0m17.5 15.5 2-2"></path></svg></button>
+</div>
+</div>
+<div><div style="margin-bottom: 6px; font-weight: 500; color: var(--heading);"><span class="sc-interp">Address</span></div>
+<input class="in" type="text" autocomplete="off" aria-label="Address" placeholder="/reading-notes" value="" style=""><p class="sub" style="margin: 6px 0px 0px;"><span class="sc-interp">Made from the name unless you set one.</span></p>
+</div>
+<div><button class="swr" role="switch" aria-checked="false"><span><span class="sc-interp">Show in the sidebar</span></span><span class="sw" aria-hidden="true"></span></button>
+</div>
+<div><button class="swr" role="switch" aria-checked="false"><span><span class="sc-interp">Open ready to edit</span></span><span class="sw" aria-hidden="true"></span></button>
+<p class="sub" style="margin: 6px 0px 0px;"><span class="sc-interp">When off, the document opens for reading and you press Edit to change it.</span></p>
+</div>
+<div><button class="btn" style="color: var(--destructive);"><span class="sc-interp">Delete page</span></button>
+<p class="sub" style="margin: 6px 0px 0px;"><span class="sc-interp">Its text is deleted too. Collections and their records stay.</span></p>
+</div>
+</div>
+<div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border);"><button class="btn" style="flex: 1 1 0%; height: 36px;">Cancel</button>
+<button class="btn fill" style="flex: 1 1 0%; height: 36px;">Save</button>
+</div>
+</aside>
+</div>
+</body>
+</html>

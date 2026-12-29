@@ -1,0 +1,28 @@
+/* Cove Dark. The default theme. */
+:root {
+  color-scheme: dark;
+  --background: #101014;  /* page */
+  --foreground: #c9c9cf;  /* normal text */
+  --heading: #f0f0f2;  /* titles, names, values. NOT a shadcn name: added by this design */
+  --card: #18181c;  /* cards, tables, right sidebar */
+  --card-foreground: #c9c9cf;
+  --popover: #222227;  /* menus, messages */
+  --popover-foreground: #f0f0f2;
+  --primary: #63e2b7;  /* accent, focus, filled button */
+  --primary-foreground: #0d2018;  /* text on primary */
+  --secondary: #1f1f24;  /* hover background */
+  --secondary-foreground: #f0f0f2;
+  --muted: #1f1f24;
+  --muted-foreground: #9a9aa3;  /* labels, hints, secondary text */
+  --accent: #17302a;  /* selected row or page */
+  --accent-foreground: #63e2b7;  /* text on accent */
+  --destructive: #ee9090;  /* errors, failures, delete */
+  --destructive-foreground: #2a0f0f;  /* text on destructive */
+  --success: #63e2b7;  /* working, running */
+  --warning: #f2c97d;  /* problems that may fix themselves */
+  --warning-foreground: #2a1c05;  /* text on warning */
+  --border: #2d2d33;  /* lines and card edges */
+  --input: #47474f;  /* edges of inputs and outlined buttons, switch when off */
+  --ring: #63e2b7;  /* focus outline */
+  --radius: 4px;
+}

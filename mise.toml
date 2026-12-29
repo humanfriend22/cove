@@ -1,0 +1,45 @@
+[tools]
+node = "26"
+pnpm = "11.17.0"
+watchexec = "2"
+
+[env]
+_.file = ".env"
+_.path = "node_modules/.bin"
+
+[tasks."build:ui"]
+run = "vp -C src/ui build"
+
+[tasks."build:server"]
+run = "vp build --config tools/build/server.config.ts"
+
+[tasks."build:plugin"]
+usage = 'arg "<id>" var=#true'
+run = "for id in $usage_id; do vp -C plugins/$id build --config ../../tools/build/plugin.config.ts || exit; done"
+
+[tasks."build:plugins"]
+run = "mise run build:plugin $(ls plugins)"
+
+[tasks."build"]
+depends = ["build:ui", "build:server", "build:plugins"]
+
+[tasks.server]
+depends = ["build:plugins"]
+run = "exec node src/cli/index.ts serve"
+
+[tasks.start]
+depends = ["build:ui"]
+run = "exec mise run server"
+
+[tasks."dev:ui"]
+run = "vp -C src/ui dev"
+
+[tasks."dev:server"]
+run = "mise watch --restart --watch src --watch plugins --ignore 'src/ui/**' server"
+
+[tasks.dev]
+depends = ["dev:ui", "dev:server"]
+
+[tasks.check]
+env = { TSRS_LINT_RUN_EXTERNAL_CODE = 1 }
+run = ["vp check", "svelte-check --tsconfig src/ui/tsconfig.json"]

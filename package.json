@@ -1,0 +1,33 @@
+{
+  "name": "app",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "dependencies": {
+    "@cove/sdk": "workspace:*",
+    "@hono/node-server": "^2.2.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "hono": "^5.0.5",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26",
+    "@types/ws": "^8.18.2",
+    "bits-ui": "^2.24.3",
+    "drizzle-kit": "1.0.0-rc.6",
+    "gridstack": "^14.1.1",
+    "lucide-static": "^1.96.0",
+    "sv-router": "^0.20.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7",
+    "vite-plus": "^1.11.0"
+  },
+  "packageManager": "pnpm@11.17.0"
+}

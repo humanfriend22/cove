@@ -1,0 +1,10 @@
+node_modules
+.env*
+!.env.example
+*.log
+.DS_Store
+
+# The migrations are part of Cove, the rest of data/ is local
+/data/*
+!/data/migrations
+/build

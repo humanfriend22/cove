@@ -1,0 +1,6 @@
+packages:
+  - src/sdk
+  - plugins/*
+
+allowBuilds:
+  esbuild: true

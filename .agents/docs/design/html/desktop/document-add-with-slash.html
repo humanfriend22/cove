@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>document-add-with-slash</title>
+<!-- Static copy of a design screen, for reading. Behaviour is in ../../prototypes and DESIGN.md. -->
+<link rel="stylesheet" href="../../tokens/cove-dark.css">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:var(--primary)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}svg.s{width:14px;height:14px}
+.nav a,.nav button{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--radius);color:var(--muted-foreground);background:none;border:0}.nav a:hover,.nav button:hover{background:var(--secondary);color:var(--heading)}.nav .on{background:var(--accent);color:var(--primary)}
+.cat{height:36px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:var(--radius);background:none;text-align:left}.cat:hover{background:var(--secondary)}.cat[aria-current=page]{background:var(--accent);color:var(--primary)}
+.list{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding-right:16px;border-bottom:1px solid var(--border)}.item:last-child{border-bottom:0}.item:hover{background:var(--secondary)}
+.hit{flex:1;min-width:0;min-height:60px;padding:0 0 0 16px;display:flex;align-items:center;gap:14px;border:0;background:none;text-align:left;touch-action:none}
+.item{position:relative}.item .hit:after{content:"";position:absolute;inset:0}.item>.btn{position:relative;z-index:1}
+.hit b{display:block;font-weight:500;color:var(--heading)}.sub{font-size:13px;color:var(--muted-foreground)}
+.h{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--muted-foreground)}
+.btn{height:32px;padding:0 14px;border:1px solid var(--input);border-radius:var(--radius);background:none;white-space:nowrap}.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.fill{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.add,.opts button{width:100%;box-sizing:border-box;min-height:36px;padding:0 12px;display:flex;align-items:center;gap:10px;border:0;border-radius:var(--radius);background:none;text-align:left;color:var(--heading)}.add:hover,.opts button:hover{background:var(--secondary);color:var(--primary)}
+.in{width:100%;height:34px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font:inherit;color:var(--heading);background:var(--background);border:1px solid var(--input);border-radius:var(--radius)}.in:hover{border-color:var(--primary)}
+.in::placeholder{color:var(--muted-foreground)}.opts{border:1px solid var(--input);border-radius:var(--radius);background:var(--popover);padding:4px;margin-top:4px}
+.ic{height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius);background:none;padding:0}.ic:hover{background:var(--secondary)}.ic[aria-pressed=true]{border-color:var(--primary);color:var(--primary)}
+.th{padding:0;border:0;background:none;text-align:left}.th>span:first-child{outline:1px solid var(--border)}.th[aria-pressed=true]>span:first-child{outline:2px solid var(--primary)}
+.swr{width:100%;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:0;background:none;text-align:left;font-weight:500;color:var(--heading)}.sw{position:relative;width:36px;height:20px;flex:none;border-radius:10px;background:var(--input)}.sw:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}[aria-checked=true]>.sw{background:var(--primary)}[aria-checked=true]>.sw:after{left:19px;background:var(--primary-foreground)}
+.tag{font-size:12px;line-height:18px;padding:0 8px;border:1px solid var(--input);border-radius:var(--radius);color:var(--foreground)}
+.fld{width:100%;min-height:52px;padding:0 12px 0 8px;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;color:var(--heading);cursor:grab;touch-action:none}.fld:last-child{border-bottom:0}.fld:hover{background:var(--secondary)}
+.item>.swr{position:relative;z-index:1}.chip{height:26px;padding:0 8px;border:1px solid var(--input);border-radius:var(--radius);background:none;font-size:13px}.chip:hover{border-color:var(--primary);color:var(--primary)}.sec{display:flex;flex-direction:column;gap:8px}.sec>h3{margin:0;font-size:14px;font-weight:600;color:var(--heading)}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--primary);flex:none}
+@media(max-width:900px){.wrap{flex-direction:column;height:auto!important;overflow:visible!important}.nav{display:none!important}.wrap>*{width:auto!important}}
+.menu{position:absolute;z-index:8;padding:4px;background:var(--popover);border:1px solid var(--input);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.page{position:relative;width:100%;max-width:720px;margin:0 auto;padding:40px 0 0;font-size:16px;line-height:26px}
+.blk{position:relative}.gut{position:absolute;left:-60px;width:56px;height:24px;display:flex;justify-content:flex-end;gap:2px;opacity:0}.blk:hover>.gut,.gut:focus-within{opacity:1}
+.gb{width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--radius);background:none;color:var(--muted-foreground)}.gb:hover{background:var(--popover);color:var(--heading)}.gb.g{cursor:grab;touch-action:none}
+.ed{position:relative;flex:1;min-width:0;outline:0;padding:3px 0;color:var(--foreground);overflow-wrap:anywhere;white-space:pre-wrap}.ed.h1{font-size:28px;line-height:36px;font-weight:600;color:var(--heading);padding:4px 0 8px}.ed.h2{font-size:19px;line-height:26px;font-weight:600;color:var(--heading);padding:24px 0 6px}.ed.quote{border-left:2px solid var(--input);padding-left:16px;color:var(--heading)}
+.ed b,.ed strong{color:var(--heading)}.ed a{color:var(--primary);text-decoration:underline}.ed[data-bare=yes]:before{content:attr(data-hint);position:absolute;color:var(--muted-foreground);opacity:0;pointer-events:none}.ed[data-bare=yes]:focus:before,.ed[data-bare=yes][data-last=yes]:before{opacity:1}
+.wg{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;max-height:360px;margin:8px 0;font-size:14px;line-height:20px}.wg h3{margin:0;padding:12px 16px;font-size:14px;font-weight:600;color:var(--heading);border-bottom:1px solid var(--border)}
+.wr{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;border-bottom:1px solid var(--border)}.wr:last-child{border-bottom:0}.wr b{flex:1;font-weight:500;color:var(--heading)}
+.wt{width:100%;border-collapse:separate;border-spacing:0;text-align:left}.wt th,.wt td{height:43px;padding:0 16px;border-bottom:1px solid var(--border)}.wt thead th{font-size:13px;font-weight:500;color:var(--muted-foreground)}.wt tbody th{font-weight:500;color:var(--heading)}.wt input{vertical-align:middle}.wt tbody tr:last-child>*{border-bottom:0}
+.ln{position:absolute;left:0;right:0;height:2px;background:var(--primary);z-index:2}.bar{height:32px;min-width:32px;padding:0 8px;display:grid;place-items:center;border:0;border-radius:3px;background:none;color:var(--heading)}.bar:hover{background:var(--secondary);color:var(--primary)}
+</style>
+</head>
+<body>
+<div class="wrap" style="height: 100vh; min-height: 600px; display: flex; overflow: hidden; background: var(--background); color: var(--foreground); font: 14px / 20px system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;"><nav class="nav" aria-label="Pages" style="width: 56px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--border); flex: 0 0 auto;"><button aria-label="Show page names"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M9 3v18"></path></svg></button>
+<a href="dashboard.html" title="Home" aria-label="Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></a><a href="#" title="School" aria-label="School"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></a><a href="#" title="Shelter" aria-label="Shelter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg></a><a href="#" title="Server" aria-label="Server"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg></a><div style="position: relative;"><a class="on" aria-current="page" href="#" title="Reading notes" aria-label="Reading notes" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4 M2 6h4 M2 10h4 M2 14h4 M2 18h4 M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path></svg></a></div>
+<span style="flex: 1 1 0%;"></span><a href="settings-service-problem.html" title="A service has a problem" aria-label="A service has a problem" style="color: var(--warning);"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg></a><a href="collections.html" aria-label="Collections" title="Collections"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0 M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0"></path></svg></a><a href="settings-services-add.html" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></a></nav>
+<main style="flex: 1 1 0%; min-width: 0px; overflow: auto; padding: 0px 64px; display: flex; flex-direction: column; container-type: inline-size;"><div class="page"><div style="display: flex; align-items: center; gap: 16px; margin-bottom: 4px;"><div class="ed h1" role="textbox" aria-label="Title" data-hint="Untitled" data-bare="no" data-last="yes" style="flex: 0 1 auto; min-width: 24px; padding: 4px 0px;">Reading notes</div>
+<button class="btn" style="flex: 0 0 auto; font-size: 14px; line-height: 20px; border-color: var(--primary); color: var(--primary);">Done</button>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed p" role="textbox" aria-multiline="true" aria-label="Type / to add something" data-hint="Type / to add something" data-bare="no" data-last="no" style="">Everything for the reading unit in one place. Essay 2 needs a draft before the peer review, so chapters 9 and 10 come first.</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed p" role="textbox" aria-multiline="true" aria-label="Type / to add something" data-hint="Type / to add something" data-bare="no" data-last="no" style="">/</div>
+</div>
+<div class="menu slash" style="top: 36px; left: 0px; width: 280px; max-height: 340px; overflow: auto; font-size: 14px; line-height: 20px;"><div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Text</span></div>
+<button class="add" style="background: var(--secondary); color: var(--primary);"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h8 M4 18V6 M12 18V6 M0 0m17 12 3-2v8"></path></svg><span class="sc-interp">Heading</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h8 M4 18V6 M12 18V6 M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"></path></svg><span class="sc-interp">Small heading</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16 M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2 M9 20h6"></path></svg><span class="sc-interp">Text</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01 M3 12h.01 M3 19h.01 M8 5h13 M8 12h13 M8 19h13"></path></svg><span class="sc-interp">List</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h10 M11 12h10 M11 19h10 M4 4h1v5 M4 9h2 M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"></path></svg><span class="sc-interp">Numbered list</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8 M13 12h8 M13 19h8 M0 0m3 17 2 2 4-4 M0 0m3 7 2 2 4-4"></path></svg><span class="sc-interp">Checklist</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path></svg><span class="sc-interp">Quote</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg><span class="sc-interp">Divider</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Cove</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">List</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Button</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Table</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Canvas</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Upcoming assignments</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Docker</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Containers</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Dog shelter</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Shelter shifts</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Home Assistant</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Room</span></button>
+<div style="padding: 8px 12px 4px; font-size: 13px; color: var(--muted-foreground);"><span class="sc-interp">Infinite Campus</span></div>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Bell schedule</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Grade calculator</span></button>
+<button class="add" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z"></path></svg><span class="sc-interp">Grades</span></button>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 26px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed h2" role="textbox" aria-multiline="true" aria-label="Small heading" data-hint="Small heading" data-bare="no" data-last="no" style="">Due soon</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 12px;"><button class="gb" aria-label="Widget settings" title="Settings"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></button>
+<button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div class="wg" style=""><h3><span class="sc-interp">Upcoming assignments</span></h3>
+<label class="wr"><input type="checkbox" style=""><b style=""><span class="sc-interp">Titration lab report</span></b><span class="sub"><span class="sc-interp">Chemistry</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Today</span></span></label>
+<label class="wr"><input type="checkbox" checked="" style=""><b style="text-decoration: line-through; color: var(--muted-foreground);"><span class="sc-interp">Read chapters 9 and 10</span></b><span class="sub"><span class="sc-interp">English 11</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Today</span></span></label>
+<label class="wr"><input type="checkbox" style=""><b style=""><span class="sc-interp">Problem set 14</span></b><span class="sub"><span class="sc-interp">Calculus</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Tomorrow</span></span></label>
+<label class="wr"><input type="checkbox" style=""><b style=""><span class="sc-interp">Vocabulary quiz 6</span></b><span class="sub"><span class="sc-interp">Spanish 3</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Thu 14 Jan</span></span></label>
+<label class="wr"><input type="checkbox" style=""><b style=""><span class="sc-interp">Reconstruction essay draft</span></b><span class="sub"><span class="sc-interp">US History</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Fri 15 Jan</span></span></label>
+<label class="wr"><input type="checkbox" style=""><b style=""><span class="sc-interp">Peer review, essay 2</span></b><span class="sub"><span class="sc-interp">English 11</span></span><span class="sub" style="width: 76px; text-align: right;"><span class="sc-interp">Wed 20 Jan</span></span></label>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 26px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed h2" role="textbox" aria-multiline="true" aria-label="Small heading" data-hint="Small heading" data-bare="no" data-last="no" style="">Walden, chapters 9 and 10</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span aria-hidden="true" style="width: 20px; flex: 0 0 auto; padding: 3px 0px; text-align: right; color: var(--muted-foreground);"><span class="sc-interp">•</span></span><div class="ed ul" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="">The pond is described almost like a person</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span aria-hidden="true" style="width: 20px; flex: 0 0 auto; padding: 3px 0px; text-align: right; color: var(--muted-foreground);"><span class="sc-interp">•</span></span><div class="ed ul" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="">Same place as the opening, but a different season</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span aria-hidden="true" style="width: 20px; flex: 0 0 auto; padding: 3px 0px; text-align: right; color: var(--muted-foreground);"><span class="sc-interp">•</span></span><div class="ed ul" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="">Good material for the <b>setting</b> paragraph in essay 2</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 26px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed h2" role="textbox" aria-multiline="true" aria-label="Small heading" data-hint="Small heading" data-bare="no" data-last="no" style="">To do</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span style="width: 20px; flex: 0 0 auto; height: 32px; display: flex; align-items: center; justify-content: flex-end;"><input type="checkbox" aria-label="Done" checked="" style=""></span><div class="ed todo" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="text-decoration: line-through; color: var(--muted-foreground);">Read chapters 9 and 10</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span style="width: 20px; flex: 0 0 auto; height: 32px; display: flex; align-items: center; justify-content: flex-end;"><input type="checkbox" aria-label="Done" style=""></span><div class="ed todo" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="">Swap drafts with Table 4</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><span style="width: 20px; flex: 0 0 auto; height: 32px; display: flex; align-items: center; justify-content: flex-end;"><input type="checkbox" aria-label="Done" style=""></span><div class="ed todo" role="textbox" aria-multiline="true" aria-label="List item" data-hint="List item" data-bare="no" data-last="no" style="">Ask which edition to cite</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 26px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed h2" role="textbox" aria-multiline="true" aria-label="Small heading" data-hint="Small heading" data-bare="no" data-last="no" style="">Books this year</div>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 12px;"><button class="gb" aria-label="Widget settings" title="Settings"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></button>
+<button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div class="wg" style=""><h3><span class="sc-interp">Table</span></h3>
+<table class="wt"><thead><tr><th scope="col" style="width: 50%;">Title</th><th scope="col" style="width: 25%;">Finished</th><th scope="col" style="width: 25%;">Started</th></tr>
+</thead>
+<tbody><tr><th scope="row">Dune</th><td><input type="checkbox" aria-label="Dune finished" checked="" style=""></td><td>2026-10-02</td></tr>
+<tr><th scope="row">Emma</th><td><input type="checkbox" aria-label="Emma finished" style=""></td><td>2026-12-01</td></tr>
+<tr><th scope="row">Walden</th><td><input type="checkbox" aria-label="Walden finished" style=""></td><td><br></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="blk" style=""><div class="gut" style="top: 2px;"><button class="gb g" aria-label="Move or change this block" title="Drag to move, click for more"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path></svg></button>
+</div>
+<div style="display: flex; gap: 10px;"><div class="ed p" role="textbox" aria-multiline="true" aria-label="Write, or type / to add something" data-hint="Write, or type / to add something" data-bare="yes" data-last="yes" style=""></div>
+</div>
+</div>
+</div>
+<button aria-label="Write below" style="flex: 1 0 160px; width: 100%; border: 0px; background: none; cursor: text;"></button>
+</main>
+</div>
+</body>
+</html>
