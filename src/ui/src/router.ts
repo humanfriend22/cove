@@ -8,7 +8,7 @@ export const router = createRouter({
   '/': Home,
   '/:page': Page,
   '/documents': {
-    '/': () => import('./pages/documents/Document.svelte'),
+    '/': () => import('./pages/documents/Files.svelte'),
     '/:id': () => import('./pages/documents/Document.svelte'),
     layout: () => import('./pages/documents/Documents.svelte'),
   },
@@ -33,6 +33,7 @@ export const router = createRouter({
       '/:id': () => import('./pages/settings/EditPage.svelte'),
       layout: () => import('./pages/settings/Pages.svelte'),
     },
+    '/theme': () => import('./pages/settings/Theme.svelte'),
     layout: () => import('./pages/settings/Settings.svelte'),
   },
   '*': NotFound,

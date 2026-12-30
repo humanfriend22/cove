@@ -1,0 +1,41 @@
+// The stylesheet with the chosen theme and the user's CSS. index.html loads it before the page shows
+
+// Goes up when the page has new styles, for what reads them
+export const styles = $state({ version: 0 });
+
+const findLink = () => document.querySelector<HTMLLinkElement>('#chosen-theme');
+
+// False with ?safe-theme in the address
+export const hasTheme = () => findLink() !== null;
+
+const tried = new Set<string>();
+
+function endTryOut() {
+  for (const name of tried) document.documentElement.style.removeProperty(name);
+  tried.clear();
+}
+
+// Shows a change before it is saved. It stays until the stylesheet has it
+export function tryOut(properties: Record<string, string>) {
+  for (const [name, value] of Object.entries(properties)) {
+    document.documentElement.style.setProperty(name, value);
+    tried.add(name);
+  }
+}
+
+export function reloadStyles() {
+  const old = findLink();
+  if (!old) return endTryOut();
+  const link = old.cloneNode() as HTMLLinkElement;
+  link.href = `/assets/theme.css?${Date.now()}`;
+  old.removeAttribute('id');
+  const finish = () => {
+    // Not before, or the page would show without a theme for a moment
+    old.remove();
+    endTryOut();
+    styles.version++;
+  };
+  link.addEventListener('load', finish);
+  link.addEventListener('error', finish);
+  old.after(link);
+}

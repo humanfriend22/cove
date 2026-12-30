@@ -40,19 +40,29 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 test('a new document is a file named after its title', () => {
   const first = createDocument(null);
   createDocument(null);
-  expect(read('Untitled.json')).toMatchObject({ id: first, version: 1, widgets: {} });
+  expect(read('Untitled.json')).toMatchObject({ id: first, version: 1 });
   expect(existsSync(root('Untitled 2.json'))).toBe(true);
   expect(first).toMatch(/^d_[0-9a-f]{8}$/);
 });
 
-test('saving raises the version and keeps widgets', () => {
+test('saving raises the version and keeps the options', () => {
   const id = createDocument(null);
-  writeFileSync(
-    root('Untitled.json'),
-    JSON.stringify({ ...read('Untitled.json'), widgets: { w_a: {} } }),
-  );
+  expect(readDocument(id)).toMatchObject({
+    mode: 'docs',
+    columns: 16,
+    font: null,
+    breakText: true,
+  });
+  updateDocument(id, { columns: 20, font: 'lora', mode: 'markdown' });
   expect(saveDocument(id, { version: 1, content: text })).toBe(2);
-  expect(read('Untitled.json')).toMatchObject({ content: text, widgets: { w_a: {} } });
+  expect(read('Untitled.json')).toMatchObject({
+    content: text,
+    columns: 20,
+    font: 'lora',
+    mode: 'markdown',
+  });
+  expect(() => updateDocument(id, { columns: 0 })).toThrow();
+  expect(() => updateDocument(id, { mode: 'other' as 'docs' })).toThrow();
 });
 
 test('an old version is refused', () => {

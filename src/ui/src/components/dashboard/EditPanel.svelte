@@ -7,15 +7,16 @@
     type Dashboard,
     type Layout,
     type LayoutName,
-    type Place,
+    type WidgetPlacement,
     type WidgetInfo,
     type WidgetTypes,
   } from '#protocol/browser.ts';
   import { request } from '../../data/cove.svelte.ts';
   import { findFreePlace, listCards, minimumOf, readLayout, toCells } from '../../data/layout.ts';
-  import { dropEmpty, fillIn } from '../../data/settings.ts';
+  import { floating } from '../../data/floating.ts';
+  import { createWidget } from '../../data/settings.ts';
   import { Task } from '../../data/task.svelte.ts';
-  import { findWidget } from '../../data/widgets.svelte.ts';
+  import { nameOf } from '../../data/widgets.svelte.ts';
   import { router } from '../../router.ts';
   import AddWidget from './AddWidget.svelte';
   import CardSettings from './CardSettings.svelte';
@@ -57,6 +58,10 @@
   const isLost = $derived(!draft.widgets.some(({ id }) => id === selected));
   const hidden = $derived(cards.filter(({ id }) => layout[id]?.hidden));
 
+  // Only a card that is alone can fill the page
+  const isAlone = $derived(cards.length - hidden.length === 1);
+  const isFilled = $derived(isAlone && cards.some(({ id }) => layout[id]?.fill));
+
   const LABELS = { desktop: 'Computer', tablet: 'Tablet', phone: 'Phone' };
   // Those of this window and smaller ones, since a larger one would not fit
   const choices = $derived(
@@ -70,7 +75,7 @@
   // Not in the automatic phone layout, where a card is as high as its content
   const sizeText = $derived.by(() => {
     const place = chosen && layout[chosen.id];
-    if (!place || isCovering || (name === 'phone' && isAutomatic)) return;
+    if (!place || isCovering || isFilled || (name === 'phone' && isAutomatic)) return;
     const min = minimumOf(chosen, name);
     const needs = min.w > 1 || min.h > 1 ? `, at least ${min.w} × ${min.h}` : '';
     return `${place.w} × ${place.h} cells${needs}`;
@@ -84,8 +89,6 @@
     const layouts = isAutomatic ? others : { ...others, [name]: Object.fromEntries(kept) };
     draft = { ...draft, layouts: { desktop: draft.layouts.desktop, ...layouts } };
   }
-
-  const nameOf = (info: WidgetInfo) => info.label ?? findWidget(info)?.widget.label ?? info.type;
 
   const BACK = {
     label: 'All widgets',
@@ -110,12 +113,11 @@
     draft = { ...draft, widgets };
   }
 
-  function add(plugin: string, { id: type, size, settings }: WidgetTypes['widgets'][number]) {
-    // crypto.randomUUID only works over https
-    const id = `w_${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(16)}`;
-    const info = { id, plugin, type, label: null, settings: dropEmpty(fillIn(settings, {})) };
+  function add(plugin: string | null, widget: WidgetTypes['widgets'][number]) {
+    const info = createWidget(plugin, widget);
+    const { id } = info;
     const desktop = readLayout(draft, 'desktop');
-    const place = findFreePlace(toCells(size.default, 'desktop'), desktop, 'desktop');
+    const place = findFreePlace(toCells(widget.size.default, 'desktop'), desktop, 'desktop');
     draft = {
       widgets: [...draft.widgets, info],
       // The others put it at the bottom by themselves
@@ -126,28 +128,23 @@
 
   function setHidden(id: string, isHidden: boolean) {
     const { hidden: _, ...place } = layout[id]!;
-    const changed: Place = isHidden ? { ...place, hidden: true } : place;
+    const changed: WidgetPlacement = isHidden ? { ...place, hidden: true } : place;
     draft = { ...draft, layouts: { ...draft.layouts, [name]: { ...layout, [id]: changed } } };
     selected = isHidden ? undefined : id;
   }
 
-  // Where the user dragged the panel to. CSS keeps it inside the window
-  let corner = $state<{ left: number; top: number }>();
-
-  function dragPanel(event: PointerEvent & { currentTarget: HTMLElement }) {
-    const panel = event.currentTarget;
-    const target = event.target as Element;
-    if (event.button !== 0 || !target.closest('header') || target.closest('button')) return;
-    const { left, top } = panel.getBoundingClientRect();
-    const [x, y] = [event.clientX - left, event.clientY - top];
-    panel.setPointerCapture(event.pointerId);
-    panel.onpointermove = ({ clientX, clientY }) => {
-      corner = { left: clientX - x, top: clientY - y };
-    };
-    panel.onlostpointercapture = () => {
-      panel.onpointermove = null;
-    };
+  function setFill(id: string, isFilled: boolean) {
+    const { fill: _, ...place } = layout[id]!;
+    const changed: WidgetPlacement = isFilled ? { ...place, fill: true } : place;
+    draft = { ...draft, layouts: { ...draft.layouts, [name]: { ...layout, [id]: changed } } };
   }
+
+  const place = floating({
+    handle: 'header',
+    canHang: true,
+    onPhone: 'cover',
+    start: ({ width }, screen) => ({ left: screen.width - width - 16, top: 16 }),
+  });
 
   async function leave() {
     isLeaving = true;
@@ -167,6 +164,8 @@
       Moving cards needs a wider window.
     {:else if isAutomatic}
       Cove arranges this layout by itself, from the computer's.
+    {:else if isFilled}
+      The card fills the page. Click it to change that.
     {:else}
       Click a card to set it up. Drag it to move it, or its corner to resize it.
     {/if}
@@ -184,14 +183,7 @@
   </div>
 {/snippet}
 
-<!-- Moving it is only for seeing what is behind it, so there are no keys for it -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div
-  class="floating"
-  style:--left={corner && `${corner.left}px`}
-  style:--top={corner && `${corner.top}px`}
-  onpointerdown={dragPanel}
->
+<div class="floating" {@attach place}>
   <RightSidebar
     title={chosen ? nameOf(chosen) : 'Add a widget'}
     {...chosen && { back: BACK }}
@@ -203,6 +195,12 @@
         {#if chosen}
           {#if !isLost}
             <CardSettings info={chosen} onchange={changes => change(chosen.id, changes)} />
+          {/if}
+          {#if !isAutomatic && !isLost && isAlone}
+            <SwitchField
+              label="Fill the page"
+              bind:checked={() => isFilled, checked => setFill(chosen.id, checked)}
+            />
           {/if}
           {#if !isAutomatic && !isLost}
             <button type="button" onclick={() => setHidden(chosen.id, true)}>
@@ -249,29 +247,6 @@
 </div>
 
 <style>
-  /* On a phone the sidebar fills the screen by itself */
-  @media (min-width: 48.01rem) {
-    .floating {
-      position: fixed;
-      left: clamp(0px, var(--left, 100vw), 100vw - 23rem);
-      top: clamp(0px, var(--top, 1rem), 100dvh - 4rem);
-      display: flex;
-      width: 22rem;
-      max-height: calc(100dvh - 2rem);
-      overflow: hidden;
-    }
-
-    .floating > :global(.panel) {
-      width: 100%;
-    }
-
-    .floating :global(.panel > header) {
-      cursor: move;
-      touch-action: none;
-      user-select: none;
-    }
-  }
-
   .panel-body {
     display: flex;
     flex-direction: column;

@@ -10,6 +10,8 @@
     options: { value: string; label: string }[];
     // Adds "None"
     optional?: boolean;
+    // What "None" means, when that is a choice of its own
+    none?: string;
     invalid?: boolean;
     onchange: (value: string | undefined) => void;
   }
@@ -20,11 +22,12 @@
     value,
     options,
     optional = false,
+    none,
     invalid = false,
     onchange,
   }: Props = $props();
 
-  const items = $derived(optional ? [{ value: '', label: 'None' }, ...options] : options);
+  const items = $derived(optional ? [{ value: '', label: none ?? 'None' }, ...options] : options);
   const chosen = $derived(options.find(option => option.value === value));
 </script>
 
@@ -34,7 +37,7 @@
   bind:value={() => value ?? '', chosen => onchange(chosen || undefined)}
 >
   <Select.Trigger {id} aria-label={label} aria-invalid={invalid}>
-    <span>{chosen?.label ?? (value ? 'No longer exists' : 'Choose...')}</span>
+    <span>{chosen?.label ?? (value ? 'No longer exists' : (none ?? 'Choose...'))}</span>
     <Icon name="chevron-down" size={14} />
   </Select.Trigger>
   <Select.Portal>

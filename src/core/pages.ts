@@ -9,15 +9,18 @@ import {
   type LayoutName,
   type PageInfo,
   type PageValues,
-  type Place,
+  type WidgetPlacement,
   type WidgetInfo,
 } from '#protocol/browser.ts';
+import { DOCUMENT_WIDGET, OWN_WIDGETS } from '#protocol/widgets.ts';
 import { Collection, findReferencedCollections, findReferencedFields } from './collection.ts';
 import { db } from './db.ts';
 import { CoveError } from './errors.ts';
 import { Plugin } from './plugin.ts';
 import { pages, widgets } from './schema.ts';
 import { dedupe } from './utils.ts';
+
+const newId = (kind: 'p' | 'w') => `${kind}_${randomBytes(4).toString('hex')}`;
 
 // Addresses that Cove uses itself
 const RESERVED = ['api', 'assets', 'collections', 'documents', 'settings', 'login'];
@@ -49,15 +52,34 @@ export const readPages = () =>
     .orderBy(sql`${pages.position} IS NULL`, asc(pages.position), asc(pages.label))
     .all();
 
-export const readPageList = () =>
-  readPages().map((page): PageInfo => ({
+// By page, the document that is all there is on it
+function findPinned() {
+  const all = db.select().from(widgets).all();
+  return new Map(
+    readPages().flatMap(({ id, layouts }) => {
+      const [first, ...others] = all.filter(({ page }) => page === id);
+      const isPinned =
+        first?.plugin === null &&
+        first.type === DOCUMENT_WIDGET &&
+        !others.length &&
+        layouts.desktop[first.id]?.fill;
+      return isPinned ? [[id, first.settings.document as string]] : [];
+    }),
+  );
+}
+
+export const readPageList = () => {
+  const pinned = findPinned();
+  return readPages().map((page): PageInfo => ({
     id: page.id,
     label: page.label,
     slug: page.slug,
     icon: page.icon,
     path: `/${slugOf(page)}`,
     inSidebar: page.position !== null,
+    document: pinned.get(page.id) ?? null,
   }));
+};
 
 export const findPage = (slug: string) => readPages().find(page => slugOf(page) === slug);
 
@@ -88,7 +110,8 @@ const describeWidgets = () =>
     .innerJoin(pages, eq(widgets.page, pages.id))
     .all()
     .map(({ plugin, type, label, settings, page }) => {
-      const definition = Plugin.get(plugin ?? '')?.manifest.widgets.find(({ id }) => id === type);
+      const offered = plugin === null ? OWN_WIDGETS : Plugin.get(plugin)?.manifest.widgets;
+      const definition = offered?.find(({ id }) => id === type);
       return {
         name: `${label ?? definition?.label ?? type} on ${page}`,
         settings,
@@ -103,14 +126,16 @@ export const findWidgetUsesOf = (collection: string) =>
     return fields ? [{ by: 'widget', label: name, fields }] : [];
   });
 
-export const findWidgetsWithService = (service: string) =>
+export const findWidgetsWith = (wanted: 'service' | 'document', chosen: string) =>
   describeWidgets()
     .filter(({ settings, definition }) =>
       Object.entries(definition?.settings ?? {}).some(
-        ([name, { kind }]) => kind === 'service' && settings[name] === service,
+        ([name, { kind }]) => kind === wanted && settings[name] === chosen,
       ),
     )
     .map(({ name }) => name);
+
+const endOfSidebar = () => Math.max(-1, ...readPages().map(page => page.position ?? -1)) + 1;
 
 // Without an id, it is a new page. One that enters the sidebar goes to its end
 export function savePage({ label, slug, icon, inSidebar }: PageValues, id?: string) {
@@ -131,16 +156,63 @@ export function savePage({ label, slug, icon, inSidebar }: PageValues, id?: stri
   if (other && other.id !== id)
     throw new CoveError(`${other.label} is already at /${address}, so choose another`);
 
-  const end = Math.max(-1, ...readPages().map(page => page.position ?? -1)) + 1;
-  const values = { label, slug, icon, position: inSidebar ? (saved?.position ?? end) : null };
+  const values = {
+    label,
+    slug,
+    icon,
+    position: inSidebar ? (saved?.position ?? endOfSidebar()) : null,
+  };
   if (id) db.update(pages).set(values).where(eq(pages.id, id)).run();
   else {
     db.insert(pages)
-      .values({ id: 'p_' + randomBytes(4).toString('hex'), ...values })
+      .values({ id: newId('p'), ...values })
       .run();
   }
   announce(null);
   return `/${address}`;
+}
+
+// The page it already has comes back, with the name and icon it was given
+export function pinDocument(document: string, title: string) {
+  const position = endOfSidebar();
+  const [had] = [...findPinned()].find(([, shown]) => shown === document) ?? [];
+  if (had) {
+    if (readPage(had)!.position === null) {
+      db.update(pages).set({ position }).where(eq(pages.id, had)).run();
+    }
+    return announce(null);
+  }
+
+  const own = toSlug(title) || 'document';
+  let slug = own;
+  for (let number = 2; RESERVED.includes(slug) || findPage(slug); number++) {
+    slug = `${own}-${number}`;
+  }
+  const page = newId('p');
+  const widget = newId('w');
+  const place = { x: 0, y: 0, w: COLUMNS.desktop, h: 14, fill: true as const };
+  db.transaction(tx => {
+    tx.insert(pages)
+      .values({
+        id: page,
+        label: title,
+        slug: slug === toSlug(title) ? null : slug,
+        icon: 'file-text',
+        position,
+        layouts: { desktop: { [widget]: place } },
+      })
+      .run();
+    tx.insert(widgets)
+      .values({
+        id: widget,
+        page,
+        plugin: null,
+        type: DOCUMENT_WIDGET,
+        settings: { document, scale: true },
+      })
+      .run();
+  });
+  announce(null);
 }
 
 // Pages that are not listed leave the sidebar
@@ -158,7 +230,7 @@ export function deletePage(id: string) {
   announce(null);
 }
 
-function checkPlace({ x, y, w, h }: Place, columns: number) {
+function checkPlace({ x, y, w, h }: WidgetPlacement, columns: number) {
   const isWhole = [x, y, w, h].every(Number.isInteger);
   if (!isWhole || x < 0 || y < 0 || w < 1 || h < 1 || x + w > columns) {
     throw new CoveError('A card does not fit on the page');
@@ -180,4 +252,6 @@ export function saveDashboard(page: string, { widgets: list, layouts }: Dashboar
     }
   });
   announce(page);
+  // It may have become a page for one document, or no longer be one
+  announce(null);
 }

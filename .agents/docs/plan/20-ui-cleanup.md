@@ -13,7 +13,7 @@
 - Essential layout cannot be overridden by a theme, so component styles are outside any layer.
 - A user's CSS is loaded on top of `theme.css`, so changing one variable is enough to turn the green blue.
 - Without `theme.css`, Cove is plain but works. To see that, remove its line from `index.html`.
-- Load order: `@layer base, theme, plugins, user`.
+- Load order: `@layer base, theme, chosen, plugins, user`.
 
 ## Class names
 
@@ -43,6 +43,4 @@ Parts of single screens have their own, such as `.sidebar`, `.card`, `.dashboard
 
 ## Themes
 
-**Proposed:** `src/ui/src/themes/` has `light.css`, `harbour.css` and `ink.css`, made from `../design/tokens/`. A theme is tried by linking it after `theme.css` in `index.html`.
-
-Picking a theme and the "Your CSS" box in Settings need core to store them, and stay in step 8 of `13-build-order.md`.
+`src/ui/src/themes/` has `light.css`, `harbour.css` and `ink.css`, made from `../design/tokens/`. They are picked in Settings, where the user's CSS is too (`06-ui.md`).

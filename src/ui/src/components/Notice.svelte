@@ -1,11 +1,16 @@
 <script lang="ts">
+  import { atBottom, floating } from '../data/floating.ts';
   import { dismiss, notices } from '../data/notices.svelte.ts';
   import Icon from './Icon.svelte';
 </script>
 
 {#if notices.current}
   {const { text, action, isError } = $derived(notices.current)}
-  <div class={['toast popup', { failed: isError }]} role={isError ? 'alert' : 'status'}>
+  <div
+    class={['toast popup', { failed: isError }]}
+    role={isError ? 'alert' : 'status'}
+    {@attach floating({ start: atBottom })}
+  >
     <span>{text}</span>
     {#if action}
       <button
@@ -28,9 +33,6 @@
   .toast {
     position: fixed;
     z-index: 2;
-    bottom: 1.5rem;
-    left: 50%;
-    translate: -50% 0;
     display: flex;
     align-items: center;
     width: max-content;

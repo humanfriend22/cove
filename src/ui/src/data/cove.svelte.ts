@@ -6,9 +6,11 @@ import type {
   DocumentInfo,
   PageInfo,
   ServiceInfo,
+  ThemeInfo,
   Topic,
 } from '#protocol/browser.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
+import { reloadStyles } from './styles.svelte.ts';
 
 const RETRY_MS = 1_000;
 const PING_INTERVAL_MS = 10_000;
@@ -25,13 +27,19 @@ export const cove = $state({
   documents: undefined as DocumentInfo[] | undefined,
   folders: [] as string[],
   collections: undefined as CollectionInfo[] | undefined,
+  theme: undefined as ThemeInfo | undefined,
   // Each page that was opened, by its id
   dashboards: {} as Record<string, Dashboard>,
 });
 
 type CoveHandlers = Pick<
   CoreToClient,
-  'pages.data' | 'services.data' | 'documents.data' | 'collections.data' | 'page.data'
+  | 'pages.data'
+  | 'services.data'
+  | 'documents.data'
+  | 'collections.data'
+  | 'page.data'
+  | 'theme.data'
 >;
 type CollectionHandlers = Pick<CoreToClient, 'collection.data' | 'collection.changed'>;
 
@@ -50,15 +58,21 @@ const coveHandlers: CoveHandlers = {
   'collections.data'({ collections }) {
     cove.collections = collections;
   },
+  'theme.data'(theme) {
+    // The first one is what the page was loaded with
+    const isNew = cove.theme && (cove.theme.name !== theme.name || cove.theme.css !== theme.css);
+    cove.theme = theme;
+    if (isNew) reloadStyles();
+  },
   'page.data'({ id, ...dashboard }) {
     cove.dashboards[id] = dashboard;
   },
 };
 
-// Subscribed to again after every reconnect. Every screen needs these two:
-// the sidebar shows the pages, and an icon when a service has a problem
+// Subscribed to again after every reconnect. Every screen needs these:
+// the sidebar shows the pages, and an icon when a service has a problem, and all have the theme
 const followed = new Map<string, { topic: Topic; followers: number }>();
-for (const topic of ['pages', 'services'] as const) {
+for (const topic of ['pages', 'services', 'theme'] as const) {
   followed.set(JSON.stringify({ topic }), { topic: { topic }, followers: 1 });
 }
 

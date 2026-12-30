@@ -147,6 +147,7 @@ export const docker = defineService({
   It takes a function, so the status follows the data by itself, and nothing has to be cleared. `false` or `null` shows nothing. `level` is `success`, `warning` or `error`, and can be left out. Cove picks the colour, so it means the same in every plugin. A status is only text, never a button.
 - **Agreed on 2026-12-28:** a card's size depends on the window, so Cove tells a widget how much space it has, in CSS:
   - `var(--row)` is a row height with which whole rows fill the card, at least 2.75rem. A list with `li { height: var(--row) }` never ends in half a row. Text needs one line, cut off with `text-overflow: ellipsis`. With `scroll-snap-align: start`, a longer list also stops on whole rows.
+  - `var(--inset)` is the space to leave at the left and right of what is in the card, as its title bar does: 1rem, or 0 for a widget in a document without its border. With `padding: 0 var(--inset)` it then lines up with the document's text. A widget that fills the card to its edges does not need it.
   - `100cqw` and `100cqh` are the space below the title bar, for a chart for example. In the automatic Phone layout a card is as high as its content, so there `--row` is 2.75rem and `cqh` must not be used.
 - **Agreed on 2026-12-28:** a widget never sees cells. Sizes are in rem, and breakpoints are ordinary container queries on the space inside the card:
 
@@ -221,6 +222,30 @@ const logs = useStream(
 - The user can restore any record. A `save` restores a record only if the same service deleted it; otherwise the record stays deleted. So one service's routine sync cannot undo another's deletion, or the user's.
 - Cove never deletes records because they are missing from a sync. The plugin compares and calls `delete`, since only the author knows whether missing means deleted.
 
+### Documents
+
+Agreed on 2026-12-30, not built. It is for services such as a backup to Google Drive or a sync with Obsidian.
+
+```ts
+settings: { notes: documents({ label: 'Documents to back up' }) },
+
+async start({ data }) {
+  for (const { id } of await data.notes.list()) {
+    const { title, folder, text, version } = await data.notes.read(id)
+  }
+  data.notes.on('change', ...)
+}
+```
+
+- `documents()` is a setting for services only. A widget that needs a document calls a method of its service. The user picks a folder, or all documents, and the service reaches nothing outside it.
+- It is built in two steps:
+  1. `list`, `read` and `on('change')`, which is enough for a backup.
+  2. `write`, `create`, `move` and `delete`, together with the open editor following changes (`21-documents.md`, "Plugins").
+- `id` stays the same when a document is renamed or moved. Deleting moves it to `.trash`, as in Cove's own UI.
+- `write` takes the `version` that was read, and is refused when the document changed since.
+- The text is Markdown, and Cove converts it: `21-documents.md`, "Plugins".
+- **Syncing is the plugin's job:** what to sync, when and in which direction, who wins a conflict, matching documents to its own files, and remembering what it saw last time. Cove has no storage for that. The plugin can write its own file.
+
 ### Errors
 
 - A service reports a failure by throwing. Authors do not have to catch anything: an error in `every` or a `change` handler never crashes the plugin.
@@ -239,6 +264,8 @@ const logs = useStream(
 - `record.linked` is true if any service knows the record. A plugin cannot see this itself.
 - Each record has an `updatedAt`, so a service can tell which side is newer.
 - Every plugin has an `index.js` and a process for now, also one with only widgets.
+
+- Details of `documents()`: it is reached through `data`, like a collection. `list` gives `{ id, title, folder, updatedAt }` without the text. A `change` handler gets a list of those, each with `gone`: `null`, `'deleted'` or `'moved'`. It does not get the service's own writes. `'moved'` means it left the chosen folder but still exists. The plugin cannot see that itself, and decides what to do about it.
 
 ## Later
 

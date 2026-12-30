@@ -77,11 +77,11 @@ The values are in `tokens/cove-dark.css`. Names are shadcn's, plus `--success`, 
 
 - `--heading` is needed because the design uses two strengths of text. A shadcn theme does not have it, so the base CSS makes it from `--foreground`, pushed towards white or black: `color-mix(in srgb, var(--foreground), CanvasText 72%)`. `CanvasText` follows the color-scheme of the theme, so a light theme must set that.
 - `tokens/cove-light.css` is a first version of the light theme. [Design]
-- `harbour.css` and `ink.css` are samples made from the two rejected directions, to test that a theme can change the look. They are not planned.
+- `harbour.css` and `ink.css` were samples made from the two rejected directions. They come with Cove since 2026-12-30 [Owner].
 
 ### Type and size
 
-- System font: `system-ui, -apple-system, 'Segoe UI', sans-serif`. No web font, so nothing loads. The pictures were taken on Linux, so letters look slightly different on a Mac.
+- System font: `system-ui, -apple-system, 'Segoe UI', sans-serif`. No web font, so nothing loads. A document can have a font of its own (`../plan/21-documents.md`). The pictures were taken on Linux, so letters look slightly different on a Mac.
 - 14px on 20px lines. Second lines and hints 13px. Tags 12px. Panel titles 16px, weight 600.
 - Weights: 400 text, 500 names and labels, 600 titles and filled buttons.
 - Documents: 16px on 26px. Title 28 on 36, small heading 19 on 26.
@@ -92,6 +92,13 @@ The values are in `tokens/cove-dark.css`. Names are shadcn's, plus `--success`, 
 
 - 16px around page content and inside panels. 12px between cards, and between the parts of a bottom row.
 - 18px between fields in a form. 6px between a label and its input.
+
+### Floating windows
+
+- **Two floating windows never overlap, anywhere in Cove** [Owner]. One that is opened or dragged goes to the nearest free place beside the others.
+- These are the edit panel of a dashboard, a document's toolbar and settings, a question before deleting, and a message. Menus, lists and tooltips are not windows: they close by themselves.
+- Every floating window uses `floating` in `src/ui/src/data/floating.ts`, which keeps this rule.
+- On a phone a panel fills the screen, so there is nothing beside it.
 
 ### Motion
 
@@ -131,6 +138,7 @@ In memory only: the selected widget, the open field, search text, and changes th
 ### The menu on a page's icon
 
 - [Owner] Right-clicking a page's icon opens Cove's own menu. A normal click only opens the page.
+- [Owner, 2026-12-30] Right-clicking the page itself, beside its widgets, opens the same menu. On a widget it is the widget's own, or else the browser's. Not while editing.
 - [Design] Every page icon has it, not only the current page's. It shows the page's name at the top in muted text, then:
 
 | Page | Items |
@@ -235,7 +243,7 @@ One component, made from the builders in `../plan/03-settings.md`. It is used fo
 
 ## 7. Documents
 
-**`../plan/21-documents.md` is newer and wins where the two differ.** A document is no longer a page type.
+**`../plan/21-documents.md` is newer and wins where the two differ.** A document is no longer a page type, and the Edit button is a round one at the bottom right.
 
 **Files:** `document-*`; `prototypes/document.html`.
 
@@ -385,6 +393,7 @@ A page of text with widgets between paragraphs.
 ### Theme
 
 - A grid of previews, at least 220px wide each. Clicking one applies it at once.
+- [Owner] A row of options below them: font, corners, accent, background and text. Each writes into Your CSS. A colour that is set has a button that goes back to the theme's.
 - [Owner] **Your CSS** is a closed row below them that says "None" or "In use". Opening it shows a text box, 200px high, with Save.
 - No right sidebar here.
 

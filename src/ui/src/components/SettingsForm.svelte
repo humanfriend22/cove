@@ -8,7 +8,9 @@
     type SettingDefinitions,
     type SettingValues,
   } from '../data/settings.ts';
+  import { usesDocuments } from '../data/widgets.svelte.ts';
   import Field from './Field.svelte';
+  import PictureInput from './PictureInput.svelte';
   import Select from './Select.svelte';
   import SwitchField from './SwitchField.svelte';
 
@@ -18,8 +20,8 @@
     // Only those typed in this form
     secrets?: Record<string, string | null>;
     savedSecrets?: string[];
-    // The plugin whose services can be chosen
-    plugin: string;
+    // The plugin whose services can be chosen. Null for Cove's own widgets
+    plugin: string | null;
     // The service this form is for, which cannot use itself
     service?: string | undefined;
     // The setting that has a problem
@@ -40,6 +42,10 @@
   $effect(() => {
     const needsCollections = Object.values(definitions).some(({ kind }) => kind === 'collection');
     if (needsCollections) return follow({ topic: 'collections' });
+  });
+
+  $effect(() => {
+    if (usesDocuments(definitions)) return follow({ topic: 'documents' });
   });
 
   const servicesOf = (type: string) =>
@@ -117,6 +123,40 @@
       {:else}
         <p class="muted">There is none yet.</p>
       {/if}
+    {:else if setting.kind === 'document'}
+      {#if cove.documents?.length || values[name]}
+        <Select
+          {id}
+          {label}
+          value={values[name] as string | undefined}
+          options={(cove.documents ?? []).map(({ id, title, folder }) => ({
+            value: id,
+            label: folder ? `${title} (${folder})` : title,
+          }))}
+          optional={setting.optional ?? false}
+          invalid={isInvalid}
+          onchange={value => change(name, value)}
+        />
+      {:else if cove.documents}
+        <p class="muted">You have no documents yet.</p>
+      {/if}
+    {:else if setting.kind === 'folder'}
+      <Select
+        {id}
+        {label}
+        value={values[name] as string | undefined}
+        options={cove.folders.map(path => ({ value: path, label: path }))}
+        optional={setting.optional ?? false}
+        none="All folders"
+        invalid={isInvalid}
+        onchange={value => change(name, value)}
+      />
+    {:else if setting.kind === 'picture'}
+      <PictureInput
+        {id}
+        value={values[name] as string | undefined}
+        onchange={value => change(name, value)}
+      />
     {:else if setting.kind === 'collection'}
       {const saved = $derived(values[name] as SavedCollection | undefined)}
       {const collection = $derived(cove.collections?.find(({ id }) => id === saved?.id))}

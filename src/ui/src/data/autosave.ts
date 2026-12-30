@@ -4,6 +4,8 @@ import { STALE_DOCUMENT } from '#protocol/browser.ts';
 export type SaveState = 'saved' | 'waiting' | 'failed' | 'stale';
 
 type Content = Record<string, unknown>;
+// Only asked for when it is sent, since it can take work to make
+type Read = () => Content;
 
 interface Options {
   version: number;
@@ -17,7 +19,7 @@ export class Autosaver {
   #options: Options;
   #version: number;
   // Changed and not on its way yet
-  #next: Content | undefined;
+  #next: Read | undefined;
   #sending: Promise<void> | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #isStale = false;
@@ -27,9 +29,9 @@ export class Autosaver {
     this.#version = options.version;
   }
 
-  change(content: Content) {
+  change(read: Read) {
     if (this.#isStale) return;
-    this.#next = content;
+    this.#next = read;
     this.#options.onState('waiting');
     this.#wait();
   }
@@ -52,11 +54,11 @@ export class Autosaver {
   async #send() {
     // The save that is on its way starts the next one when it ends
     if (this.#sending || this.#isStale || !this.#next) return true;
-    const content = this.#next;
+    const read = this.#next;
     this.#next = undefined;
     let ok = true;
-    this.#sending = this.#options
-      .save(this.#version, content)
+    const save = async () => this.#options.save(this.#version, read());
+    this.#sending = save()
       .then(version => {
         this.#version = version;
         if (!this.#next) this.#options.onState('saved');
@@ -64,7 +66,7 @@ export class Autosaver {
       .catch((error: Error) => {
         ok = false;
         this.#isStale = error.message === STALE_DOCUMENT;
-        this.#next ??= content;
+        this.#next ??= read;
         this.#options.onState(this.#isStale ? 'stale' : 'failed', error.message);
       })
       .finally(() => (this.#sending = undefined));

@@ -1,10 +1,10 @@
-import type { SavedCollection, Setting, Shape } from '@cove/sdk/builders';
-import type { CollectionInfo } from '#protocol/browser.ts';
+import type { DocumentSetting, SavedCollection, Setting, Shape } from '@cove/sdk/builders';
+import type { CollectionInfo, WidgetInfo, WidgetTypes } from '#protocol/browser.ts';
 
-export type SettingDefinitions = Record<string, Setting>;
+export type SettingDefinitions = Record<string, Setting | DocumentSetting>;
 export type SettingValues = Record<string, unknown>;
 
-function startValueOf(setting: Setting) {
+function startValueOf(setting: Setting | DocumentSetting) {
   if ('default' in setting && setting.default !== undefined) return setting.default;
   if (setting.kind === 'boolean') return false;
   if (setting.kind === 'select' && setting.choices?.length === 1) return setting.choices[0];
@@ -23,6 +23,20 @@ export const dropEmpty = (values: SettingValues): SettingValues =>
   Object.fromEntries(
     Object.entries(values).filter(([, value]) => ![undefined, null, ''].includes(value as null)),
   );
+
+// crypto.randomUUID only works over https
+export const createId = () => `w_${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(16)}`;
+
+export const createWidget = (
+  plugin: string | null,
+  { id: type, settings }: WidgetTypes['widgets'][number],
+): WidgetInfo => ({
+  id: createId(),
+  plugin,
+  type,
+  label: null,
+  settings: dropEmpty(fillIn(settings, {})),
+});
 
 // Fields with the same name and kind are matched already
 export function matchFields(shape: Shape, { id, fields }: CollectionInfo): SavedCollection {

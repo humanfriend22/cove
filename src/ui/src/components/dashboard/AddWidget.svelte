@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { WidgetTypes } from '#protocol/browser.ts';
+  import { DOCUMENT_WIDGET } from '#protocol/widgets.ts';
   import { cove, request } from '../../data/cove.svelte.ts';
   import AddItem, { matches } from '../AddItem.svelte';
 
   interface Props {
-    onadd: (plugin: string, widget: WidgetTypes['widgets'][number]) => void;
+    onadd: (plugin: string | null, widget: WidgetTypes['widgets'][number]) => void;
+    // Where the Document widget cannot be added, since a document could contain itself
+    inDocument?: boolean;
   }
-  const { onadd }: Props = $props();
+  const { onadd, inDocument = false }: Props = $props();
 
   let search = $state('');
 </script>
@@ -16,7 +19,11 @@
   {#await request('widget.types', null) then plugins}
     {#each plugins as { id, label, widgets } (id)}
       {const found = $derived(
-        widgets.filter(widget => matches(`${label} ${widget.label}`, search)),
+        widgets.filter(
+          widget =>
+            !(inDocument && id === null && widget.id === DOCUMENT_WIDGET) &&
+            matches(`${label} ${widget.label}`, search),
+        ),
       )}
       {#if found.length}
         <div class="add-group">

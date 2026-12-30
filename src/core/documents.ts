@@ -12,18 +12,32 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { type DocumentData, type DocumentInfo, STALE_DOCUMENT } from '#protocol/browser.ts';
+import {
+  DOCUMENT_MODES,
+  type DocumentData,
+  type DocumentInfo,
+  type DocumentOptions,
+  STALE_DOCUMENT,
+} from '#protocol/browser.ts';
 import { CoveError } from './errors.ts';
 
 type Content = DocumentData['content'];
 
-interface DocumentFile {
+// An option that was never changed is not in the file
+interface DocumentFile extends Partial<DocumentOptions> {
   id: string;
   version: number;
-  openInEdit: boolean;
   content: Content;
-  widgets: Record<string, unknown>;
 }
+
+const DEFAULTS: DocumentOptions = {
+  mode: 'docs',
+  openInEdit: false,
+  columns: 16,
+  font: null,
+  breakText: true,
+};
+const MOST_COLUMNS = 48;
 
 const TRASH = '.trash';
 const MAX_NAME_BYTES = 200;
@@ -130,8 +144,8 @@ function get(id: string) {
 export function readDocument(id: string): DocumentData | null {
   const found = find(id);
   if (!found) return null;
-  const { version, openInEdit, content } = found.file;
-  return { ...found.info, version, openInEdit, content };
+  const { version, content, ...options } = found.file;
+  return { ...DEFAULTS, ...options, ...found.info, version, content };
 }
 
 function cleanName(name: string) {
@@ -171,8 +185,11 @@ export function createDocument(folder: string | null) {
   for (let number = 2; isTaken(folder, `${title}.json`); number++) title = `Untitled ${number}`;
   const id = newId();
   const path = fileOf({ folder, title });
-  const content = { type: 'doc', content: [{ type: 'paragraph' }] };
-  write(path, { id, version: 1, openInEdit: false, content, widgets: {} });
+  const content = {
+    type: 'doc',
+    content: [{ type: 'line' }],
+  };
+  write(path, { id, version: 1, content });
   documents.set(id, { id, title, folder, updatedAt: statSync(path).mtimeMs });
   announce();
   return id;
@@ -192,22 +209,33 @@ export function saveDocument(
 
 export function updateDocument(
   id: string,
-  changes: {
-    title?: string | undefined;
-    folder?: string | null | undefined;
-    openInEdit?: boolean | undefined;
-  },
+  {
+    title: newTitle,
+    folder: newFolder,
+    ...options
+  }: {
+    title?: string;
+    folder?: string | null;
+  } & Partial<DocumentOptions>,
 ) {
   const { info, file, path } = get(id);
-  const title = changes.title === undefined ? info.title : cleanName(changes.title);
-  const folder = changes.folder === undefined ? info.folder : changes.folder;
+  const title = newTitle === undefined ? info.title : cleanName(newTitle);
+  const folder = newFolder === undefined ? info.folder : newFolder;
   checkFolder(folder);
   const next = fileOf({ folder, title });
   if (next !== path) checkFree(folder, `${title}.json`, title, path);
 
-  if (changes.openInEdit !== undefined) {
-    write(path, { ...file, openInEdit: changes.openInEdit });
+  const { columns, mode } = options;
+  if (mode !== undefined && !DOCUMENT_MODES.includes(mode)) {
+    throw new CoveError('A document has no such mode');
   }
+  if (
+    columns !== undefined &&
+    !(Number.isInteger(columns) && columns >= 1 && columns <= MOST_COLUMNS)
+  ) {
+    throw new CoveError(`A document can be 1 to ${MOST_COLUMNS} columns wide`);
+  }
+  if (Object.keys(options).length) write(path, { ...file, ...options });
   if (next !== path) renameSync(path, next);
   documents.set(id, { id, title, folder, updatedAt: statSync(next).mtimeMs });
   announce();

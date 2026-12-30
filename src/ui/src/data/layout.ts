@@ -1,11 +1,12 @@
 import type { WidgetDefinition } from '@cove/sdk/client';
 import { GridStackEngine } from 'gridstack';
+import { getContext, setContext } from 'svelte';
 import {
   COLUMNS,
   type Dashboard,
   type Layout,
   type LayoutName,
-  type Place,
+  type WidgetPlacement,
   type WidgetInfo,
 } from '#protocol/browser.ts';
 import { findWidget } from './widgets.svelte.ts';
@@ -16,12 +17,22 @@ const GAP_REM = 0.75;
 export const PAGE_REM = { desktop: 75, tablet: 48, phone: 24 };
 const cellOf = (name: LayoutName) => PAGE_REM[name] / COLUMNS[name];
 
-type Size = Pick<Place, 'w' | 'h'>;
+// Which layout a widget is shown in, also when that of a phone is looked at on a computer
+const LAYOUT = Symbol('layout');
+export const shareLayout = (name: () => LayoutName) => setContext(LAYOUT, name);
+export const useLayout = () => getContext<() => LayoutName>(LAYOUT);
+
+type Size = Pick<WidgetPlacement, 'w' | 'h'>;
 
 // A widget's size in columns and rows
+export function countCells(size: WidgetDefinition['size']['min'], cellRem: number): Size {
+  const [w, h] = size.map(length => Math.ceil((parseFloat(length) + GAP_REM) / cellRem));
+  return { w: w!, h: h! };
+}
+
 export function toCells(size: WidgetDefinition['size']['min'], name: LayoutName): Size {
-  const [w, h] = size.map(length => Math.ceil((parseFloat(length) + GAP_REM) / cellOf(name)));
-  return { w: Math.min(w!, COLUMNS[name]), h: h! };
+  const { w, h } = countCells(size, cellOf(name));
+  return { w: Math.min(w, COLUMNS[name]), h };
 }
 
 // The smallest size at which a widget works. One cell while its file is loading
@@ -31,7 +42,7 @@ export function minimumOf(info: WidgetInfo | undefined, name: LayoutName): Size 
 }
 
 // The first free space, row by row
-export function findFreePlace(size: Size, layout: Layout, name: LayoutName): Place {
+export function findFreePlace(size: Size, layout: Layout, name: LayoutName): WidgetPlacement {
   // Not the page's own grid, which may show another layout
   const engine = new GridStackEngine({ column: COLUMNS[name] });
   const place = { x: 0, y: 0, ...size };
@@ -51,13 +62,14 @@ function arrange(desktop: Layout, name: LayoutName, findMinimum: (id: string) =>
   const columns = COLUMNS[name];
   const layout: Layout = {};
   // The card that has space beside it
-  let half: Place | undefined;
+  let half: WidgetPlacement | undefined;
   let end = 0;
   const cards = Object.entries(desktop).sort(([, a], [, b]) => a.y - b.y || a.x - b.x);
-  for (const [id, { w, h, hidden }] of cards) {
+  for (const [id, { w, h, hidden, fill }] of cards) {
     const min = findMinimum(id);
     const height = Math.max(min.h, Math.round((h * cellOf('desktop')) / cellOf(name)));
-    const place: Place = { x: 0, y: end, w: columns, h: height };
+    const place: WidgetPlacement = { x: 0, y: end, w: columns, h: height };
+    if (fill) place.fill = true;
     layout[id] = place;
     if (hidden) {
       place.hidden = true;

@@ -56,6 +56,12 @@ export type ServiceSettingOf<T, O extends boolean = boolean> = ServiceSetting<O>
   [_service]?: T;
 };
 
+// Only for Cove's own widgets, so no function makes one
+export interface DocumentSetting extends ReferenceSettingOptions {
+  // A folder is saved as its path, and a picture as the name of its file
+  kind: 'document' | 'folder' | 'picture';
+}
+
 export type Setting = Field | SecretSetting | CollectionSetting | ServiceSetting;
 
 const primitive =

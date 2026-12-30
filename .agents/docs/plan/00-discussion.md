@@ -127,6 +127,12 @@ What replaced it (the owner's idea, agreed):
 - **Three SDK packages became one** on 2026-12-28: `@cove/sdk`, with `builders`, `client` and `server` as its exports, so there is one `package.json`.
 - **Home Assistant** has no types between its Python and its browser code. The author writes them by hand.
 
+## Core plugin, and documents for plugins (2026-12-30)
+
+- **A core plugin** with the same API as other plugins, but imported into Cove, was the owner's idea, so that Documents and Collections would be optional. A switch that hides their screens was chosen instead (`06-ui.md`, "Built-in parts").
+- **A setting for one document**, with its content as a list of lines, was suggested first. The owner sees the API being used for backups and syncing, so it became a folder of documents, as Markdown.
+- **Sync logic in Cove** was ruled out by the owner: it is the plugin's job, as with collections.
+
 ## Building
 
 - `cove build` and `cove dev` were commands of the CLI. The owner pointed out that `cove` is for a production server, where Vite is not even installed, so they became development commands.
@@ -168,9 +174,9 @@ The owner asked to start the UI from the beginning, ignoring the docs. `06-ui.md
 
 As of 2026-12-29. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
 
-**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day; start at step 1 of its "Build order", the throwaway try-out. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
+**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day. Steps 1 to 3 of its "Build order", the try-out, the text editor and grid blocks, are done, and so are its two modes, Docs and Markdown; and so is the Document widget of step 4 (2026-12-30), with "fill the page" and "pin to sidebar"; the Recent documents widget was built the same day, so step 4 is done, and so was a Picture widget with uploads. The owner may later take documents out of Cove and make them a plugin, so what comes next is not chosen. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
 
-On 2026-12-29 the UI was cleaned up and the look split into `theme.css` (`20-ui-cleanup.md`).
+On 2026-12-29 the UI was cleaned up and the look split into `theme.css` (`20-ui-cleanup.md`). On 2026-12-30 Settings got its Theme category: four themes, a few options and the user's CSS (`06-ui.md`, "Themes").
 
 Edit mode was built on 2026-12-28, all three parts except Cove's own widgets (`18-edit-mode.md`). The same day: animations (`../design/DESIGN.md`, "Motion"), and a tooltip on the sidebar's warning icon. Part 3 of the UI, Settings: Services and Pages, was also built on 2026-12-28. The owner liked where Services was going, and has not looked at Pages yet.
 
@@ -183,8 +189,8 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 | Core (`src/core/`) | services, collections, fields, pages and layouts can all be read and changed. `Plugin` and `Service` are classes, with a status for each service |
 | Plugin processes (`src/runtime/`) | start, stop, retry and restart after a crash. Widgets can call a service's methods |
 | SDK (`src/sdk/`) | `@cove/sdk/builders`, `@cove/sdk/server` (`definePlugin`, `defineService`, `SettingError`) and `@cove/sdk/client` (`defineWidget`, `Props`, `useStatus`) |
-| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `rename`, `delete`, `addField`, `updateField`, `removeField`, `query`, `save`, `deleteRecords` and `restoreRecords`, `service.call`, `types`, `read`, `create`, `save` and `delete`, and `page.create`, `save`, `order`, `arrange` and `delete` |
-| UI (`src/ui/src/`) | the frame: router, dark theme (`theme.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages. Right-clicking a page's icon opens a menu. The Collections screen, and messages at the bottom centre |
+| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `rename`, `delete`, `addField`, `updateField`, `removeField`, `query`, `save`, `deleteRecords` and `restoreRecords`, `service.call`, `types`, `read`, `create`, `save` and `delete`, `theme.save`, and `page.create`, `save`, `order`, `arrange` and `delete` |
+| UI (`src/ui/src/`) | the frame: router, dark theme (`theme.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages, and Theme. Right-clicking a page's icon opens a menu. The Collections screen, and messages at the bottom centre |
 | Builds | `mise run build:ui` and `mise run build:plugins`, with `manifest.json` |
 
 Cards on a dashboard can be added, set up, moved, resized, hidden and removed, with a layout each for Computer, Tablet and Phone. Which part does what: `12-core.md`.
@@ -195,7 +201,6 @@ To look at it: `mise run seed` once, then `mise run dev`, and open `http://local
 
 - **SDK:** `definePage`, `useStream`, and files, bytes and streams in methods.
 - **Sidebar:** running jobs, and the phone version behind a menu button.
-- **Widgets:** Cove's own Text, with Documents.
 - **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved cannot be removed, only replaced.
 - **Settings: Pages:** documents and plugin pages, and so the tag with a page's type and the search box in "Add a page".
 - **UI:** nothing shows that the connection to Cove is lost.

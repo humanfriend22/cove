@@ -2,20 +2,11 @@ import { EventEmitter } from 'node:events';
 import { upgradeWebSocket } from '@hono/node-server';
 import { Hono } from 'hono';
 import { connectClient } from './client.ts';
-
-const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+import { onlyFromCove } from './origin.ts';
 
 export const socket = new Hono();
 
-// Any website open in the same browser can try to connect, but it cannot fake its Origin.
-// It can point its own domain at this computer, and then both headers match, so the name is checked too
-socket.use(async (c, next) => {
-  const origin = URL.parse(c.req.header('Origin') ?? '');
-  const isAllowed =
-    origin?.host === c.req.header('Host') && LOCAL_HOSTS.includes(origin?.hostname ?? '');
-  if (!isAllowed) return c.text('Forbidden', 403);
-  await next();
-});
+socket.use(onlyFromCove);
 
 socket.get(
   '/',

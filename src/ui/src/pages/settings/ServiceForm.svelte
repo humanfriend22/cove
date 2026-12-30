@@ -83,6 +83,7 @@
       effects={[
         ...saved.dependents.map(name => `${name} stops working`),
         ...saved.widgets.map(name => `${name} uses it`),
+        'Widgets in documents may use it too',
       ]}
       kept="Records it saved stay in your collections."
       ondelete={() => remove(saved.id)}

@@ -53,7 +53,7 @@ Parts 2 to 4, also written by Claude: cells are edited, "New record", "Edit fiel
 
 - A record is deleted or restored from its row's menu: right-click, or a finger held on it. There is no column of buttons (agreed on 2026-12-28).
 
-- Each row has a checkbox at the left, and one in the header selects the loaded rows. A row's menu acts on all that are selected (checkboxes asked for on 2026-12-28; the rest is Claude's choice).
+- Each row has a checkbox at the left, and one in the header selects the loaded rows. A row's menu acts on all that are selected (checkboxes asked for on 2026-12-28; the rest is Claude's choice). They scroll sideways with the row, and are not pinned (the owner's, 2026-12-30).
 - The greyed-out columns share what is left, so none is cut off.
 
 - One "Edit fields" action opens a drawer from the right with all the fields, where they are renamed, retyped, added and deleted. Clicking a column's header does nothing. Nothing changes until Save; Cancel, Esc and clicking outside drop it. A field without a name is not saved (agreed on 2026-12-28).

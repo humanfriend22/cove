@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { ContextMenu, Tooltip } from 'bits-ui';
+  import { Tooltip } from 'bits-ui';
   import Icon from './Icon.svelte';
+  import PageMenu from './PageMenu.svelte';
   import { cove } from '../data/cove.svelte.ts';
+  import { lastDocument } from '../data/lastDocument.svelte.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
   interface Props {
@@ -66,33 +68,11 @@
   {/if}
   <div>
     {#each pages as page (page.id)}
-      <ContextMenu.Root>
-        <ContextMenu.Trigger>
-          {#snippet child({ props })}
-            {@render link(page.path, page.label, page.icon, false, props)}
-          {/snippet}
-        </ContextMenu.Trigger>
-        <ContextMenu.Portal>
-          <ContextMenu.Content aria-label={page.label}>
-            <ContextMenu.Item>
-              {#snippet child({ props })}
-                <a {...props} href="{page.path}?edit">
-                  <Icon name="layout-dashboard" size={16} />
-                  Edit layout
-                </a>
-              {/snippet}
-            </ContextMenu.Item>
-            <ContextMenu.Item>
-              {#snippet child({ props })}
-                <a {...props} href="/settings/pages/{page.id}">
-                  <Icon name="sliders-horizontal" size={16} />
-                  Settings
-                </a>
-              {/snippet}
-            </ContextMenu.Item>
-          </ContextMenu.Content>
-        </ContextMenu.Portal>
-      </ContextMenu.Root>
+      <PageMenu {page}>
+        {#snippet children(props)}
+          {@render link(page.path, page.label, page.icon, false, props)}
+        {/snippet}
+      </PageMenu>
     {/each}
   </div>
   {#if problem}
@@ -109,7 +89,11 @@
       </Tooltip.Root>
     </Tooltip.Provider>
   {/if}
-  {@render link('/documents', 'Documents', 'file-text')}
+  {@render link(
+    lastDocument.id ? `/documents/${lastDocument.id}` : '/documents',
+    'Documents',
+    'file-text',
+  )}
   {@render link('/collections', 'Collections', 'database')}
   {@render link('/settings', 'Settings', 'sliders-horizontal')}
 </nav>

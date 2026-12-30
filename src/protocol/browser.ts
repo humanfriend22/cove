@@ -7,20 +7,18 @@ import type { WidgetDefinition } from '#sdk/client/define.ts';
 export const COLUMNS = { desktop: 24, tablet: 12, phone: 4 };
 export type LayoutName = keyof typeof COLUMNS;
 
-// Where a widget is on its page, in columns and rows, with the names GridStack uses
-export interface Place {
+export interface WidgetPlacement {
   x: number;
   y: number;
   w: number;
   h: number;
-  // It keeps its place for when it is shown again
   hidden?: true;
+  // Takes the whole page while it is the only one there
+  fill?: true;
 }
 
-// Places by widget id
-export type Layout = Record<string, Place>;
+export type Layout = Record<string, WidgetPlacement>;
 
-// One that is left out is worked out from the desktop layout
 export interface Layouts {
   desktop: Layout;
   tablet?: Layout;
@@ -55,6 +53,8 @@ export interface PageInfo {
   icon: string | null;
   path: string;
   inSidebar: boolean;
+  // The document that fills it, for a page that was made by pinning one
+  document: string | null;
 }
 
 // What the user filled in for a page
@@ -62,7 +62,8 @@ export type PageValues = Pick<PageInfo, 'label' | 'slug' | 'icon' | 'inSidebar'>
 
 // The widgets that one plugin offers
 export interface WidgetTypes {
-  id: string;
+  // Null for Cove's own
+  id: string | null;
   label: string;
   widgets: (WidgetDefinition & { id: string })[];
 }
@@ -140,11 +141,40 @@ export interface DocumentInfo {
   updatedAt: number;
 }
 
-export interface DocumentData extends DocumentInfo {
-  version: number;
+// How its text is edited. It is saved as Markdown in both
+export const DOCUMENT_MODES = ['docs', 'markdown'] as const;
+export type DocumentMode = (typeof DOCUMENT_MODES)[number];
+
+export interface DocumentOptions {
+  mode: DocumentMode;
   openInEdit: boolean;
+  // How wide it is
+  columns: number;
+  // Null for Cove's own
+  font: string | null;
+  // Whether a widget that is dropped on text goes inside it, and not above or below
+  breakText: boolean;
+}
+
+export interface DocumentData extends DocumentInfo, DocumentOptions {
+  version: number;
   // The editor's JSON
   content: Record<string, unknown>;
+}
+
+// By the name of its file
+export const THEMES: Record<string, string> = {
+  dark: 'Cove Dark',
+  light: 'Cove Light',
+  harbour: 'Harbour',
+  ink: 'Ink',
+};
+export const DEFAULT_THEME = 'dark';
+
+export interface ThemeInfo {
+  name: string;
+  // The user's own, on top of the theme
+  css: string;
 }
 
 export const STALE_DOCUMENT = 'This document was changed somewhere else';
@@ -162,7 +192,7 @@ export interface CollectionData extends RecordBatch {
 
 // What the browser can subscribe to
 export type Topic =
-  | { topic: 'pages' | 'services' | 'collections' | 'documents' }
+  | { topic: 'pages' | 'services' | 'collections' | 'documents' | 'theme' }
   | { topic: 'page'; id: string }
   | { topic: 'collection'; id: string; withDeleted?: boolean | undefined };
 
@@ -202,18 +232,20 @@ export interface ClientToCore {
   'document.create'(input: { folder: string | null }): string;
   // Its answer is the new version. The version sent is the one that was changed
   'document.save'(input: { id: string; version: number; content: DocumentData['content'] }): number;
-  'document.update'(input: {
-    id: string;
-    title?: string | undefined;
-    folder?: string | null | undefined;
-    openInEdit?: boolean | undefined;
-  }): void;
+  'document.update'(
+    input: { id: string; title?: string; folder?: string | null } & Partial<DocumentOptions>,
+  ): void;
   'document.delete'(input: { id: string }): void;
+  // Puts a page in the sidebar that it fills
+  'document.pin'(input: { id: string }): void;
+  // The widgets on pages that show it, such as "Document on Home"
+  'document.widgets'(input: { id: string }): string[];
   'folder.create'(input: { parent: string | null; name: string }): void;
   'folder.rename'(input: { path: string; name: string }): void;
   'folder.move'(input: { path: string; parent: string | null }): void;
   // Only an empty one
   'folder.delete'(input: { path: string }): void;
+  'theme.save'(input: Partial<ThemeInfo>): void;
   'page.create'(input: PageValues): void;
   'page.save'(input: { id: string } & PageValues): void;
   // Every page in the sidebar. Those left out leave it
@@ -239,6 +271,7 @@ export interface CoreToClient {
   // All of them, without their records
   'collections.data'(input: { collections: CollectionInfo[] }): void;
   'pages.data'(input: { pages: PageInfo[] }): void;
+  'theme.data'(input: ThemeInfo): void;
   // Every folder's path and every document, without their content
   'documents.data'(input: { folders: string[]; documents: DocumentInfo[] }): void;
   'page.data'(input: { id: string } & Dashboard): void;

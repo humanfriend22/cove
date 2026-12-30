@@ -36,6 +36,7 @@
   const effects = $derived([
     'Its records are removed for good.',
     ...describeUses(asked?.uses ?? []),
+    'Widgets in documents may use it too.',
   ]);
 
   let list = $state<HTMLElement>();

@@ -39,7 +39,7 @@
     align-items: center;
     height: var(--row);
     scroll-snap-align: start;
-    padding: 0 1rem;
+    padding: 0 var(--inset);
   }
 
   li + li {

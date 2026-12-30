@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { atBottom, floating as float } from '../data/floating.ts';
   import { Task } from '../data/task.svelte.ts';
 
   interface Props {
@@ -15,6 +16,8 @@
   const { question, effects, kept, floating = false, onkeep, ondelete }: Props = $props();
 
   const task = new Task();
+  // Only that it is over the page is chosen by who asks
+  const place = $derived(floating && float({ start: atBottom }));
 
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
@@ -31,6 +34,7 @@
   aria-label={question}
   tabindex="-1"
   {onkeydown}
+  {@attach place}
 >
   <p class="question">{question}</p>
   {#each effects as effect (effect)}<p>{effect}</p>{/each}
@@ -52,11 +56,7 @@
 <style>
   .popup {
     position: fixed;
-    /* Above a message, which is in the same place */
     z-index: 3;
-    bottom: 1.5rem;
-    left: 50%;
-    translate: -50% 0;
     width: min(24rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 3rem);
     overflow-y: auto;

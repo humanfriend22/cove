@@ -27,6 +27,9 @@
     <a href="/settings/pages" data-preload="viewport" aria-current={isCurrent('/settings/pages')}>
       Pages
     </a>
+    <a href="/settings/theme" data-preload="viewport" aria-current={isCurrent('/settings/theme')}>
+      Theme
+    </a>
   </nav>
   {@render children()}
 </div>

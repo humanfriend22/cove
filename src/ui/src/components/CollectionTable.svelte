@@ -360,15 +360,8 @@
     -webkit-touch-callout: none;
   }
 
-  /* Stays in view when the table scrolls sideways */
   .select {
-    position: sticky;
-    left: 0;
     text-align: center;
-  }
-
-  th.select {
-    z-index: 2;
   }
 
   td input[type='checkbox'],

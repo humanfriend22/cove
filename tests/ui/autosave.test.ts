@@ -26,9 +26,9 @@ function setup() {
 
 test('only the last change is saved, after a pause', async () => {
   const { saver, calls, answers, states } = setup();
-  saver.change(content('a'));
+  saver.change(() => content('a'));
   await vi.advanceTimersByTimeAsync(700);
-  saver.change(content('b'));
+  saver.change(() => content('b'));
   await vi.advanceTimersByTimeAsync(700);
   expect(calls).toEqual([]);
   await vi.advanceTimersByTimeAsync(100);
@@ -40,9 +40,9 @@ test('only the last change is saved, after a pause', async () => {
 
 test('a change during a save follows it, with the new version', async () => {
   const { saver, calls, answers } = setup();
-  saver.change(content('a'));
+  saver.change(() => content('a'));
   await vi.advanceTimersByTimeAsync(800);
-  saver.change(content('b'));
+  saver.change(() => content('b'));
   await vi.advanceTimersByTimeAsync(2000);
   expect(calls).toHaveLength(1);
   answers[0]!.resolve();
@@ -52,7 +52,7 @@ test('a change during a save follows it, with the new version', async () => {
 
 test('a failed save is tried again by flush', async () => {
   const { saver, calls, answers, states } = setup();
-  saver.change(content('a'));
+  saver.change(() => content('a'));
   await vi.advanceTimersByTimeAsync(800);
   answers[0]!.reject(new Error('Cove is not connected yet'));
   await vi.advanceTimersByTimeAsync(0);
@@ -64,11 +64,11 @@ test('a failed save is tried again by flush', async () => {
 
 test('after a stale save nothing more is saved', async () => {
   const { saver, calls, answers, states } = setup();
-  saver.change(content('a'));
+  saver.change(() => content('a'));
   await vi.advanceTimersByTimeAsync(800);
   answers[0]!.reject(new Error(STALE_DOCUMENT));
   await vi.advanceTimersByTimeAsync(0);
-  saver.change(content('b'));
+  saver.change(() => content('b'));
   void saver.flush();
   await vi.advanceTimersByTimeAsync(2000);
   expect(calls).toHaveLength(1);
@@ -79,10 +79,10 @@ test('flush saves at once, and waits for everything', async () => {
   const { saver, calls, answers } = setup();
   await saver.flush();
   expect(calls).toHaveLength(0);
-  saver.change(content('a'));
+  saver.change(() => content('a'));
   const done = saver.flush();
   expect(calls).toHaveLength(1);
-  saver.change(content('b'));
+  saver.change(() => content('b'));
   answers[0]!.resolve();
   await vi.advanceTimersByTimeAsync(0);
   answers[1]!.resolve();

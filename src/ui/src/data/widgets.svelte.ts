@@ -2,8 +2,15 @@ import type { WidgetDefinition } from '@cove/sdk/client';
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ServiceInfo, WidgetInfo } from '#protocol/browser.ts';
+import {
+  DOCUMENT_WIDGET,
+  OWN_WIDGETS,
+  PICTURE_WIDGET,
+  RECENT_DOCUMENTS_WIDGET,
+} from '#protocol/widgets.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
 import { cove, request } from './cove.svelte.ts';
+import type { SettingDefinitions } from './settings.ts';
 
 type SavedCollection = ServiceInfo['collections'][string];
 type Settings = Record<string, unknown>;
@@ -18,9 +25,25 @@ interface WidgetFile {
 const files = new SvelteMap<string, WidgetFile | null>();
 const requested = new Set<string>();
 
-async function loadFile(address: string) {
+// Loaded only when one is shown, since a document brings the whole editor
+const OWN_FILES: Record<string, () => Promise<Pick<WidgetFile, 'default'>>> = {
+  [DOCUMENT_WIDGET]: async () =>
+    (await import('../widgets/Document.svelte')) as unknown as WidgetFile,
+  [RECENT_DOCUMENTS_WIDGET]: async () =>
+    (await import('../widgets/RecentDocuments.svelte')) as unknown as WidgetFile,
+  [PICTURE_WIDGET]: async () =>
+    (await import('../widgets/Picture.svelte')) as unknown as WidgetFile,
+};
+
+async function loadOwn(type: string): Promise<WidgetFile | null> {
+  const widget = OWN_WIDGETS.find(({ id }) => id === type);
+  const load = OWN_FILES[type];
+  return widget && load ? { default: (await load()).default, widget } : null;
+}
+
+async function loadFile(address: string, load: () => Promise<WidgetFile | null>) {
   try {
-    files.set(address, (await import(/* @vite-ignore */ address)) as WidgetFile);
+    files.set(address, await load());
   } catch (error) {
     console.error(error);
     files.set(address, null);
@@ -29,19 +52,33 @@ async function loadFile(address: string) {
 
 // Undefined while it is loading, and null when it could not be loaded
 export function findWidget({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>) {
-  // Cove has no widgets of its own yet
-  if (plugin === null) return null;
-  const address = `/assets/plugins/${plugin}/ui/${type}.js`;
+  const address = plugin === null ? type : `/assets/plugins/${plugin}/ui/${type}.js`;
   if (!requested.has(address)) {
     requested.add(address);
-    void loadFile(address);
+    void loadFile(address, () =>
+      plugin === null ? loadOwn(type) : import(/* @vite-ignore */ address),
+    );
   }
   return files.get(address);
 }
 
+export const usesDocuments = (settings: SettingDefinitions) =>
+  Object.values(settings).some(({ kind }) => kind === 'document' || kind === 'folder');
+
+// Its label, or else that of the document it shows, or else the author's
+export function nameOf(info: WidgetInfo) {
+  if (info.label) return info.label;
+  const widget = findWidget(info)?.widget;
+  const setting = Object.entries(widget?.settings ?? {}).find(
+    ([, { kind }]) => kind === 'document',
+  );
+  const shown = setting && cove.documents?.find(({ id }) => id === info.settings[setting[0]]);
+  return shown?.title ?? widget?.label ?? info.type;
+}
+
 // Whether data is still on its way, or else what the user has to do before the widget can be shown
 export function checkSettings(widget: WidgetDefinition, settings: Settings) {
-  let isLoading = false;
+  let isLoading = usesDocuments(widget.settings) && !cove.documents;
   let missing: string | undefined;
   const need = (collection: SavedCollection) => {
     const found = findCollection(collection.id);
@@ -54,7 +91,7 @@ export function checkSettings(widget: WidgetDefinition, settings: Settings) {
     const value = settings[name] ?? ('default' in setting ? setting.default : undefined);
     if (value === undefined) {
       if (optional) continue;
-      const isReference = kind === 'collection' || kind === 'service';
+      const isReference = ['collection', 'service', 'document', 'picture'].includes(kind);
       missing ??= isReference ? `Choose a ${kind}` : `${label} is empty`;
     } else if (kind === 'collection') {
       if (need(value as SavedCollection).isDeleted) missing ??= 'Its collection was deleted';
@@ -63,6 +100,14 @@ export function checkSettings(widget: WidgetDefinition, settings: Settings) {
       const service = cove.services.find(({ id }) => id === value);
       if (!service) missing ??= 'Its service was deleted';
       else Object.values(service.collections).forEach(need);
+    } else if (kind === 'document') {
+      if (cove.documents && !cove.documents.some(({ id }) => id === value)) {
+        missing ??= 'This document was deleted';
+      }
+    } else if (kind === 'folder') {
+      if (cove.documents && !cove.folders.includes(value as string)) {
+        missing ??= 'This folder was renamed, moved or deleted';
+      }
     }
   }
   return { isLoading: isLoading && !missing, missing };

@@ -41,7 +41,7 @@
     oninput={event => onchange({ label: event.currentTarget.value || null })}
   />
 </Field>
-{#if widget && info.plugin}
+{#if widget}
   <SettingsForm
     definitions={widget.settings}
     plugin={info.plugin}

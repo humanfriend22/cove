@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { COVE_BUILD_DIR } from '#core/env.ts';
 import { renderIcon } from './icons.ts';
 import { Plugin } from '#core/plugin.ts';
+import { makeThemeSheet, readTheme } from '#core/theme.ts';
 
 export const assets = new Hono();
 
@@ -26,6 +27,9 @@ assets.get('/plugins.css', c => {
     .map(file => `@import url('/assets/plugins/${file}') layer(plugins);`);
   return c.body(imports.join('\n'), 200, { 'Content-Type': 'text/css' });
 });
+
+assets.get('/theme.css', c => c.body(makeThemeSheet(), 200, { 'Content-Type': 'text/css' }));
+assets.get('/user.css', c => c.body(readTheme().css, 200, { 'Content-Type': 'text/css' }));
 
 // Made for each request, because the folder is not known yet when this file is imported
 assets.get('/plugins/:id/ui/*', (c, next) =>

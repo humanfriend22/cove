@@ -1,5 +1,6 @@
 import type {
   CollectionSetting,
+  DocumentSetting,
   RecordOf,
   SecretSetting,
   ServiceSettingOf,
@@ -8,7 +9,7 @@ import type {
 import type { PlainValueOf, Service, UndefinedIfOptional } from '../server/service.ts';
 
 // No secrets: they never leave the server
-export type WidgetSettings = Record<string, Exclude<Setting, SecretSetting>>;
+export type WidgetSettings = Record<string, Exclude<Setting, SecretSetting> | DocumentSetting>;
 
 type Size = [width: `${number}rem`, height: `${number}rem`];
 

@@ -16,7 +16,8 @@ import { CoveError } from '#core/errors.ts';
 import { Collection, findReferencedFields, onDefinitionChange } from '#core/collection.ts';
 import {
   deletePage,
-  findWidgetsWithService,
+  findWidgetsWith,
+  pinDocument,
   findWidgetUsesOf,
   onPagesChange,
   orderPages,
@@ -26,6 +27,7 @@ import {
   savePage,
 } from '#core/pages.ts';
 import { Plugin } from '#core/plugin.ts';
+import { onThemeChange, readTheme, saveTheme } from '#core/theme.ts';
 import { secrets } from '#core/secrets.ts';
 import type {
   ClientToCore,
@@ -39,6 +41,7 @@ import type {
   Topic,
   WidgetTypes,
 } from '#protocol/browser.ts';
+import { OWN_WIDGETS } from '#protocol/widgets.ts';
 import { onServicesChange, Service } from '#core/service.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
 
@@ -67,7 +70,7 @@ function toServiceDetails({ record, definition, dependents }: Service): ServiceD
       .filter(([name, { kind }]) => kind === 'secret' && secrets.get(id, name) !== undefined)
       .map(([name]) => name),
     dependents: dependents.map(({ record }) => record.label),
-    widgets: findWidgetsWithService(id),
+    widgets: findWidgetsWith('service', id),
   };
 }
 
@@ -86,8 +89,10 @@ const listServiceTypes = (): ServiceTypes[] =>
     services,
   }));
 
-const listWidgetTypes = (): WidgetTypes[] =>
-  listPluginsWith('widgets').map(({ id, label, widgets }) => ({ id, label, widgets }));
+const listWidgetTypes = (): WidgetTypes[] => [
+  { id: null, label: 'Cove', widgets: OWN_WIDGETS },
+  ...listPluginsWith('widgets').map(({ id, label, widgets }) => ({ id, label, widgets })),
+];
 
 function findService(id: string) {
   const service = Service.get(id);
@@ -156,6 +161,12 @@ const topics = {
       send('documents.data', { folders: listFolders(), documents: listDocuments() });
     sendAll();
     return onDocumentsChange(sendAll);
+  },
+
+  theme(send: Send) {
+    const sendAll = () => send('theme.data', readTheme());
+    sendAll();
+    return onThemeChange(sendAll);
   },
 
   collections(send: Send) {
@@ -266,10 +277,17 @@ export function connectClient(connection: Connection) {
     'document.save': ({ id, version, content }) => saveDocument(id, { version, content }),
     'document.update': ({ id, ...changes }) => updateDocument(id, changes),
     'document.delete': ({ id }) => deleteDocument(id),
+    'document.pin'({ id }) {
+      const document = readDocument(id);
+      if (!document) throw new CoveError('This document does not exist any more');
+      pinDocument(id, document.title);
+    },
+    'document.widgets': ({ id }) => findWidgetsWith('document', id),
     'folder.create': ({ parent, name }) => createFolder(parent, name),
     'folder.rename': ({ path, name }) => renameFolder(path, name),
     'folder.move': ({ path, parent }) => moveFolder(path, parent),
     'folder.delete': ({ path }) => deleteFolder(path),
+    'theme.save': changes => saveTheme(changes),
     'page.create'(values) {
       savePage(values);
     },

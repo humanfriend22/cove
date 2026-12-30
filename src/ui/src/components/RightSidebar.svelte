@@ -10,8 +10,9 @@
     header?: Snippet;
     children: Snippet;
     footer?: Snippet | undefined;
+    onclose?: () => void;
   }
-  const { title, subtitle, back, header, children, footer }: Props = $props();
+  const { title, subtitle, back, header, children, footer, onclose }: Props = $props();
 </script>
 
 {#snippet backLabel({ label, phoneLabel }: { label: string; phoneLabel: string })}
@@ -30,6 +31,13 @@
       </button>
     {/if}
     <h2>{title}</h2>
+    {#if onclose}
+      <div class="close">
+        <button type="button" aria-label="Close" onclick={onclose}>
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+    {/if}
     {#if subtitle}<p>{subtitle}</p>{/if}
     {@render header?.()}
   </header>
@@ -49,6 +57,16 @@
   header > button {
     display: inline-flex;
     align-items: center;
+  }
+
+  header {
+    position: relative;
+  }
+
+  .close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
   }
 
   .body {

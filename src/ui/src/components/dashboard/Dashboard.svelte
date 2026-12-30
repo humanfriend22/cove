@@ -8,11 +8,11 @@
     type Dashboard as DashboardData,
     type LayoutName,
     type Layouts,
-    type Place,
+    type WidgetPlacement,
     type WidgetInfo,
   } from '#protocol/browser.ts';
   import { cove, follow } from '../../data/cove.svelte.ts';
-  import { listCards, minimumOf, PAGE_REM, readLayout } from '../../data/layout.ts';
+  import { listCards, minimumOf, PAGE_REM, readLayout, shareLayout } from '../../data/layout.ts';
   import Card from './Card.svelte';
   import EditPanel from './EditPanel.svelte';
   import Empty from '../Empty.svelte';
@@ -48,6 +48,8 @@
   let chosen = $state<LayoutName>();
   const name = $derived(draft && chosen && COLUMNS[chosen] < COLUMNS[fitting] ? chosen : fitting);
 
+  shareLayout(() => name);
+
   const shownDashboard = $derived(draft ?? saved);
   const layout = $derived(shownDashboard && readLayout(shownDashboard, name));
   const shown = $derived(
@@ -62,8 +64,10 @@
         // would take the focus from a card that is moved with the keyboard
         .sort((a, b) => (draft ? 0 : a.place.y - b.place.y || a.place.x - b.place.x)),
   );
+  // The only card can take the whole page
+  const isFilled = $derived(shown?.length === 1 && !!shown[0]!.place.fill);
   // One card per row, as high as what is in it
-  const isStacked = $derived(name === 'phone' && !shownDashboard?.layouts.phone);
+  const isStacked = $derived(!isFilled && name === 'phone' && !shownDashboard?.layouts.phone);
   const columns = $derived(isStacked ? 1 : COLUMNS[name]);
 
   // The desktop layout is as many rows as it needs, and its cells shrink until all of them fit
@@ -71,7 +75,7 @@
 
   // Below this, the edit panel covers the page
   const narrow = new MediaQuery('max-width: 48rem');
-  const isArranging = $derived(!!draft?.layouts[name] && !narrow.current);
+  const isArranging = $derived(!!draft?.layouts[name] && !narrow.current && !isFilled);
 
   const cells: Record<string, HTMLElement> = {};
   let grid = $state.raw<GridStack>();
@@ -102,7 +106,7 @@
   }
 
   // A card that is smaller already stays as it is
-  function findMinimum(info: WidgetInfo, place: Place) {
+  function findMinimum(info: WidgetInfo, place: WidgetPlacement) {
     // Not left out, or GridStack would keep the minimum from another layout
     if (!isArranging) return { minW: 1, minH: 1 };
     const { w, h } = minimumOf(info, name);
@@ -110,9 +114,9 @@
   }
 
   // In cells and not as it is measured, so a card is not fine in one window and too small in another
-  function describeTooSmall(info: WidgetInfo, { w, h }: Place) {
+  function describeTooSmall(info: WidgetInfo, { w, h }: WidgetPlacement) {
     const min = minimumOf(info, name);
-    if (isStacked || (w >= min.w && h >= min.h)) return;
+    if (isStacked || isFilled || (w >= min.w && h >= min.h)) return;
     return `Too small: ${w} × ${h} cells, needs at least ${min.w} × ${min.h}`;
   }
 
@@ -128,7 +132,7 @@
       const old = layout[id!];
       if (!old || (x === old.x && y === old.y && w === old.w && h === old.h)) continue;
       isMoved = true;
-      moved[id!] = { x, y, w, h };
+      moved[id!] = { ...old, x, y, w, h };
     }
     // The grid is loaded again whenever this changes
     if (isMoved) draft = { ...draft, layouts: { ...draft.layouts, [name]: moved } };
@@ -155,8 +159,8 @@
     !!target.closest('main') &&
     !target.closest('.grid-stack-item, .floating');
 
-  function useKey(event: KeyboardEvent, id: string, { x, y, w, h }: Place) {
-    const changes: Record<string, Partial<Place>> = event.shiftKey
+  function useKey(event: KeyboardEvent, id: string, { x, y, w, h }: WidgetPlacement) {
+    const changes: Record<string, Partial<WidgetPlacement>> = event.shiftKey
       ? {
           ArrowLeft: { w: w - 1 },
           ArrowRight: { w: w + 1 },
@@ -215,7 +219,12 @@
     <div
       class={[
         'dashboard',
-        { fits: name === 'desktop', stacked: isStacked, framed: name !== fitting },
+        {
+          fits: name === 'desktop' && !isFilled,
+          stacked: isStacked,
+          filled: isFilled,
+          framed: name !== fitting,
+        },
       ]}
       style:--page-width="{PAGE_REM[name]}rem"
       style:--columns={columns}
@@ -294,7 +303,29 @@
     margin-inline: auto;
   }
 
-  .dashboard:not(.stacked) {
+  .filled {
+    height: calc(100dvh - var(--bar-height));
+    min-height: 0;
+
+    > .grid-stack {
+      width: 100%;
+      height: 100% !important;
+      margin: 0;
+    }
+
+    /* GridStack sets the place of the card inline */
+    > .grid-stack > .grid-stack-item {
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    > .grid-stack > .grid-stack-item > .grid-stack-item-content {
+      inset: 0;
+    }
+  }
+
+  .dashboard:not(.stacked, .filled) {
     container-type: inline-size;
 
     > .grid-stack {

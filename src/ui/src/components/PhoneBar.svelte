@@ -17,6 +17,7 @@
     if (pathname.startsWith('/documents')) return 'Documents';
     if (pathname.startsWith('/collections')) return 'Collections';
     if (pathname.startsWith('/settings/pages')) return 'Pages';
+    if (pathname.startsWith('/settings/theme')) return 'Theme';
     if (pathname.startsWith('/settings')) return 'Services';
     return cove.pages.find(({ path }) => path === pathname)?.label ?? 'Cove';
   });

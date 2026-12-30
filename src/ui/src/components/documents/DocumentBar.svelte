@@ -1,3 +1,4 @@
+<!-- The way back to the files, and the open documents where there is room for them -->
 <script lang="ts">
   import { Tabs } from 'bits-ui';
   import Icon from '../Icon.svelte';
@@ -7,13 +8,15 @@
 
   interface Props {
     // The open document
-    current: string | undefined;
+    current: string;
   }
   const { current }: Props = $props();
 
   const STORAGE_KEY = 'document-tabs';
   let tabs = $state<string[]>(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'));
   $effect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs)));
+
+  const folder = $derived(cove.documents?.find(({ id }) => id === current)?.folder);
 
   const titles = $derived(new Map(cove.documents?.map(({ id, title }) => [id, title])));
   const shown = $derived(tabs.filter(id => titles.has(id)));
@@ -22,7 +25,7 @@
     // Not before the list has arrived, or every tab would be lost
     if (!cove.documents) return;
     let next = pruneTabs(tabs, [...titles.keys()]);
-    if (current && titles.has(current)) next = openTab(next, current);
+    if (titles.has(current)) next = openTab(next, current);
     if (next.join() !== tabs.join()) tabs = next;
   });
 
@@ -36,8 +39,12 @@
   }
 </script>
 
-{#if shown.length}
-  <Tabs.Root bind:value={() => current ?? '', open} activationMode="manual">
+<div class="document-bar">
+  <a href="/documents" aria-label="All documents">
+    <Icon name="arrow-left" size={16} />
+    <span>{folder?.split('/').at(-1) ?? 'All documents'}</span>
+  </a>
+  <Tabs.Root bind:value={() => current, open} activationMode="manual">
     <Tabs.List class="tab-bar">
       {#each shown as id (id)}
         <div class={['tab', { active: id === current }]}>
@@ -49,13 +56,46 @@
       {/each}
     </Tabs.List>
   </Tabs.Root>
-{/if}
+</div>
 
 <style>
-  :global(.tab-bar) {
+  .document-bar {
     flex: none;
     display: flex;
+    align-items: center;
+  }
+
+  a {
+    flex: none;
+    display: flex;
+    align-items: center;
+    max-width: 12rem;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .document-bar > :global([data-tabs-root]) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  :global(.tab-bar) {
+    display: flex;
     overflow-x: auto;
+  }
+
+  @media (max-width: 48rem) {
+    .document-bar > :global([data-tabs-root]) {
+      display: none;
+    }
+
+    a {
+      max-width: 100%;
+    }
   }
 
   .tab {
