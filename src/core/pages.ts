@@ -20,7 +20,7 @@ import { pages, widgets } from './schema.ts';
 import { dedupe } from './utils.ts';
 
 // Addresses that Cove uses itself
-const RESERVED = ['api', 'assets', 'collections', 'settings', 'login'];
+const RESERVED = ['api', 'assets', 'collections', 'documents', 'settings', 'login'];
 
 type PageRow = typeof pages.$inferSelect;
 

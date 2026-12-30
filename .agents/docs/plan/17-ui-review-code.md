@@ -154,7 +154,7 @@ Why it is written this way:
 | `grid` is `$state.raw` | the effect has to run again once the grid exists |
 | `!important` | GridStack sets these heights inline |
 
-**Look at it:** `mise run build:ui`, `mise run build:plugins`, `node tests/demo/run.ts`, then `http://localhost:3001/demo`. The demo has one card, so put a few more in `tests/demo/run.ts` for this.
+**Look at it:** `mise run seed`, `mise run dev`, then `http://localhost:5173/demo`. The demo has one card, so put a few more in `tests/demo/seed.ts` for this.
 
 - [x] Wide: 0.75rem between cards, 1rem around the page.
 - [x] Window at 48rem (768px) or narrower: one column, row by row, each card as tall as its content. Wider again: the old layout is back.

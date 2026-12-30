@@ -68,7 +68,7 @@ Order: a card's settings, adding a card, "Too small" and `title: false`, Cove's 
 ### Cove's own widgets (not built, waiting)
 
 - **Text (agreed on 2026-12-28):** waits for Documents (part 7 of the UI), since it is a small document and should use the same editor. Whether other widgets can be put in it is open. Claude advises against it: it would be cards inside a card.
-- **List and Table (proposed):** wait for Collections (part 5). Both show a collection, which cannot be made in the UI yet, and Table uses the same cells as the Collections screen (`06-ui.md`).
+- **List and Table:** dropped (agreed on 2026-12-29). Plugins can provide widgets like these.
 
 ### "Too small" and no title bar (agreed, built on 2026-12-28)
 

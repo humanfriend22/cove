@@ -23,6 +23,9 @@ run = "mise run build:plugin $(ls plugins)"
 [tasks."build"]
 depends = ["build:ui", "build:server", "build:plugins"]
 
+[tasks.seed]
+run = "node tests/demo/seed.ts"
+
 [tasks.server]
 depends = ["build:plugins"]
 run = "exec node src/cli/index.ts serve"

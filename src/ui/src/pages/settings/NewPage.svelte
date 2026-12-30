@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { request } from '../../data/connection.svelte.ts';
+  import { request } from '../../data/cove.svelte.ts';
   import PageForm from './PageForm.svelte';
 </script>
 

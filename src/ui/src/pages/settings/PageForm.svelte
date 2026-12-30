@@ -14,7 +14,7 @@
   import Field from '../../components/Field.svelte';
   import IconPicker from '../../components/IconPicker.svelte';
   import SwitchField from '../../components/SwitchField.svelte';
-  import { request } from '../../data/connection.svelte.ts';
+  import { request } from '../../data/cove.svelte.ts';
   import { router } from '../../router.ts';
   import PanelForm from './PanelForm.svelte';
 

@@ -95,7 +95,7 @@ The values are in `tokens/cove-dark.css`. Names are shadcn's, plus `--success`, 
 
 ### Motion
 
-- Short and small, so nothing jumps [Owner]. Colours change in 120ms on hover, and tooltips and lists fade in and out in 120ms. The right-click menu opens and closes at once [Owner]. The edit panel and what is in it slide in, and the chosen tab moves, in 180ms. While editing, cards move to their new place in 300ms. Another page or settings panel fades in, and the sidebar widens, in 180ms. Phone screens slide up in 180ms, the page list slides in from the left in 180ms, loading bars fade over 1.6s, the running icon turns once a second.
+- Short and small, so nothing jumps [Owner]. Colours change in 120ms on hover, and tooltips and lists fade in and out in 120ms. The right-click menu opens and closes at once [Owner]. The edit panel and what is in it slide in, and the chosen tab moves, in 180ms. While editing, cards move to their new place in 300ms. Another page or settings panel shows at once, without fading, since that looked like a flash [Owner]. The sidebar widens in 180ms. Phone screens slide up in 180ms, the page list slides in from the left in 180ms, loading bars fade over 1.6s, the running icon turns once a second.
 - With `prefers-reduced-motion: reduce`, all of it stops and things appear in place.
 
 ---
@@ -235,6 +235,8 @@ One component, made from the builders in `../plan/03-settings.md`. It is used fo
 
 ## 7. Documents
 
+**`../plan/21-documents.md` is newer and wins where the two differ.** A document is no longer a page type.
+
 **Files:** `document-*`; `prototypes/document.html`.
 
 A page of text with widgets between paragraphs.
@@ -293,11 +295,13 @@ A page of text with widgets between paragraphs.
 
 ## 8. Collections
 
+**`../plan/19-collections.md` is newer and wins where the two differ,** such as where the toolbar's actions are.
+
 **Files:** `collections*`; `prototypes/collections.html`.
 
 ### Layout
 
-- The list of collections on the left (200px): a search box, each collection with its number of records in muted text, then "New collection".
+- The list of collections on the left (200px): a search box, the collections, then "New collection". No record counts beside them for now (agreed on 2026-12-28).
 - The table fills the rest. The right sidebar is closed until it is needed.
 - [Owner] **The page never scrolls.** A long table scrolls inside its own box, and a short one ends where its rows end.
 - [Owner] **The toolbar is its own box** at the bottom of the screen, 12px below the table's space: New record, Edit fields, and at the right end Show deleted.
@@ -320,14 +324,14 @@ A page of text with widgets between paragraphs.
 
 ### Records
 
-- New record adds one at the end, scrolls to it and opens its first cell.
+- Newest records are first (agreed on 2026-12-28). New record adds one at the top, scrolls to it and opens its first cell.
 - Deleting shows "Record deleted" with Undo for 5 seconds.
 - [Owner] **Show deleted** is a switch with the number of deleted records, only there when there are any. [Design] They appear at the top, in muted text, cannot be edited, and each has Restore. It turns off when you open another collection.
 
 ### Fields
 
 - [Owner] In the right sidebar. The toolbar button is highlighted while it is open.
-- **Edit collection:** its name, the fields (drag to reorder, icon for the type, plug icon if a service fills it), and "Add a field" with the six types: Text, Number, Yes or no, Date, Date and time, Choice.
+- **Edit collection:** its name, the fields (icon for the type, plug icon if a service fills it; no reordering for now, agreed on 2026-12-28), and "Add a field" with the six types: Text, Number, Yes or no, Date, Date and time, Choice.
 - **One field:** click it in that list. Its name, type, and for Choice the list of choices. If a service fills it, that is said here.
 - **Changing a type:** values that do not fit show as empty, and the form says how many. Changing it back brings them back.
 - A field that becomes a Choice starts with the different values it already has, up to 20. [Design]
@@ -432,26 +436,27 @@ The empty dashboard matters most: right-click is invisible until you know it, so
 
 **Files:** `screens/phone`, `html/phone`; `prototypes/phone.html`, which is one app with every screen.
 
-[Owner] A menu button at the top lists the pages. Holding a page's name opens its menu. The right sidebar fills the screen.
+[Owner] A menu button at the top right lists the pages. Holding a page's name opens its menu. The right sidebar fills the screen.
 
 | Computer | Phone |
 |---|---|
-| sidebar | a 300px list from the left, with icons and names, rows 48px |
+| sidebar | a 300px list from the right, with icons and names, rows 48px |
 | right-click on an icon | hold a page's name in that list |
 | right sidebar | a full screen that slides up, with its buttons at the bottom |
-| anything on hover | a toolbar at the bottom |
+| anything on hover | buttons in the top bar |
 | categories in Settings | a row of tabs. A dot instead of a number |
 | list of collections | the name in the top bar opens it |
 
-- **Top bar:** 52px. The menu button (with a `--warning` dot when a service has a problem) and the page's name. For a document the name is left out, since the title is right below.
+- **Top bar:** 52px. The page's name on the left, and the menu button (with a `--warning` dot when a service has a problem) at the right end. The menu opens from the right. A setting to move both to the left comes later (agreed on 2026-12-29). For a document the name is left out, since the title is right below.
+- **Actions are at the top** (agreed on 2026-12-29), where people expect them. There is no bottom toolbar. A screen's buttons are in the top bar, just left of the menu button. A full-screen panel has Cancel at the top left, its title, and Save or Done at the top right. Remove and Delete stay at the end of a form.
 - **Dashboards:** one card per row, in the order of the computer's layout, row by row. Cards are as tall as their content, up to their height on a computer. The user can arrange it differently, on a computer (`../plan/18-edit-mode.md`, part 3) [Owner].
 - **Edit cards:** tap a card for its settings, add, remove. Moving and resizing need a wider screen, because the layout comes from the computer. A new card goes in the first free space of that layout.
-- **Collections:** the toolbar has New, Fields and Deleted. Tapping a cell outlines it and changes the toolbar to Edit, Delete record and a cross. The table scrolls sideways.
-- **Documents:** while editing, the toolbar works on the block you tapped: Add, settings (for a widget), up, down, delete. Add opens the `/` list as a full screen.
-- **Settings:** the toolbar has "Add a service", "Add a page" or "Install a plugin".
+- **Collections:** the top bar has New, Fields and Deleted. Tapping a cell outlines it and changes the top bar to a cross, Edit and Delete record. The table scrolls sideways.
+- **Documents:** while editing, the top bar works on the block you tapped: Add, settings (for a widget), up, down, delete. Add opens the `/` list as a full screen.
+- **Settings:** the top bar has "Add a service", "Add a page" or "Install a plugin".
 - Everything you tap is at least 44px. Text in inputs is 16px, or iOS zooms in.
 
-**Try on a real phone:** holding a link may open the phone's own menu, and the keyboard may cover the bottom toolbar. Reordering pages needs a hold before the drag, or the list cannot be scrolled.
+**Try on a real phone:** holding a link may open the phone's own menu. Reordering pages needs a hold before the drag, or the list cannot be scrolled.
 
 ---
 
@@ -504,10 +509,8 @@ Check each against `../plan/11-protocol.md`:
 - which cards and services use a collection, a field or a service, by name, for the confirmation
 - which service fills a field
 - the time of the last check, and of the next one after a failure
-- the number of records and deleted records per collection
 - a widget's `label`: a column on `widgets` that can be null, and the same in `WidgetInfo`
 - which services fill the collections of each widget on a page, for the warning icon
-- the order of a collection's fields
 - the list of running and failed jobs
 - how a document opens by default
 

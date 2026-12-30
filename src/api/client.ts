@@ -1,3 +1,17 @@
+import {
+  createDocument,
+  createFolder,
+  deleteDocument,
+  deleteFolder,
+  listDocuments,
+  listFolders,
+  moveFolder,
+  onDocumentsChange,
+  readDocument,
+  renameFolder,
+  saveDocument,
+  updateDocument,
+} from '#core/documents.ts';
 import { CoveError } from '#core/errors.ts';
 import { Collection, findReferencedFields, onDefinitionChange } from '#core/collection.ts';
 import {
@@ -103,13 +117,19 @@ const listCollections = () =>
     ],
   }));
 
-function toCollectionData(id: string): CollectionData | null {
+function findCollection(id: string) {
+  const collection = Collection.open(id);
+  if (!collection) throw new CoveError('This collection does not exist any more');
+  return collection;
+}
+
+function toCollectionData(id: string, withDeleted?: boolean): CollectionData | null {
   const collection = Collection.open(id);
   if (!collection) return null;
 
   return {
     fields: collection.fields.map(toFieldInfo),
-    records: collection.query(),
+    ...collection.query('user', { withDeleted }),
   };
 }
 
@@ -131,6 +151,13 @@ const topics = {
     return onServicesChange(sendAll);
   },
 
+  documents(send: Send) {
+    const sendAll = () =>
+      send('documents.data', { folders: listFolders(), documents: listDocuments() });
+    sendAll();
+    return onDocumentsChange(sendAll);
+  },
+
   collections(send: Send) {
     const sendAll = () => send('collections.data', { collections: listCollections() });
     sendAll();
@@ -147,8 +174,9 @@ const topics = {
     });
   },
 
-  collection(send: Send, id: string) {
-    const sendAll = () => send('collection.data', { id, data: toCollectionData(id) });
+  collection(send: Send, id: string, withDeleted?: boolean) {
+    const sendAll = () =>
+      send('collection.data', { id, withDeleted, data: toCollectionData(id, withDeleted) });
     sendAll();
     const stopDefinition = onDefinitionChange(collection => {
       if (collection === id) sendAll();
@@ -163,10 +191,17 @@ const topics = {
   },
 };
 
-const startTopic = (send: Send, input: Topic) =>
-  'id' in input ? topics[input.topic](send, input.id) : topics[input.topic](send);
+function startTopic(send: Send, input: Topic) {
+  if (input.topic === 'collection') return topics.collection(send, input.id, input.withDeleted);
+  if (input.topic === 'page') return topics.page(send, input.id);
+  return topics[input.topic](send);
+}
 
-const keyOf = (input: Topic) => ('id' in input ? `${input.topic} ${input.id}` : input.topic);
+function keyOf(input: Topic) {
+  if (!('id' in input)) return input.topic;
+  const deleted = 'withDeleted' in input && input.withDeleted ? ' withDeleted' : '';
+  return `${input.topic} ${input.id}${deleted}`;
+}
 
 function describeError(error: unknown) {
   if (error instanceof CoveError) return error.message;
@@ -188,11 +223,53 @@ export function connectClient(connection: Connection) {
       subscriptions.get(key)?.();
       subscriptions.delete(key);
     },
-    'collection.save'({ id, records }) {
-      const collection = Collection.open(id);
-      if (!collection) throw new CoveError('This collection does not exist any more');
-      collection.save(records, 'user');
+    // A new collection starts with one text field
+    'collection.create': ({ label }) => Collection.create(label, { Name: { kind: 'text' } }).id,
+    'collection.rename': ({ id, label }) => findCollection(id).rename(label),
+    'collection.delete'({ id }) {
+      Collection.delete(id);
+      Service.restartUsersOf(id);
     },
+    'collection.addField': ({ id, label, kind, choices }) =>
+      findCollection(id).addField(label, { kind, ...(choices && { choices }) }).id,
+    'collection.updateField'({ id, field, label, kind, choices, timezone }) {
+      const lost = findCollection(id).updateField(
+        field,
+        { label, kind, ...(choices && { choices }) },
+        timezone,
+      );
+      Service.restartUsersOf(id);
+      return lost;
+    },
+    'collection.removeField'({ id, field }) {
+      findCollection(id).removeField(field);
+      Service.restartUsersOf(id);
+    },
+    'collection.query': ({ id, after, withDeleted }) =>
+      findCollection(id).query('user', { after, withDeleted }),
+    'collection.save': ({ id, records }) =>
+      findCollection(id)
+        .save(records, 'user')
+        .map(record => record.id),
+    'collection.deleteRecords'({ id, records }) {
+      findCollection(id).delete(records, 'user');
+    },
+    'collection.restoreRecords'({ id, records }) {
+      findCollection(id).restore(records);
+    },
+    'document.read'({ id }) {
+      const document = readDocument(id);
+      if (!document) throw new CoveError('This document does not exist any more');
+      return document;
+    },
+    'document.create': ({ folder }) => createDocument(folder),
+    'document.save': ({ id, version, content }) => saveDocument(id, { version, content }),
+    'document.update': ({ id, ...changes }) => updateDocument(id, changes),
+    'document.delete': ({ id }) => deleteDocument(id),
+    'folder.create': ({ parent, name }) => createFolder(parent, name),
+    'folder.rename': ({ path, name }) => renameFolder(path, name),
+    'folder.move': ({ path, parent }) => moveFolder(path, parent),
+    'folder.delete': ({ path }) => deleteFolder(path),
     'page.create'(values) {
       savePage(values);
     },

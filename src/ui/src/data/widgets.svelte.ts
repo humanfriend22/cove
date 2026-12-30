@@ -3,7 +3,7 @@ import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ServiceInfo, WidgetInfo } from '#protocol/browser.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
-import { cove, request } from './connection.svelte.ts';
+import { cove, request } from './cove.svelte.ts';
 
 type SavedCollection = ServiceInfo['collections'][string];
 type Settings = Record<string, unknown>;

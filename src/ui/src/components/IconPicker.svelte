@@ -81,7 +81,7 @@
     if (event.key === 'Enter') event.preventDefault();
   }}
 />
-<div>
+<div class="icon-picker">
   {#each shown as name (name)}
     <button
       type="button"
@@ -93,39 +93,22 @@
       <Icon {name} />
     </button>
   {:else}
-    <p>No icon matches.</p>
+    <p class="muted">No icon matches.</p>
   {/each}
 </div>
 
 <style>
-  @layer cove {
-    div {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0.25rem;
-      margin-top: 0.5rem;
-    }
+  .icon-picker {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 
-    button {
-      display: grid;
-      place-items: center;
-      height: 2.5rem;
-      padding: 0;
-      border-color: transparent;
-    }
+  button {
+    display: grid;
+    place-items: center;
+  }
 
-    button:hover {
-      background: var(--secondary);
-    }
-
-    button[aria-pressed='true'] {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    p {
-      grid-column: 1 / -1;
-      color: var(--muted-foreground);
-    }
+  p {
+    grid-column: 1 / -1;
   }
 </style>

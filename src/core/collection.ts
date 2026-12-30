@@ -1,6 +1,6 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { getTableConfig, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { Field, SavedCollection, Shape } from '#sdk/builders/index.ts';
 import type { CollectionRecord } from '#protocol/browser.ts';
@@ -14,6 +14,9 @@ function buildStoredField(name: string, { kind, label = name, choices }: Field):
   const id = 'f_' + randomBytes(4).toString('hex');
   return { id, column: id, label, kind, ...(choices && { choices }) };
 }
+
+// The most one query returns
+const BATCH = 200;
 
 const COLUMNS = {
   text: (name: string) => text(name),
@@ -33,7 +36,8 @@ const COLUMNS = {
  */
 function describeTable(id: string, fields: StoredField[], externalIdColumn?: string) {
   return sqliteTable(id, {
-    id: text().primaryKey(),
+    // Never given out twice, and a higher one was added later
+    id: integer().primaryKey({ autoIncrement: true }),
     deletedBy: text(),
     ...(externalIdColumn && { externalId: text(externalIdColumn) }),
     // turns into Record<id, ReturnType<Columns[kind]>>
@@ -44,17 +48,17 @@ function describeTable(id: string, fields: StoredField[], externalIdColumn?: str
 function createTable(tx: Database, table: ReturnType<typeof describeTable>) {
   const { name, columns } = getTableConfig(table);
   const lines = columns.map(column => {
-    const key = column.primary ? ' PRIMARY KEY NOT NULL' : '';
+    const key = column.primary ? ' PRIMARY KEY AUTOINCREMENT' : '';
     return sql`${sql.identifier(column.name)} ${sql.raw(column.getSQLType() + key)}`;
   });
   tx.run(sql`CREATE TABLE ${sql.identifier(name)} (${sql.join(lines, sql`, `)}) STRICT`);
 }
 
-const buildArrayIncludeCondition = (table: ReturnType<typeof describeTable>, ids: string[]) =>
+const buildArrayIncludeCondition = (table: ReturnType<typeof describeTable>, ids: number[]) =>
   sql`${table.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`;
 
 // Values by field id. externalId is the service's own id for the record
-export type PartialRecord = { id?: string; externalId?: string } & Record<string, unknown>;
+export type PartialRecord = { id?: number; externalId?: string } & Record<string, unknown>;
 
 // excludes externalId from comparison
 const looksSame = (before: object, after: object) =>
@@ -194,7 +198,7 @@ export class Collection {
 
   /// Records CRUD
 
-  get(id: string, by = 'user') {
+  get(id: number, by = 'user') {
     const table = this.#tableAs(by);
     return db
       .select()
@@ -203,14 +207,29 @@ export class Collection {
       .get();
   }
 
-  query(by = 'user') {
+  // Newest first. after is the id of the last record of the batch before
+  query(
+    by = 'user',
+    {
+      after,
+      withDeleted = false,
+    }: { after?: number | undefined; withDeleted?: boolean | undefined } = {},
+  ) {
     const table = this.#tableAs(by);
-    return db.select().from(table).where(isNull(table.deletedBy)).all();
-  }
-
-  queryDeleted() {
-    const table = this.#tableAs('user');
-    return db.select().from(table).where(isNotNull(table.deletedBy)).all();
+    const rows = db
+      .select()
+      .from(table)
+      .where(
+        and(
+          withDeleted ? undefined : isNull(table.deletedBy),
+          after === undefined ? undefined : lt(table.id, after),
+        ),
+      )
+      .orderBy(desc(table.id))
+      // One more than is returned, which tells whether there are more
+      .limit(BATCH + 1)
+      .all();
+    return { records: rows.slice(0, BATCH), hasMore: rows.length > BATCH };
   }
 
   save(records: PartialRecord[], by: string) {
@@ -218,7 +237,7 @@ export class Collection {
     const checked = records.map(record => this.#normalizeRecord(record, by));
 
     // Saving the same values again is not a change
-    const changed: { id: string }[] = [];
+    const changed: { id: number }[] = [];
     const saved = db.transaction(tx =>
       checked.map(({ id, ...values }) => {
         const { externalId } = values;
@@ -243,7 +262,7 @@ export class Collection {
 
         const added = tx
           .insert(table)
-          .values({ id: randomUUID(), ...values })
+          .values(values as typeof table.$inferInsert)
           .returning()
           .get();
         changed.push(added);
@@ -254,7 +273,7 @@ export class Collection {
     return saved;
   }
 
-  delete(ids: string[], by: string) {
+  delete(ids: number[], by: string) {
     const table = this.#tableAs(by);
     const deleted = db
       .update(table)
@@ -266,7 +285,7 @@ export class Collection {
     return deleted;
   }
 
-  restore(ids: string[]) {
+  restore(ids: number[]) {
     const table = this.#tableAs('user');
     const restored = db
       .update(table)
@@ -353,13 +372,13 @@ export class Collection {
       else
         tx.update(to)
           .set({ [changed.id]: converted })
-          .where(eq(to.id, id as string))
+          .where(eq(to.id, id as number))
           .run();
     }
     return lost;
   }
 
-  #announceRecordChanges(records: { id: string }[], by: string) {
+  #announceRecordChanges(records: { id: number }[], by: string) {
     if (!records.length) return;
     const ids = records.map(({ id }) => id);
     for (const { viewer, listener } of this.#listeners) {
@@ -377,13 +396,14 @@ export class Collection {
 
   #fieldFor(id: string) {
     const field = this.#fields.find(field => field.id === id);
-    if (!field) throw new Error(`Collection ${this.id} has no field ${id}`);
+    if (!field) throw new CoveError('This field does not exist any more');
     return field;
   }
 
   // converts values to SQL type; validates changes as well
   #normalizeRecord(record: PartialRecord, by: string): PartialRecord {
-    const { externalId } = record;
+    const { id, externalId } = record;
+    if (id !== undefined && !Number.isInteger(id)) throw new Error('id must be a whole number');
     if (externalId !== undefined) {
       if (by === 'user') throw new Error('user cannot set externalId');
       if (typeof externalId !== 'string') throw new Error('externalId must be text');

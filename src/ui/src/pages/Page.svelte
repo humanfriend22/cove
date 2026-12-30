@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { RouteProps } from 'sv-router';
-  import { cove } from '../data/connection.svelte.ts';
-  import Dashboard from '../components/Dashboard.svelte';
+  import { cove } from '../data/cove.svelte.ts';
+  import Dashboard from '../components/dashboard/Dashboard.svelte';
   import NotFound from './NotFound.svelte';
 
   const { route }: RouteProps<'/:page'> = $props();

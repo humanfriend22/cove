@@ -166,16 +166,15 @@ The owner asked to start the UI from the beginning, ignoring the docs. `06-ui.md
 
 ## Where to pick up
 
-As of 2026-12-28. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
+As of 2026-12-29. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
 
-**Next: ask the owner two things, then start.**
+**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day; start at step 1 of its "Build order", the throwaway try-out. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
 
-1. Do List and Table wait for Collections? Proposed, with the reasons in `18-edit-mode.md`. Text waiting for Documents is agreed.
-2. The short trial on the Pi first, or Collections (part 5 in `13-build-order.md`) right away? Before Collections, field order and record counts in core have to be designed.
+On 2026-12-29 the UI was cleaned up and the look split into `theme.css` (`20-ui-cleanup.md`).
 
 Edit mode was built on 2026-12-28, all three parts except Cove's own widgets (`18-edit-mode.md`). The same day: animations (`../design/DESIGN.md`, "Motion"), and a tooltip on the sidebar's warning icon. Part 3 of the UI, Settings: Services and Pages, was also built on 2026-12-28. The owner liked where Services was going, and has not looked at Pages yet.
 
-For each piece, ask whether the owner writes it or Claude does. Claude wrote parts 2 and 3 and edit mode when asked.
+For each piece, ask whether the owner writes it or Claude does. Claude wrote parts 2 and 3, edit mode and Collections when asked.
 
 ### What works now
 
@@ -184,21 +183,22 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 | Core (`src/core/`) | services, collections, fields, pages and layouts can all be read and changed. `Plugin` and `Service` are classes, with a status for each service |
 | Plugin processes (`src/runtime/`) | start, stop, retry and restart after a crash. Widgets can call a service's methods |
 | SDK (`src/sdk/`) | `@cove/sdk/builders`, `@cove/sdk/server` (`definePlugin`, `defineService`, `SettingError`) and `@cove/sdk/client` (`defineWidget`, `Props`, `useStatus`) |
-| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe` for all five topics, `collection.save`, `service.call`, `service.types`, `read`, `create`, `save` and `delete`, and `page.create`, `save`, `order`, `arrange` and `delete` |
-| UI (`src/ui/src/`) | the frame: router, dark theme (`base.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages. Right-clicking a page's icon opens a menu |
+| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `rename`, `delete`, `addField`, `updateField`, `removeField`, `query`, `save`, `deleteRecords` and `restoreRecords`, `service.call`, `types`, `read`, `create`, `save` and `delete`, and `page.create`, `save`, `order`, `arrange` and `delete` |
+| UI (`src/ui/src/`) | the frame: router, dark theme (`theme.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages. Right-clicking a page's icon opens a menu. The Collections screen, and messages at the bottom centre |
 | Builds | `mise run build:ui` and `mise run build:plugins`, with `manifest.json` |
 
 Cards on a dashboard can be added, set up, moved, resized, hidden and removed, with a layout each for Computer, Tablet and Phone. Which part does what: `12-core.md`.
 
-To look at it: `mise run build:ui`, `mise run build:plugins`, then `node tests/demo/run.ts`, which builds nothing itself, and open `http://localhost:3001`. `mise run start` uses `data/`, which has no pages or services, so it shows "Cove has no pages yet".
+To look at it: `mise run seed` once, then `mise run dev`, and open `http://localhost:5173`. Without the seed, an empty `data/` shows "Cove has no pages yet".
 
 ### Not built yet
 
 - **SDK:** `definePage`, `useStream`, and files, bytes and streams in methods.
-- **Sidebar:** running jobs, and the phone version behind a menu button. Collections leads to "Page not found".
-- **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved cannot be removed, only replaced. There is no way to make a collection in the UI until part 5, so a service that needs one cannot be set up in an empty Cove.
+- **Sidebar:** running jobs, and the phone version behind a menu button.
+- **Widgets:** Cove's own Text, with Documents.
+- **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved cannot be removed, only replaced.
 - **Settings: Pages:** documents and plugin pages, and so the tag with a page's type and the search box in "Add a page".
-- **UI:** nothing shows that the connection to Cove is lost, and there are no messages (toasts).
+- **UI:** nothing shows that the connection to Cove is lost.
 - **Plugin build:** the check for a missing `Portal` (`06-ui.md`), and the required SDK, Svelte and Bits UI versions in the manifest. `pages/` is ignored.
 - **Docker:** the owner deleted the Docker setup for now (noted on 2026-12-28). It was never fully built or tried, since Docker is not installed on the owner's Mac.
 - **Step 1:** undoing a type change (the old columns are kept for it). Linked cells are still proposed in `04-storage.md`, for after step 6.
@@ -212,14 +212,15 @@ To look at it: `mise run build:ui`, `mise run build:plugins`, then `node tests/d
 - Safari and phones: nothing in the new UI was tried there, including icons drawn with `<use>`, and reordering pages by touch, which relies on the browser's own dragging.
 - The only automated tests are in `tests/core/values.test.ts`. Run them with `vp test run`. Everything else was tried by hand or with a script in Chrome.
 - Edit mode with touch, and in Safari.
+- Collections in Safari, with touch or at a phone's width.
 
 ### Good to know
 
 - For only lint and types: `TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --no-fmt`.
-- To try the UI without touching `build/` or `data/`: set `COVE_BUILD_DIR` to a temporary folder for both builds and for `tests/demo/run.ts`, which makes its own temporary data and uses port 3001.
+- To try the UI without touching `build/` or `data/`: set `COVE_BUILD_DIR` and `COVE_DATA_DIR` to temporary folders for the builds, `mise run seed` and `mise run server`.
 - GridStack adds classes to the grid itself, and Svelte removes them whenever a class in `class={...}` changes. That is why `Dashboard.svelte` names `grid-stack-animate`: without it the cards jump.
 - Bits UI's docs for each component are listed at https://bits-ui.com/llms.txt. The owner wants its components used where one fits.
-- Cove's own components put their `<style>` in `@layer cove`, or a theme cannot override them.
+- Cove's own components keep only essential layout in `<style>`, outside any layer. The look goes in `theme.css`, under a shared class where one fits (`20-ui-cleanup.md`).
 - A light theme must set `color-scheme: light`, since `--heading` is made from it (`../design/DESIGN.md`, section 3).
 - Bits UI loads on every page, because the sidebar uses its `ContextMenu`. The build's warning about a file over 500 kB is that file, and is expected.
 - On 2026-12-26 Claude wrote a UI for steps 5 and 6. The owner did not like it and had it deleted. Some of what `06-ui.md` says about files in `src/ui` describes that code. The agreed behaviour still stands until the owner changes it.
@@ -227,8 +228,6 @@ To look at it: `mise run build:ui`, `mise run build:plugins`, then `node tests/d
 
 ### Small things left in the code
 
-- Whatever changes or removes a field, or deletes a collection, must call `Service.restartUsersOf(id)`. Nothing does yet: it belongs in the WebSocket methods for collections.
-- `Collection.removeField` throws a plain `Error` for a field that is already gone, so the user would only see "Something went wrong".
 - "The connection is closed" is logged when a tab closes just before its answer. Harmless.
 - Offered, not decided: `onDefinitionChange` as a static method on `Collection`, like `Service.onChange`.
 

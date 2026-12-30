@@ -30,5 +30,4 @@ export default defineConfig({
     ],
   },
   test: { dir: 'tests' },
-  dev: {},
 });

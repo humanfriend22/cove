@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { start } from '#api/index.ts';
 import { openDatabase } from '#core/db.ts';
+import { openDocuments } from '#core/documents.ts';
 import { COVE_DATA_DIR, COVE_PLUGINS_DIR } from '#core/env.ts';
 import { Plugin } from '#core/plugin.ts';
 import { openSecrets } from '#core/secrets.ts';
@@ -24,6 +25,7 @@ switch (command) {
 async function serve() {
   openDatabase(COVE_DATA_DIR);
   openSecrets(COVE_DATA_DIR);
+  openDocuments(COVE_DATA_DIR);
   Service.load();
   Plugin.load(COVE_PLUGINS_DIR);
 

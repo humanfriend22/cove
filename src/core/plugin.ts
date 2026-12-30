@@ -186,9 +186,10 @@ export class Plugin {
         const row = mapped.collection.get(id, service);
         return row && fieldIdsToNames(mapped, row);
       },
-      'data.query': ({ service, collection }) => {
+      'data.query': ({ service, collection, after }) => {
         const mapped = this.#resolveService(service).resolveCollection(collection);
-        return mapped.collection.query(service).map(row => fieldIdsToNames(mapped, row));
+        const { records } = mapped.collection.query(service, { after });
+        return records.map(row => fieldIdsToNames(mapped, row));
       },
       'data.save': ({ service, collection, records }) => {
         const mapped = this.#resolveService(service).resolveCollection(collection);

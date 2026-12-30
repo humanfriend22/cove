@@ -23,3 +23,6 @@ The current design. Each file separates what the owner **agreed** to from what i
 | [16-ui-review.md](16-ui-review.md) | GridStack, icons and simpler components, before edit mode |
 | [17-ui-review-code.md](17-ui-review-code.md) | the code for it, step by step |
 | [18-edit-mode.md](18-edit-mode.md) | arranging a dashboard, in three parts |
+| [19-collections.md](19-collections.md) | the Collections screen, record ids and batches |
+| [20-ui-cleanup.md](20-ui-cleanup.md) | the theme split, shared class names and UI folders |
+| [21-documents.md](21-documents.md) | the Documents screen, grid blocks and the Document widgets |

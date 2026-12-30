@@ -46,7 +46,7 @@ src/
     src/Layout.svelte      the sidebar (Sidebar.svelte) and the page beside it
     src/pages/             one component per kind of address
     src/components/        Dashboard.svelte (GridStack places the cards), Card.svelte (the title bar, loading, and what is wrong), SettingsForm.svelte (an input for each kind of setting), and shared parts such as Icon.svelte, PageIcon.svelte, IconPicker.svelte and RightSidebar.svelte
-    src/base.css           the default theme
+    src/base.css           what works without a theme; theme.css has the look
     src/data/              connection.svelte.ts: the connection, requests, and the live data that core sends
                            collections.ts: live records, and saving the user's changes
                            widgets.svelte.ts: loads widgets, checks a card's settings, and turns them into props
@@ -117,7 +117,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 - Collection tables are created while Cove runs, which Drizzle cannot do. `collection.ts` has the SQL for it: create a table, add a column, add the unique index on a service's `externalId` column. Column types come from Drizzle's `getSQLType()`, so they are defined once.
 - Each collection is then described to Drizzle with `sqliteTable`, built from its fields: once for the user, and once for each linked service with only that service's `externalId`.
 - `save` and `delete` are told who is doing it: `'user'` or a service id. A service that is not linked gets an error.
-- Ids are random with a prefix: `c_` for collections, `f_` for fields, `s_` for services. The prefix keeps a service's column apart from field columns. Records use a plain UUID.
+- Ids are random with a prefix: `c_` for collections, `f_` for fields, `s_` for services. The prefix keeps a service's column apart from field columns. Records use an `INTEGER PRIMARY KEY AUTOINCREMENT`, unique within their collection (built on 2026-12-28). A higher id was added later.
 
 ### Cove's own tables
 

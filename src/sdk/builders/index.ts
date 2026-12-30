@@ -17,7 +17,7 @@ export interface Field<T = unknown, O extends boolean = boolean> extends Primiti
 export type Shape = Record<string, Field>;
 
 // Any field of a record can be empty
-export type RecordOf<S extends Shape> = { id: string } & {
+export type RecordOf<S extends Shape> = { id: number } & {
   [K in keyof S]: (S[K] extends Field<infer T> ? T : never) | null;
 };
 

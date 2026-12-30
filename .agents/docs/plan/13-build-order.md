@@ -2,7 +2,7 @@
 
 Agreed. Every step ends with something that runs. Open proposals are settled, and untested points tried, just before or during the step that needs them.
 
-Steps 0 to 3 are done, and part of step 4. For steps 5 and 6 core is done, and the UI is being built again since the first one was deleted on 2026-12-26: parts 1 to 3 below are done, and part 4 except Cove's own widgets. "Done" in the list for step 5 below refers to the deleted one (`00-discussion.md`, "Where to pick up").
+Steps 0 to 3 are done, and part of step 4. For steps 5 and 6 core is done, and the UI is being built again since the first one was deleted on 2026-12-26: parts 1 to 3 and 5 below are done, and part 4 (List and Table were dropped on 2026-12-29, Text comes with part 7). "Done" in the list for step 5 below refers to the deleted one (`00-discussion.md`, "Where to pick up").
 
 | Step | Build | Result | Settle or try first |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Steps 0 to 3 are done, and part of step 4. For steps 5 and 6 core is done, and t
 | 4 | plugin build: `manifest.json`, compiled widgets | a real widget from `plugins/` | whether the build can load every widget file (`06-ui.md`) |
 | 5 | Cove's own UI: sidebar, Settings, Collections (order below) | a service is added by clicking | none left |
 | - | a short trial on the Pi | speed and memory measured early | the wait for each save with `synchronous = FULL` |
-| 6 | dashboard grid, edit mode, and the Text, List and Table widgets | the user arranges a dashboard | GridStack in Safari and with touch (`06-ui.md`) |
+| 6 | dashboard grid, edit mode, and the Text widget | the user arranges a dashboard | GridStack in Safari and with touch (`06-ui.md`) |
 | later | actions, automations and the Button widget (put off on 2026-12-27) | "when a record is added, do something" | missed runs (`01-features.md`), where alerts are delivered |
 | 8 | themes, offline, store, updates | | update rules (`05-updates.md`) |
 | 9 | Docker on the Pi | | backups |
@@ -30,12 +30,12 @@ Agreed on 2026-12-27. The UI parts of steps 5, 6 and 8 are built in this order, 
 | 1 (done) | the frame: base CSS, icons, router, sidebar with the live list of pages | `/` opens the first page, which is still empty | icons with `<use>` |
 | 2 (done) | a dashboard, only viewing: grid, title bar, live data | the demo widget works | none |
 | 3 (done) | Settings: Services, then Pages. Brings the right sidebar, the form, the confirmation and the menu on a page's icon | a service and a page are added by clicking | service status in core (`15-status.md`) and the `Plugin` and `Service` classes (`12-core.md`), both done |
-| 4 (done, without the widgets) | edit mode, and Cove's own widgets | the user arranges a dashboard | Text waits for part 7 (agreed). List and Table wait for part 5 (proposed). `18-edit-mode.md` |
-| 5 | Collections | records and fields are edited | field order, record counts in core |
+| 4 (done) | edit mode, and Cove's own widgets | the user arranges a dashboard | Text waits for part 7 (agreed). List and Table were dropped (agreed on 2026-12-29). `18-edit-mode.md` |
+| 5 (done) | Collections | records and fields are edited | none left: record counts and field reordering were dropped for now |
 | 6 | Plugins and Theme | | how plugins are installed and updated, where themes are kept |
-| 7 | Documents | | the editor library, how a document is stored |
+| 7 | Documents | | `21-documents.md` |
 
-The web server was first written again around one WebSocket, up to subscribing to pages and services (`11-protocol.md`). That is done, and so are parts 1 and 2 and the new form of the SDK, and part 3, and edit mode of part 4. Next is part 5 or the trial on the Pi, which the owner has not chosen between yet. The trial on the Pi can be done now.
+The web server was first written again around one WebSocket, up to subscribing to pages and services (`11-protocol.md`). That is done, and so are parts 1 and 2 and the new form of the SDK, and part 3, edit mode of part 4, and part 5. Next is not chosen.
 
 Until part 3, the page to look at is the one the demo makes.
 

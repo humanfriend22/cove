@@ -1,6 +1,6 @@
 <script lang="ts">
   import Empty from '../components/Empty.svelte';
-  import { cove } from '../data/connection.svelte.ts';
+  import { cove } from '../data/cove.svelte.ts';
   import { router } from '../router.ts';
 
   const first = $derived(cove.pages.find(({ inSidebar }) => inSidebar) ?? cove.pages[0]);

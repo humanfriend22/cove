@@ -1,27 +1,40 @@
 import { createSubscriber } from 'svelte/reactivity';
-import type { CollectionData, CollectionRecord, CoreToClient } from '#protocol/browser.ts';
-import { follow, request } from './connection.svelte.ts';
+import type {
+  CollectionData,
+  CollectionRecord,
+  CoreToClient,
+  FieldInfo,
+} from '#protocol/browser.ts';
+import { follow, request } from './cove.svelte.ts';
+import { showError } from './notices.svelte.ts';
 
 const SAVE_DELAY_MS = 300;
 
 // Shared by every widget on the page. Core sends its records while something on the page reads them
 export class LiveCollection {
   readonly id: string;
+  readonly withDeleted: boolean;
   // Call it before reading, so that what reads is redrawn after a change.
   // $state would not do that for a collection that is first opened inside a $derived
   readonly track: () => void;
   #redraw = () => {};
   // What core has. Undefined before it arrives, null when the collection does not exist any more
-  #records: Map<string, CollectionRecord> | null | undefined;
+  #records: Map<number, CollectionRecord> | null | undefined;
+  #fields: readonly FieldInfo[] = [];
+  #isLoadingMore = false;
+  // The last record of the batch, and whether there are older ones in core
+  #oldest = 0;
+  #hasMore = false;
   // What the user changed and core has not accepted yet, by record id and field id
-  readonly #edits = new Map<string, Record<string, unknown>>();
+  readonly #edits = new Map<number, Record<string, unknown>>();
   #isSaving = false;
 
-  constructor(id: string) {
+  constructor(id: string, withDeleted: boolean) {
     this.id = id;
+    this.withDeleted = withDeleted;
     this.track = createSubscriber(redraw => {
       this.#redraw = redraw;
-      return follow({ topic: 'collection', id });
+      return follow({ topic: 'collection', id, ...(withDeleted && { withDeleted }) });
     });
   }
 
@@ -33,26 +46,59 @@ export class LiveCollection {
     return this.#records === null;
   }
 
+  get fields() {
+    return this.#fields;
+  }
+
   replace(data: CollectionData | null) {
+    this.#fields = data?.fields ?? [];
     this.#records = data ? new Map(data.records.map(record => [record.id, record])) : null;
+    this.#oldest = data?.records.at(-1)?.id ?? 0;
+    this.#hasMore = data?.hasMore ?? false;
     this.#redraw();
+  }
+
+  // Adds the batch of older records, when there is one
+  async loadMore() {
+    const records = this.#records;
+    if (!records || !this.#hasMore || this.#isLoadingMore) return;
+    this.#isLoadingMore = true;
+    try {
+      const batch = await request('collection.query', {
+        id: this.id,
+        after: this.#oldest,
+        withDeleted: this.withDeleted,
+      });
+      // Everything may have been sent again meanwhile
+      if (this.#records === records) {
+        for (const record of batch.records) records.set(record.id, record);
+        this.#oldest = batch.records.at(-1)?.id ?? this.#oldest;
+        this.#hasMore = batch.hasMore;
+        this.#redraw();
+      }
+    } catch (error) {
+      console.error('Older records were not loaded:', error);
+    }
+    this.#isLoadingMore = false;
   }
 
   merge(records: CollectionRecord[]) {
     for (const record of records) {
-      if (record.deletedBy === null) this.#records?.set(record.id, record);
+      // One that is older than what is loaded comes with a later batch
+      if (this.#hasMore && record.id < this.#oldest) continue;
+      if (record.deletedBy === null || this.withDeleted) this.#records?.set(record.id, record);
       else this.#records?.delete(record.id);
     }
     this.#redraw();
   }
 
-  // The records are copies
+  // Newest first. The records are copies
   read() {
-    const records = [...(this.#records?.values() ?? [])];
+    const records = [...(this.#records?.values() ?? [])].sort((a, b) => b.id - a.id);
     return records.map(record => ({ ...record, ...this.#edits.get(record.id) }));
   }
 
-  change(record: string, field: string, value: unknown) {
+  change(record: number, field: string, value: unknown) {
     this.#edits.set(record, { ...this.#edits.get(record), [field]: value });
     this.#redraw();
     saveSoon();
@@ -66,7 +112,7 @@ export class LiveCollection {
     try {
       await request('collection.save', { id: this.id, records });
     } catch (error) {
-      console.error('A change was not saved:', error);
+      showError(`A change was not saved. ${(error as Error).message}`);
     }
     this.#isSaving = false;
     // Core sends the saved records before its answer, so they are already in #records.
@@ -77,7 +123,7 @@ export class LiveCollection {
   }
 
   // Keeps what the user changed again during the save
-  #dropEdits(sent: ReadonlyMap<string, Record<string, unknown>>) {
+  #dropEdits(sent: ReadonlyMap<number, Record<string, unknown>>) {
     for (const [id, values] of sent) {
       const left = Object.entries(this.#edits.get(id) ?? {}).filter(
         ([field, value]) => !Object.hasOwn(values, field) || values[field] !== value,
@@ -105,18 +151,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveAll();
 });
 
-export function findCollection(id: string) {
-  const collection = opened.get(id) ?? new LiveCollection(id);
-  opened.set(id, collection);
+const keyOf = (id: string, withDeleted = false) => (withDeleted ? `${id} withDeleted` : id);
+
+export function findCollection(id: string, withDeleted = false) {
+  const key = keyOf(id, withDeleted);
+  const collection = opened.get(key) ?? new LiveCollection(id, withDeleted);
+  opened.set(key, collection);
   collection.track();
   return collection;
 }
 
 export const collectionHandlers: Pick<CoreToClient, 'collection.data' | 'collection.changed'> = {
-  'collection.data'({ id, data }) {
-    opened.get(id)?.replace(data);
+  'collection.data'({ id, withDeleted, data }) {
+    opened.get(keyOf(id, withDeleted))?.replace(data);
   },
   'collection.changed'({ id, records }) {
-    opened.get(id)?.merge(records);
+    for (const withDeleted of [false, true]) opened.get(keyOf(id, withDeleted))?.merge(records);
   },
 };

@@ -17,39 +17,15 @@
 </script>
 
 {#snippet cancel()}
-  <a href={path}>Cancel</a>
+  <a class="button" href={path}>Cancel</a>
 {/snippet}
 
 <RightSidebar {title} {...header ? { header } : {}} footer={phone.current ? cancel : undefined}>
-  <div>{@render children()}</div>
+  <div class="add-panel">{@render children()}</div>
 </RightSidebar>
 
 <style>
-  @layer cove {
-    div {
-      padding: 0.5rem 0.25rem;
-    }
-
-    div :global(h3) {
-      margin: 0.5rem 0.75rem 0.125rem;
-      color: var(--muted-foreground);
-      font-size: 0.8125rem;
-      font-weight: 500;
-    }
-
-    div :global(p) {
-      padding: 0.5rem 0.75rem;
-      color: var(--muted-foreground);
-    }
-
-    a {
-      display: block;
-      padding: 0.4375rem;
-      border: 1px solid var(--input);
-      border-radius: var(--radius);
-      color: inherit;
-      text-align: center;
-      text-decoration: none;
-    }
+  a {
+    display: block;
   }
 </style>

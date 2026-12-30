@@ -4,6 +4,6 @@
 </script>
 
 <AddPanel title="Add a page" path="/settings/pages">
-  <h3>Your own</h3>
+  <h3 class="subheading">Your own</h3>
   <AddItem path="/settings/pages/new/dashboard" label="Dashboard" text="A grid of cards" />
 </AddPanel>

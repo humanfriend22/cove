@@ -19,7 +19,7 @@ plugin -> core
   data.save        { service, collection, records }
   data.delete      { service, collection, ids }
   data.get         { service, collection, id }
-  data.query       { service, collection }
+  data.query       { service, collection, after? }
   service.state    { service, state }     see 15-status.md
   log              { service, level, text }
 ```
@@ -95,7 +95,8 @@ HTTP
 ```
 
 - Requests use internal ids, so an open page keeps working when its address changes. How an address is made: `06-ui.md`, "Page addresses".
-- `collection.save` has records with their `id` and only the changed fields, by field id. Core saves them as `'user'`. A refused value is answered with an error; otherwise the answer is empty.
+- `collection.save` has records with their `id` and only the changed fields, by field id. A record without an `id` is new. Core saves them as `'user'`. A refused value is answered with an error; otherwise the answer is the records' ids.
+- The other methods for collections, and batches of 200: `19-collections.md`.
 - Records use field ids, not a plugin's names, because widgets share one copy of a collection and may map it differently. A `datetime` is text everywhere (`03-settings.md`). Deleted records are included, with `deletedBy` set, so the browser can remove them.
 - Widgets only use the props they are given (`10-sdk.md`), so the connection can change later without changing plugins.
 

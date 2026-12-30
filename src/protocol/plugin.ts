@@ -20,10 +20,14 @@ export interface PluginMethods {
 }
 
 export interface CoreMethods {
-  'data.get'(input: { service: string; collection: string; id: string }): RecordData | undefined;
-  'data.query'(input: { service: string; collection: string }): RecordData[];
+  'data.get'(input: { service: string; collection: string; id: number }): RecordData | undefined;
+  'data.query'(input: {
+    service: string;
+    collection: string;
+    after?: number | undefined;
+  }): RecordData[];
   'data.save'(input: { service: string; collection: string; records: RecordData[] }): RecordData[];
-  'data.delete'(input: { service: string; collection: string; ids: string[] }): void;
+  'data.delete'(input: { service: string; collection: string; ids: number[] }): void;
   'service.state'(input: { service: string; state: ServiceState }): void;
   log(input: { service: string; level: 'info' | 'warning' | 'error'; text: string }): void;
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { RouteProps } from 'sv-router';
   import RightSidebar from '../../components/RightSidebar.svelte';
-  import { cove, request } from '../../data/connection.svelte.ts';
+  import { cove, request } from '../../data/cove.svelte.ts';
   import PageForm, { BACK } from './PageForm.svelte';
 
   const { route }: RouteProps<'/settings/pages/:id'> = $props();
@@ -19,13 +19,7 @@
     />
   {/key}
 {:else if cove.loaded}
-  <RightSidebar title="Page" back={BACK}><p>This page does not exist any more.</p></RightSidebar>
+  <RightSidebar title="Page" back={BACK}>
+    <p>This page does not exist any more.</p>
+  </RightSidebar>
 {/if}
-
-<style>
-  @layer cove {
-    p {
-      padding: 1rem;
-    }
-  }
-</style>

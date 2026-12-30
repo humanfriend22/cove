@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { cove, request } from '../../data/connection.svelte.ts';
-  import AddItem from '../../components/AddItem.svelte';
+  import { cove, request } from '../../data/cove.svelte.ts';
+  import AddItem, { matches } from '../../components/AddItem.svelte';
   import AddPanel from './AddPanel.svelte';
 
   let search = $state('');
-  const matches = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
 </script>
 
 {#snippet header()}
@@ -15,9 +14,11 @@
   {#if cove.loaded}
     {#await request('service.types', null) then plugins}
       {#each plugins as { id, label, services } (id)}
-        {const found = $derived(services.filter(service => matches(`${label} ${service.label}`)))}
+        {const found = $derived(
+          services.filter(service => matches(`${label} ${service.label}`, search)),
+        )}
         {#if found.length}
-          <h3>{label}</h3>
+          <h3 class="subheading">{label}</h3>
           {#each found as service (service.id)}
             <AddItem path="/settings/services/new/{id}/{service.id}" label={service.label} />
           {/each}
@@ -32,10 +33,7 @@
 </AddPanel>
 
 <style>
-  @layer cove {
-    input {
-      width: 100%;
-      margin-top: 0.75rem;
-    }
+  input {
+    width: 100%;
   }
 </style>

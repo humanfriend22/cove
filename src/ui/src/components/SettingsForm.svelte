@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { SavedCollection } from '@cove/sdk/builders';
-  import { cove, follow } from '../data/connection.svelte.ts';
+  import { cove, follow } from '../data/cove.svelte.ts';
   import {
     fromLocalTime,
     matchFields,
@@ -115,7 +115,7 @@
           onchange={value => change(name, value)}
         />
       {:else}
-        <p class="hint">There is none yet.</p>
+        <p class="muted">There is none yet.</p>
       {/if}
     {:else if setting.kind === 'collection'}
       {const saved = $derived(values[name] as SavedCollection | undefined)}
@@ -131,12 +131,12 @@
           onchange={id => chooseCollection(name, id)}
         />
       {:else if cove.collections}
-        <p class="hint">You have no collections yet.</p>
+        <p class="muted">You have no collections yet.</p>
       {/if}
       {#if saved && collection}
-        <div class="fields">
+        <div class="field-map">
           {#each Object.entries(setting.shape) as [field, { kind, label = field }] (field)}
-            <span class="name">{label}</span>
+            <span class="muted">{label}</span>
             <Select
               {label}
               value={saved.fieldMap[field]}
@@ -194,28 +194,15 @@
 {/each}
 
 <style>
-  @layer cove {
-    .hint {
-      color: var(--muted-foreground);
-    }
+  .field-map {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+  }
 
-    .fields {
-      display: grid;
-      grid-template-columns: 5.5rem minmax(0, 1fr);
-      align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-    }
-
-    .name {
-      display: block;
-      overflow: hidden;
-      color: var(--muted-foreground);
-      text-overflow: ellipsis;
-    }
-
-    .name::first-letter {
-      text-transform: uppercase;
-    }
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>

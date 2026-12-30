@@ -23,6 +23,7 @@
     "drizzle-kit": "1.0.0-rc.6",
     "gridstack": "^14.1.1",
     "lucide-static": "^1.96.0",
+    "prosekit": "^0.24.0",
     "sv-router": "^0.20.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",

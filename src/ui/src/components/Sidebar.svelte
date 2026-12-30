@@ -1,11 +1,15 @@
 <script lang="ts">
   import { ContextMenu, Tooltip } from 'bits-ui';
   import Icon from './Icon.svelte';
-  import PageIcon from './PageIcon.svelte';
-  import { cove } from '../data/connection.svelte.ts';
+  import { cove } from '../data/cove.svelte.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
-  const { pathname }: { pathname: string } = $props();
+  interface Props {
+    pathname: string;
+    // In the phone's menu, where names always show
+    inMenu?: boolean;
+  }
+  const { pathname, inMenu = false }: Props = $props();
 
   const STORAGE_KEY = 'sidebar-expanded';
   let expanded = $state(localStorage.getItem(STORAGE_KEY) === 'true');
@@ -14,10 +18,15 @@
   const problem = $derived(findWorstProblem(cove.services));
 
   const isCurrent = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-
   function toggle() {
     expanded = !expanded;
     localStorage.setItem(STORAGE_KEY, String(expanded));
+  }
+
+  // Lifting the finger after holding a page clicks it, which would close the menu just opened
+  function keepMenuOpen(event: MouseEvent) {
+    const link = (event.target as Element).closest('a');
+    if (link?.matches('[data-context-menu-trigger][data-state="open"]')) event.preventDefault();
   }
 </script>
 
@@ -25,34 +34,37 @@
   path: string,
   label: string,
   icon: string | null,
-  isProblem = false,
-  trigger: Record<string, unknown> = {},
+  warning = false,
+  props: Record<string, unknown> = {},
 )}
   <a
-    {...trigger}
+    {...props}
     type={undefined}
     tabindex={0}
     href={path}
-    class={['item', { problem: isProblem }]}
+    data-preload="viewport"
+    class={{ warning }}
     aria-label={label}
-    aria-current={!isProblem && isCurrent(path) ? 'page' : undefined}
+    aria-current={!warning && isCurrent(path) ? 'page' : undefined}
   >
     <span class="icon">
-      <PageIcon {icon} {label} />
+      <Icon name={icon} {label} />
     </span>
     <span class="label">{label}</span>
   </a>
 {/snippet}
 
-<nav class={{ expanded }} aria-label="Pages">
-  <button
-    class="item toggle"
-    onclick={toggle}
-    aria-label={expanded ? 'Hide page names' : 'Show page names'}
-  >
-    <span class="icon"><Icon name="panel-left" /></span>
-  </button>
-  <div class="pages">
+<nav
+  class={['sidebar', { expanded: expanded || inMenu, 'in-menu': inMenu }]}
+  aria-label="Pages"
+  onclickcapture={keepMenuOpen}
+>
+  {#if !inMenu}
+    <button onclick={toggle} aria-label={expanded ? 'Hide page names' : 'Show page names'}>
+      <span class="icon"><Icon name="panel-left" /></span>
+    </button>
+  {/if}
+  <div>
     {#each pages as page (page.id)}
       <ContextMenu.Root>
         <ContextMenu.Trigger>
@@ -62,7 +74,6 @@
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content aria-label={page.label}>
-            <p>{page.label}</p>
             <ContextMenu.Item>
               {#snippet child({ props })}
                 <a {...props} href="{page.path}?edit">
@@ -75,7 +86,7 @@
               {#snippet child({ props })}
                 <a {...props} href="/settings/pages/{page.id}">
                   <Icon name="sliders-horizontal" size={16} />
-                  Name, icon and address
+                  Settings
                 </a>
               {/snippet}
             </ContextMenu.Item>
@@ -98,105 +109,79 @@
       </Tooltip.Root>
     </Tooltip.Provider>
   {/if}
+  {@render link('/documents', 'Documents', 'file-text')}
   {@render link('/collections', 'Collections', 'database')}
   {@render link('/settings', 'Settings', 'sliders-horizontal')}
 </nav>
 
 <style>
-  @layer cove {
-    nav {
-      position: sticky;
-      top: 0;
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      box-sizing: content-box;
-      width: 2.5rem;
-      height: calc(100dvh - 1rem);
-      padding: 0.5rem;
-      border-right: 1px solid var(--border);
-      transition: width 180ms ease-out;
-    }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    box-sizing: content-box;
+    width: 2.5rem;
+    height: calc(100dvh - 1rem);
+  }
 
-    nav.expanded {
-      width: 12.5rem;
-    }
+  .expanded {
+    width: 12.5rem;
+  }
 
-    .pages {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      overflow-y: auto;
-      scrollbar-width: none;
-    }
+  .sidebar > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
 
-    .item {
-      flex: none;
-      display: flex;
-      align-items: center;
-      width: 100%;
-      height: 2.5rem;
-      overflow: hidden;
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius);
-      color: var(--muted-foreground);
-      text-decoration: none;
-      /* Holding a page opens Cove's menu, not the phone's */
-      -webkit-touch-callout: none;
-    }
+  .sidebar a,
+  .sidebar button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    height: 2.5rem;
+    overflow: hidden;
+    /* Holding a page opens Cove's menu, not the phone's */
+    -webkit-touch-callout: none;
+  }
 
-    .toggle {
-      width: 2.5rem;
-    }
+  .sidebar > button {
+    width: 2.5rem;
+  }
 
-    .item:hover {
-      background: var(--secondary);
-      color: var(--heading);
-    }
+  .icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+  }
 
-    /* Inside, or the scrolling list would cut it off */
-    .item:focus-visible {
-      outline-offset: -2px;
-    }
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+  }
 
-    .item[aria-current] {
-      background: var(--accent);
-      color: var(--accent-foreground);
-    }
+  .expanded .label {
+    opacity: 1;
+  }
 
-    .problem,
-    .problem:hover {
-      color: var(--warning);
-    }
+  .in-menu {
+    position: static;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+  }
 
-    .icon {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 2.5rem;
-      font-weight: 600;
-    }
-
-    p {
-      padding: 0.5rem 0.75rem 0.25rem;
-      color: var(--muted-foreground);
-      font-size: 0.8125rem;
-    }
-
-    .label {
-      overflow: hidden;
-      padding-right: 0.75rem;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      opacity: 0;
-      transition: opacity 180ms;
-    }
-
-    .expanded .label {
-      opacity: 1;
-    }
+  .in-menu a {
+    height: 3rem;
   }
 </style>

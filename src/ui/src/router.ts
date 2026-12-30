@@ -7,7 +7,16 @@ import Page from './pages/Page.svelte';
 export const router = createRouter({
   '/': Home,
   '/:page': Page,
-  // Loaded when it is first opened
+  '/documents': {
+    '/': () => import('./pages/documents/Document.svelte'),
+    '/:id': () => import('./pages/documents/Document.svelte'),
+    layout: () => import('./pages/documents/Documents.svelte'),
+  },
+  '/collections': {
+    '/': () => import('./pages/collections/Collection.svelte'),
+    '/:id': () => import('./pages/collections/Collection.svelte'),
+    layout: () => import('./pages/collections/Collections.svelte'),
+  },
   '/settings': {
     '/': () => import('./pages/settings/Home.svelte'),
     '/services': {

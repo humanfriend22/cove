@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { RouteProps } from 'sv-router';
-  import { cove, request } from '../../data/connection.svelte.ts';
+  import { cove, request } from '../../data/cove.svelte.ts';
   import ServiceForm from './ServiceForm.svelte';
   import ServiceMessage from './ServiceMessage.svelte';
 

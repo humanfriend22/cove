@@ -1,31 +1,41 @@
 <script lang="ts">
   import type { LayoutProps } from 'sv-router';
+  import Notice from './components/Notice.svelte';
+  import PhoneBar from './components/PhoneBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
 
   const { children, route }: LayoutProps = $props();
 </script>
 
-<div>
+<div class="shell">
   <Sidebar pathname={route.pathname} />
-  <!-- Fades in when another page, or Settings, is opened -->
-  {#key route.pathname.split('/')[1]}
-    <main>{@render children()}</main>
-  {/key}
+  <PhoneBar pathname={route.pathname} search={route.search} />
+  <main>{@render children()}</main>
+  <Notice />
 </div>
 
 <style>
-  @layer cove {
-    div {
-      display: flex;
+  .shell {
+    --bar-height: 0px;
+    display: flex;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: calc(100dvh - var(--bar-height));
+  }
+
+  @media (max-width: 48rem) {
+    .shell {
+      --bar-height: 3.25rem;
+      flex-direction: column;
     }
 
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 100dvh;
-      animation: fade-in 180ms ease-out;
+    .shell > :global(.sidebar) {
+      display: none;
     }
   }
 </style>

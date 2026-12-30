@@ -3,8 +3,9 @@
   import { tick } from 'svelte';
   import type { PageInfo } from '#protocol/browser.ts';
   import Empty from '../../components/Empty.svelte';
-  import PageIcon from '../../components/PageIcon.svelte';
-  import { cove, request } from '../../data/connection.svelte.ts';
+  import Icon from '../../components/Icon.svelte';
+  import { cove, request } from '../../data/cove.svelte.ts';
+  import { Task } from '../../data/task.svelte.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
   const { children, route }: LayoutProps = $props();
@@ -16,7 +17,7 @@
   let dragged = $state<string>();
   // The order to go back to when a drag is cancelled
   let before: PageInfo[] = [];
-  let error = $state<string>();
+  const task = new Task();
 
   // Only in this tab until it is saved, so the sidebar moves along
   function move(id: string, to: number) {
@@ -26,15 +27,15 @@
     cove.pages = [...others.slice(0, to), page, ...others.slice(to), ...hidden];
   }
 
-  async function save(previous: PageInfo[]) {
-    error = undefined;
-    try {
-      await request('page.order', { ids: shown.map(({ id }) => id) });
-    } catch (reason) {
-      cove.pages = previous;
-      error = (reason as Error).message;
-    }
-  }
+  const save = (previous: PageInfo[]) =>
+    task.run(async () => {
+      try {
+        await request('page.order', { ids: shown.map(({ id }) => id) });
+      } catch (reason) {
+        cove.pages = previous;
+        throw reason;
+      }
+    });
 
   function drop(event: DragEvent) {
     if (!dragged) return;
@@ -66,24 +67,24 @@
 
 {#snippet content({ label, icon, path }: PageInfo)}
   <span class="icon">
-    <PageIcon {icon} {label} />
+    <Icon name={icon} {label} />
   </span>
   <strong>{label}</strong>
   <small>{path}</small>
 {/snippet}
 
 {#snippet list()}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if task.error}<p class="error" role="alert">{task.error}</p>{/if}
   {#if shown.length}
-    <h2>In the sidebar. Drag to reorder.</h2>
-    <ul ondragover={event => dragged && event.preventDefault()} ondrop={drop}>
+    <h2 class="subheading">In the sidebar. Drag to reorder.</h2>
+    <ul class="list" ondragover={event => dragged && event.preventDefault()} ondrop={drop}>
       {#each shown as page, index (page.id)}
         <li
           class={{ dragged: dragged === page.id }}
           ondragover={() => dragged && dragged !== page.id && move(dragged, index)}
         >
           <a
-            class="movable"
+            class="page-row"
             href="{PATH}/{page.id}"
             draggable="true"
             aria-current={route.pathname === `${PATH}/${page.id}` ? 'page' : undefined}
@@ -102,11 +103,12 @@
     </ul>
   {/if}
   {#if hidden.length}
-    <h2>Not in the sidebar</h2>
-    <ul>
+    <h2 class="subheading">Not in the sidebar</h2>
+    <ul class="list">
       {#each hidden as page (page.id)}
         <li>
           <a
+            class="page-row"
             href="{PATH}/{page.id}"
             aria-current={route.pathname === `${PATH}/${page.id}` ? 'page' : undefined}
           >
@@ -124,57 +126,39 @@
 <ListAndPanel path={PATH} pathname={route.pathname} add="Add a page" {list} {children} />
 
 <style>
-  @layer cove {
-    h2 {
-      margin-bottom: 0.5rem;
-      color: var(--muted-foreground);
-      font-size: 0.8125rem;
-      font-weight: 500;
-    }
+  .list {
+    flex: none;
+    overflow: hidden;
+  }
 
-    ul + h2 {
-      margin-top: 1.5rem;
-    }
+  a[draggable='true'] {
+    cursor: grab;
+    /* Holding a link would open the phone's own menu */
+    -webkit-touch-callout: none;
+  }
 
-    a {
-      min-height: 3rem;
-    }
+  .dragged {
+    opacity: 0.5;
+  }
 
-    .movable {
-      cursor: grab;
-      /* Holding a link would open the phone's own menu */
-      -webkit-touch-callout: none;
-    }
+  .icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.125rem;
+  }
 
-    .dragged {
-      opacity: 0.5;
-    }
+  strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-    .icon {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 1.125rem;
-      font-weight: 600;
-    }
-
-    strong {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .error {
-      margin-bottom: 0.75rem;
-      color: var(--destructive);
-    }
-
-    @media (max-width: 48rem) {
-      small {
-        display: none;
-      }
+  @media (max-width: 48rem) {
+    small {
+      display: none;
     }
   }
 </style>

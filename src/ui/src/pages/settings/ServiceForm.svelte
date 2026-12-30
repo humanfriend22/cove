@@ -13,7 +13,7 @@
   import DeleteButton from '../../components/DeleteButton.svelte';
   import Field from '../../components/Field.svelte';
   import SettingsForm from '../../components/SettingsForm.svelte';
-  import { request } from '../../data/connection.svelte.ts';
+  import { request } from '../../data/cove.svelte.ts';
   import { dropEmpty, fillIn } from '../../data/settings.ts';
   import { router } from '../../router.ts';
   import PanelForm from './PanelForm.svelte';
@@ -42,6 +42,10 @@
   const needsAttention = $derived(status && !['working', 'starting'].includes(status.status));
   const triesAgain = $derived(status && ['failing', 'crashed'].includes(status.status));
 
+  // Waiting and off are not coloured, since nothing is wrong with this service itself
+  const colorOf = ({ status }: ServiceState) =>
+    status === 'warning' ? 'warning' : ['waiting', 'off'].includes(status) ? '' : 'error';
+
   const save = () => onsave({ label, settings: dropEmpty($state.snapshot(values)), secrets });
 
   async function remove(id: string) {
@@ -52,7 +56,7 @@
 
 <PanelForm {title} {subtitle} back={BACK} disabled={!definition} onsave={save}>
   {#if status && needsAttention}
-    <div class={['problem', status.status]} role="status">
+    <div class="box {colorOf(status)}" role="status">
       {#if status.message}<p>{status.message}</p>{/if}
       {#if status.details}<p>{status.details}</p>{/if}
       {#if triesAgain}<p>Cove tries again by itself, so there may be nothing to fix.</p>{/if}
@@ -85,26 +89,3 @@
     />
   {/if}
 </PanelForm>
-
-<style>
-  @layer cove {
-    .problem {
-      padding: 0.625rem 0.75rem;
-      border: 1px solid var(--destructive);
-      border-radius: var(--radius);
-      color: var(--destructive);
-    }
-
-    /* Nothing is wrong with this service itself */
-    .waiting,
-    .off {
-      border-color: var(--input);
-      color: inherit;
-    }
-
-    .warning {
-      border-color: var(--warning);
-      color: var(--warning);
-    }
-  }
-</style>

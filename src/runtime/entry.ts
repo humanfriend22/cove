@@ -149,11 +149,12 @@ function openCollection(
   handlers: RunningService['handlers'],
 ) {
   return {
-    get: (id: string) => core.request('data.get', { service: serviceId, collection, id }),
-    query: () => core.request('data.query', { service: serviceId, collection }),
+    get: (id: number) => core.request('data.get', { service: serviceId, collection, id }),
+    query: ({ after }: { after?: number | undefined } = {}) =>
+      core.request('data.query', { service: serviceId, collection, after }),
     save: (records: RecordData[]) =>
       core.request('data.save', { service: serviceId, collection, records }),
-    delete: (ids: string[]) => core.request('data.delete', { service: serviceId, collection, ids }),
+    delete: (ids: number[]) => core.request('data.delete', { service: serviceId, collection, ids }),
     on(_event: 'change', handler: ChangeHandler) {
       handlers.set(collection, [...(handlers.get(collection) ?? []), handler]);
     },

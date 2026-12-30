@@ -57,7 +57,7 @@ They are tasks in `mise.toml` (https://mise.jdx.dev), which also sets the versio
 | `mise run build:ui` | builds Svelte, the SDK's client side and the UI into `build/cove` |
 | `mise run build:server` | builds the server into `build/server`: `cli.js`, and `entry.js` and `sdk.js` for plugin processes |
 | `mise run build:plugins` | builds every plugin; `mise run build:plugin <id>` builds only those named after it; CI uses the same commands |
-| `node tests/demo/run.ts` | runs the demo on port 3001. Build first: `mise run build:ui` and `mise run build:plugins` |
+| `mise run seed` | adds the demo's services and page to `data/`. Run it while Cove is stopped |
 | `mise run start` | builds Cove's browser files and every plugin in `plugins/`, then runs `cove serve` with them. |
 | `mise run dev:ui` | only Vite's dev server for the UI. `COVE_URL` points it at another Cove |
 | `mise run dev` | Cove, and Vite's dev server for the UI at http://localhost:5173. Cove starts again when its code changes, and a changed plugin is built first. After editing a widget, reload the page |

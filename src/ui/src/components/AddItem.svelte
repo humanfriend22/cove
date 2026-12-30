@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // Whether what can be added is what was searched for
+  export const matches = (text: string, search: string) =>
+    text.toLowerCase().includes(search.trim().toLowerCase());
+</script>
+
 <script lang="ts">
   import Icon from './Icon.svelte';
 
@@ -13,7 +19,7 @@
 
 <svelte:element
   this={path ? 'a' : 'button'}
-  class="item"
+  class="add-item"
   href={path}
   type={path ? undefined : 'button'}
   {onclick}
@@ -21,43 +27,16 @@
 >
   <span>
     {label}
-    {#if text}<small>{text}</small>{/if}
+    {#if text}<small class="muted small">{text}</small>{/if}
   </span>
   <Icon name="plus" size={14} />
 </svelte:element>
 
 <style>
-  @layer cove {
-    .item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      height: auto;
-      min-height: 2.25rem;
-      padding: 0.25rem 0.75rem;
-      border: 0;
-      border-radius: var(--radius);
-      color: var(--heading);
-      text-align: start;
-      text-decoration: none;
-    }
-
-    .item:hover {
-      background: var(--secondary);
-      color: var(--primary);
-    }
-
-    small {
-      display: block;
-      color: var(--muted-foreground);
-      font-size: 0.8125rem;
-    }
-
-    @media (max-width: 48rem) {
-      .item {
-        min-height: 2.75rem;
-      }
-    }
+  .add-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
   }
 </style>

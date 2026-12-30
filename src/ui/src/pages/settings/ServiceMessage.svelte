@@ -8,11 +8,3 @@
 <RightSidebar title="Service" back={BACK}>
   <p>{text}</p>
 </RightSidebar>
-
-<style>
-  @layer cove {
-    p {
-      padding: 1rem;
-    }
-  }
-</style>

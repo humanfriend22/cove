@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import RightSidebar from '../../components/RightSidebar.svelte';
+  import { Task } from '../../data/task.svelte.ts';
   import { router } from '../../router.ts';
 
   interface Props {
@@ -15,28 +16,22 @@
   const { title, subtitle, back, disabled = false, onsave, children }: Props = $props();
 
   const id = $props.id();
-  let isSaving = $state(false);
-  let error = $state<string>();
+  const task = new Task();
 
-  async function save(event: SubmitEvent) {
+  function save(event: SubmitEvent) {
     event.preventDefault();
-    isSaving = true;
-    error = undefined;
-    try {
+    void task.run(async () => {
       await onsave();
       await router.navigate(back.path);
-    } catch (reason) {
-      error = (reason as Error).message;
-    }
-    isSaving = false;
+    });
   }
 </script>
 
 {#snippet footer()}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
-  <div class="buttons">
+  {#if task.error}<p class="error" role="alert">{task.error}</p>{/if}
+  <div class="actions stretch">
     <button type="button" onclick={() => router.navigate(back.path)}>Cancel</button>
-    <button type="submit" form={id} disabled={isSaving || disabled}>Save</button>
+    <button type="submit" form={id} disabled={task.isBusy || disabled}>Save</button>
   </div>
 {/snippet}
 
@@ -45,27 +40,8 @@
 </RightSidebar>
 
 <style>
-  @layer cove {
-    form {
-      display: flex;
-      flex-direction: column;
-      gap: 1.125rem;
-      padding: 1rem;
-    }
-
-    .error {
-      margin-bottom: 0.75rem;
-      color: var(--destructive);
-    }
-
-    .buttons {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .buttons button {
-      flex: 1;
-      height: 2.25rem;
-    }
+  form {
+    display: flex;
+    flex-direction: column;
   }
 </style>

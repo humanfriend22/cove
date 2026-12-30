@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { LayoutProps } from 'sv-router';
   import Empty from '../../components/Empty.svelte';
-  import { cove } from '../../data/connection.svelte.ts';
+  import { cove } from '../../data/cove.svelte.ts';
   import { describeState, sortByProblem } from '../../data/problems.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
@@ -13,11 +13,12 @@
 
 {#snippet list()}
   {#if services.length}
-    <ul>
+    <ul class="list">
       {#each services as { id, label, plugin, type, state } (id)}
         {const { tag, color, message } = $derived(describeState(state))}
         <li>
           <a
+            class="service"
             href="{PATH}/{id}"
             aria-current={route.pathname === `${PATH}/${id}` ? 'page' : undefined}
             style:--color="var({color})"
@@ -46,31 +47,24 @@
 <ListAndPanel path={PATH} pathname={route.pathname} add="Add a service" {list} {children} />
 
 <style>
-  @layer cove {
-    a {
-      min-height: 3.75rem;
-    }
+  .list {
+    flex: none;
+    overflow: hidden;
+  }
 
-    .dot {
-      flex: none;
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 50%;
-      background: var(--color);
-    }
+  .dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
 
-    .name {
-      flex: 1;
-      min-width: 0;
-    }
+  .name {
+    flex: 1;
+    min-width: 0;
+  }
 
-    .state {
-      max-width: 60%;
-      text-align: right;
-    }
-
-    .colored {
-      color: var(--color);
-    }
+  .state {
+    max-width: 60%;
+    text-align: right;
   }
 </style>

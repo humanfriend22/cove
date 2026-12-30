@@ -41,10 +41,11 @@ export type SettingsOf<S extends Settings> = {
 export type ServiceRecord<S extends Shape> = RecordOf<S> & { externalId: string | null };
 
 export interface ServiceCollection<S extends Shape> {
-  get(id: string): Promise<ServiceRecord<S> | undefined>;
-  query(): Promise<ServiceRecord<S>[]>;
+  get(id: number): Promise<ServiceRecord<S> | undefined>;
+  // Newest first, at most 200. after is the id of the last record of the batch before
+  query(options?: { after?: number | undefined }): Promise<ServiceRecord<S>[]>;
   save(records: (Partial<RecordOf<S>> & { externalId?: string })[]): Promise<ServiceRecord<S>[]>;
-  delete(ids: string[]): Promise<void>;
+  delete(ids: number[]): Promise<void>;
   on(
     event: 'change',
     handler: (records: (ServiceRecord<S> & { deleted: boolean })[]) => unknown,

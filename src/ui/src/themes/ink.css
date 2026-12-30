@@ -1,0 +1,30 @@
+/* Loaded after theme.css, on top of it */
+@layer theme {
+  :root {
+    color-scheme: dark;
+    --background: #141414; /* page */
+    --foreground: #c8c8c8; /* normal text */
+    --heading: #ffffff; /* titles, names, values. NOT a shadcn name: added by this design */
+    --card: #141414; /* cards, tables, right sidebar */
+    --card-foreground: #c8c8c8;
+    --popover: #222222; /* menus, messages */
+    --popover-foreground: #ffffff;
+    --primary: #ffffff; /* accent, focus, filled button */
+    --primary-foreground: #141414; /* text on primary */
+    --secondary: #1e1e1e; /* hover background */
+    --secondary-foreground: #ffffff;
+    --muted: #1e1e1e;
+    --muted-foreground: #a0a0a0; /* labels, hints, secondary text */
+    --accent: #2a2a2a; /* selected row or page */
+    --accent-foreground: #ffffff; /* text on accent */
+    --destructive: #ff8f7f; /* errors, failures, delete */
+    --destructive-foreground: #2a0f0f; /* text on destructive */
+    --success: #ffffff; /* working, running */
+    --warning: #ff8f7f; /* problems that may fix themselves */
+    --warning-foreground: #2a1c05; /* text on warning */
+    --border: #333333; /* lines and card edges */
+    --input: #6a6a6a; /* edges of inputs and outlined buttons, switch when off */
+    --ring: #ffffff; /* focus outline */
+    --radius: 0px;
+  }
+}

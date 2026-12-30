@@ -20,6 +20,13 @@ _Avoid_: Private (which nobody else can use)
 A piece of UI that turns data into something to look at and use, on a dashboard or inside a page.
 _Avoid_: Card (the space it fills on a dashboard)
 
+**Document**:
+Something the user writes: a stack of blocks, kept as a file. It is not a page.
+
+**Grid block**:
+A block of a document that holds widgets on a grid, with text wrapping beside it.
+_Avoid_: Section
+
 **Action** (put off):
 Something a plugin can do that the user picks and fills in, in an automation or on a button.
 _Avoid_: Method, command
