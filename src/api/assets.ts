@@ -21,10 +21,12 @@ assets.get('/icons/:name', c => {
 
 assets.get('/plugins.css', c => {
   const imports = Plugin.list()
-    .map(({ id }) => `${id}/ui/style.css`)
     // A plugin without styles has no such file
-    .filter(file => existsSync(join(Plugin.folder, file)))
-    .map(file => `@import url('/assets/plugins/${file}') layer(plugins);`);
+    .filter(({ id }) => existsSync(join(Plugin.folder, id, 'ui/style.css')))
+    .map(
+      ({ id, manifest }) =>
+        `@import url('/assets/plugins/${id}/ui/style.css?v=${manifest.version}') layer(plugins);`,
+    );
   return c.body(imports.join('\n'), 200, { 'Content-Type': 'text/css' });
 });
 

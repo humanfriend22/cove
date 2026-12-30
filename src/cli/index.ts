@@ -7,6 +7,7 @@ import { COVE_DATA_DIR, COVE_PLUGINS_DIR } from '#core/env.ts';
 import { Plugin } from '#core/plugin.ts';
 import { openSecrets } from '#core/secrets.ts';
 import { Service } from '#core/service.ts';
+import { checkStoreDaily } from '#core/store.ts';
 
 const PORT = 3000;
 
@@ -28,6 +29,7 @@ async function serve() {
   openDocuments(COVE_DATA_DIR);
   Service.load();
   Plugin.load(COVE_PLUGINS_DIR);
+  checkStoreDaily();
 
   await start(PORT);
   console.log(`Cove is running at http://localhost:${PORT}`);

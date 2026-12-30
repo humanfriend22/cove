@@ -133,7 +133,7 @@ config        key, value      theme, the user's CSS, password hash, timezone
 
 - `pages` holds user-built pages (`plugin` and `type` empty) and plugin pages. `position` is the place in the sidebar, empty if not shown.
 - `widgets` holds only widgets the user placed, and says what each is. Where they are is in `pages.layouts`, JSON by layout and then by widget id: `{ x, y, w, h }`, and `hidden` (`18-edit-mode.md`, part 3).
-- `widgets.plugin` and `pages.plugin` refer to a row in `plugins`, but a card must outlive its plugin (`06-ui.md`, "Settings"). Either the reference goes, or a removed plugin keeps its row. To settle with the Plugins page.
+- `widgets.plugin` and `pages.plugin` are only ids, and not references to `plugins`: a card outlives its plugin (`07-distribution.md`).
 - `widgets.plugin` is null for Cove's own widgets. `pages` still needs whether it is a dashboard or a document, once documents exist.
 - A service's state is not stored (`15-status.md`).
 - `settings`, `fields`, `trigger`, `condition` and `actions` are JSON in one column. They are always loaded whole and never searched, and every plugin's settings differ. Collection records still use real columns.

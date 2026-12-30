@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { LayoutProps } from 'sv-router';
   import { cove } from '../../data/cove.svelte.ts';
+  import { countOf, listUpdates } from '../../data/plugins.svelte.ts';
   import { hasProblem } from '../../data/problems.ts';
 
   const { children, route }: LayoutProps = $props();
 
   const problems = $derived(cove.services.filter(hasProblem).length);
-  const problemText = $derived(`${problems} ${problems === 1 ? 'problem' : 'problems'}`);
+  const problemText = $derived(countOf(problems, 'problem'));
+  const updates = $derived(listUpdates().length);
+  const updateText = $derived(countOf(updates, 'update'));
 
   const isCurrent = (path: string) => (route.pathname.startsWith(path) ? 'page' : undefined);
 </script>
@@ -26,6 +29,17 @@
     </a>
     <a href="/settings/pages" data-preload="viewport" aria-current={isCurrent('/settings/pages')}>
       Pages
+    </a>
+    <a
+      href="/settings/plugins"
+      data-preload="viewport"
+      aria-current={isCurrent('/settings/plugins')}
+    >
+      Plugins
+      {#if updates}
+        <span class="count updates small">{updateText}</span>
+        <span class="dot updates" role="img" aria-label={updateText}></span>
+      {/if}
     </a>
     <a href="/settings/theme" data-preload="viewport" aria-current={isCurrent('/settings/theme')}>
       Theme

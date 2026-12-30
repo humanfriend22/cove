@@ -33,6 +33,13 @@ export const router = createRouter({
       '/:id': () => import('./pages/settings/EditPage.svelte'),
       layout: () => import('./pages/settings/Pages.svelte'),
     },
+    '/plugins': {
+      '/': () => import('./pages/settings/AddPlugin.svelte'),
+      '/new': () => import('./pages/settings/AddPlugin.svelte'),
+      '/new/:id': () => import('./pages/settings/NewPlugin.svelte'),
+      '/:id': () => import('./pages/settings/EditPlugin.svelte'),
+      layout: () => import('./pages/settings/Plugins.svelte'),
+    },
     '/theme': () => import('./pages/settings/Theme.svelte'),
     layout: () => import('./pages/settings/Settings.svelte'),
   },

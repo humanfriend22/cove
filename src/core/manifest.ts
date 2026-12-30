@@ -5,6 +5,8 @@ import type { ServiceDefinition } from '#sdk/server/service.ts';
 export interface Manifest {
   id: string;
   version: string;
+  // The Cove it was built for, such as 0.3
+  cove: string;
   label: string;
   description: string;
   services: ServiceDefinition[];

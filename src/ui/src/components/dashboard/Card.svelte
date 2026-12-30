@@ -5,6 +5,7 @@
   import { setStatusSetter, type Status } from '#sdk/client/status.svelte.ts';
   import { afterPaint } from '../../data/after-paint.ts';
   import { follow } from '../../data/cove.svelte.ts';
+  import { describePluginProblem } from '../../data/plugins.svelte.ts';
   import { findWorstProblem } from '../../data/problems.ts';
   import {
     buildProps,
@@ -39,6 +40,9 @@
 
   const file = $derived(findWidget(info));
   const Widget = $derived(file?.default);
+  const pluginProblem = $derived(
+    info.plugin === null ? undefined : describePluginProblem(info.plugin),
+  );
   const title = $derived(nameOf(info));
   const widgetProps = $derived(file && buildProps(file.widget, () => info.settings));
   $effect(() => {
@@ -77,10 +81,10 @@
   setStatusSetter(value => (status = value));
 </script>
 
-{#snippet notice(text: string, retry?: () => void)}
+{#snippet notice(text: string, action?: { label: string; run: () => unknown })}
   <div class="card-notice">
     <p>{text}</p>
-    {#if retry}<button onclick={retry}>Try again</button>{/if}
+    {#if action}<button type="button" onclick={action.run}>{action.label}</button>{/if}
   </div>
 {/snippet}
 
@@ -115,7 +119,9 @@
       </header>
     {/if}
     <div class="content" bind:contentRect={space} style:--fitting-row={row && `${row}px`}>
-      {#if !Widget}
+      {#if pluginProblem}
+        {@render notice(pluginProblem.text, pluginProblem.action)}
+      {:else if !Widget}
         {@render notice('This widget could not be loaded')}
       {:else if missing}
         {@render notice(missing)}
@@ -130,7 +136,7 @@
         >
           <Widget {...widgetProps} />
           {#snippet failed()}
-            {@render notice('This widget stopped working', tryAgain)}
+            {@render notice('This widget stopped working', { label: 'Try again', run: tryAgain })}
           {/snippet}
         </svelte:boundary>
       {/if}

@@ -32,7 +32,7 @@ Agreed on 2026-12-27. The UI parts of steps 5, 6 and 8 are built in this order, 
 | 3 (done) | Settings: Services, then Pages. Brings the right sidebar, the form, the confirmation and the menu on a page's icon | a service and a page are added by clicking | service status in core (`15-status.md`) and the `Plugin` and `Service` classes (`12-core.md`), both done |
 | 4 (done) | edit mode, and Cove's own widgets | the user arranges a dashboard | Text waits for part 7 (agreed). List and Table were dropped (agreed on 2026-12-29). `18-edit-mode.md` |
 | 5 (done) | Collections | records and fields are edited | none left: record counts and field reordering were dropped for now |
-| 6 | Plugins and Theme | | how plugins are installed and updated, where themes are kept |
+| 6 (done) | Plugins and Theme | a plugin is installed by clicking | releasing plugins is left (`07-distribution.md`) |
 | 7 | Documents | | `21-documents.md` |
 
 The web server was first written again around one WebSocket, up to subscribing to pages and services (`11-protocol.md`). That is done, and so are parts 1 and 2 and the new form of the SDK, and part 3, edit mode of part 4, and part 5. Next is not chosen.

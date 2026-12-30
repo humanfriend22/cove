@@ -4,6 +4,8 @@
 
   interface Props {
     question: string;
+    // What its button does
+    action?: string;
     // What happens, one line each
     effects: string[];
     // What stays
@@ -13,7 +15,15 @@
     onkeep: () => void;
     ondelete: () => Promise<unknown>;
   }
-  const { question, effects, kept, floating = false, onkeep, ondelete }: Props = $props();
+  const {
+    question,
+    action = 'Delete',
+    effects,
+    kept,
+    floating = false,
+    onkeep,
+    ondelete,
+  }: Props = $props();
 
   const task = new Task();
   // Only that it is over the page is chosen by who asks
@@ -48,7 +58,7 @@
       onclick={() => task.run(ondelete)}
       disabled={task.isBusy}
     >
-      Delete
+      {action}
     </button>
   </div>
 </div>

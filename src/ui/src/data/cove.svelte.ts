@@ -5,12 +5,14 @@ import type {
   Dashboard,
   DocumentInfo,
   PageInfo,
+  PluginInfo,
   ServiceInfo,
+  StorePlugin,
   ThemeInfo,
   Topic,
 } from '#protocol/browser.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
-import { reloadStyles } from './styles.svelte.ts';
+import { reloadPluginStyles, reloadStyles } from './styles.svelte.ts';
 
 const RETRY_MS = 1_000;
 const PING_INTERVAL_MS = 10_000;
@@ -28,6 +30,9 @@ export const cove = $state({
   folders: [] as string[],
   collections: undefined as CollectionInfo[] | undefined,
   theme: undefined as ThemeInfo | undefined,
+  plugins: undefined as
+    | { installed: PluginInfo[]; available: StorePlugin[]; problem: string | null }
+    | undefined,
   // Each page that was opened, by its id
   dashboards: {} as Record<string, Dashboard>,
 });
@@ -39,6 +44,7 @@ type CoveHandlers = Pick<
   | 'documents.data'
   | 'collections.data'
   | 'page.data'
+  | 'plugins.data'
   | 'theme.data'
 >;
 type CollectionHandlers = Pick<CoreToClient, 'collection.data' | 'collection.changed'>;
@@ -64,15 +70,23 @@ const coveHandlers: CoveHandlers = {
     cove.theme = theme;
     if (isNew) reloadStyles();
   },
+  'plugins.data'(plugins) {
+    const versionsOf = (list = cove.plugins) =>
+      list?.installed.map(({ id, version }) => `${id} ${version}`).join();
+    const isNew = cove.plugins && versionsOf() !== versionsOf(plugins);
+    cove.plugins = plugins;
+    if (isNew) reloadPluginStyles();
+  },
   'page.data'({ id, ...dashboard }) {
     cove.dashboards[id] = dashboard;
   },
 };
 
 // Subscribed to again after every reconnect. Every screen needs these:
-// the sidebar shows the pages, and an icon when a service has a problem, and all have the theme
+// the sidebar shows the pages, and an icon when a service has a problem, and all have the theme.
+// Plugins come first, since a card needs to know whether its plugin is there
 const followed = new Map<string, { topic: Topic; followers: number }>();
-for (const topic of ['pages', 'services', 'theme'] as const) {
+for (const topic of ['plugins', 'pages', 'services', 'theme'] as const) {
   followed.set(JSON.stringify({ topic }), { topic: { topic }, followers: 1 });
 }
 

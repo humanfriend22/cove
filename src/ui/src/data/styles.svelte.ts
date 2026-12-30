@@ -23,6 +23,19 @@ export function tryOut(properties: Record<string, string>) {
   }
 }
 
+// After a plugin was installed or updated
+export function reloadPluginStyles() {
+  const old = document.querySelector<HTMLLinkElement>('#plugin-styles');
+  if (!old) return;
+  const link = old.cloneNode() as HTMLLinkElement;
+  link.href = `/assets/plugins.css?${Date.now()}`;
+  old.removeAttribute('id');
+  // Not before, or its widgets would show without styles for a moment
+  link.addEventListener('load', () => old.remove());
+  link.addEventListener('error', () => old.remove());
+  old.after(link);
+}
+
 export function reloadStyles() {
   const old = findLink();
   if (!old) return endTryOut();

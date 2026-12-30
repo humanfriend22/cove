@@ -43,7 +43,7 @@ export const pages = sqliteTable('pages', {
   label: text().notNull(),
   // Null when the address is made from the label
   slug: text(),
-  plugin: text().references(() => plugins.id),
+  plugin: text(),
   type: text(),
   settings: text({ mode: 'json' }).$type<Settings>().notNull().default({}),
   // Place in the sidebar, null when not shown there
@@ -59,8 +59,8 @@ export const widgets = sqliteTable('widgets', {
   page: text()
     .notNull()
     .references(() => pages.id, { onDelete: 'cascade' }),
-  // Null for Cove's own widgets
-  plugin: text().references(() => plugins.id),
+  // Null for Cove's own widgets. Not a reference, since a widget stays when its plugin is removed
+  plugin: text(),
   type: text().notNull(),
   // Null when the author's is used
   label: text(),

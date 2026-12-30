@@ -28,8 +28,7 @@ CREATE TABLE `pages` (
 	`settings` text DEFAULT '{}' NOT NULL,
 	`position` integer,
 	`icon` text,
-	`layouts` text DEFAULT '{"desktop":{}}' NOT NULL,
-	CONSTRAINT `fk_pages_plugin_plugins_id_fk` FOREIGN KEY (`plugin`) REFERENCES `plugins`(`id`)
+	`layouts` text DEFAULT '{"desktop":{}}' NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE `plugins` (
@@ -54,6 +53,5 @@ CREATE TABLE `widgets` (
 	`type` text NOT NULL,
 	`label` text,
 	`settings` text DEFAULT '{}' NOT NULL,
-	CONSTRAINT `fk_widgets_page_pages_id_fk` FOREIGN KEY (`page`) REFERENCES `pages`(`id`) ON DELETE CASCADE,
-	CONSTRAINT `fk_widgets_plugin_plugins_id_fk` FOREIGN KEY (`plugin`) REFERENCES `plugins`(`id`)
+	CONSTRAINT `fk_widgets_page_pages_id_fk` FOREIGN KEY (`page`) REFERENCES `pages`(`id`) ON DELETE CASCADE
 );

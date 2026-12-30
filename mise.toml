@@ -18,7 +18,7 @@ usage = 'arg "<id>" var=#true'
 run = "for id in $usage_id; do vp -C plugins/$id build --config ../../tools/build/plugin.config.ts || exit; done"
 
 [tasks."build:plugins"]
-run = "mise run build:plugin $(ls plugins)"
+run = "mise run build:plugin $(ls -d plugins/*/ | xargs -n 1 basename)"
 
 [tasks."build"]
 depends = ["build:ui", "build:server", "build:plugins"]
@@ -28,7 +28,7 @@ run = "node tests/demo/seed.ts"
 
 [tasks.server]
 depends = ["build:plugins"]
-run = "exec node src/cli/index.ts serve"
+run = "COVE_PLUGINS_DIR=${COVE_BUILD_DIR:-build}/plugins exec node src/cli/index.ts serve"
 
 [tasks.start]
 depends = ["build:ui"]

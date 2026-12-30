@@ -987,6 +987,50 @@
     background: var(--warning);
   }
 
+  .settings .dot.updates,
+  .sidebar .dot {
+    border-radius: 50%;
+    background: var(--primary);
+  }
+
+  .settings .count.updates {
+    color: var(--primary);
+  }
+
+  .update-all {
+    margin-bottom: 0.75rem;
+  }
+
+  .plugin-row {
+    gap: 1.25rem;
+    padding-right: 1rem;
+  }
+
+  .plugin-row a {
+    min-height: 3.75rem;
+  }
+
+  .plugin-row:has(a:hover) {
+    background: var(--secondary);
+  }
+
+  .plugin-row:has(a[aria-current]) {
+    background: var(--accent);
+  }
+
+  .plugin-details {
+    gap: 1.125rem;
+    padding: 1rem;
+  }
+
+  .plugin-details h3 {
+    font-size: 0.875rem;
+  }
+
+  .add-panel .try-again {
+    padding: 0 0.75rem 0.5rem;
+  }
+
   .list a.service {
     min-height: 3.75rem;
   }
@@ -1176,12 +1220,30 @@
   /* Documents */
 
   .files {
-    gap: 1rem;
-    padding: 2rem 1rem 0;
+    gap: 0.75rem;
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .documents > nav {
+    border-right: 1px solid var(--border);
   }
 
   .files-bar {
     gap: 0.5rem;
+  }
+
+  .files-bar button {
+    padding: 0 0.5rem;
+  }
+
+  @media (max-width: 48rem) {
+    .files {
+      padding: 1rem 1rem 0;
+    }
+
+    .documents > nav {
+      border-right: 0;
+    }
   }
 
   .files .nothing {
@@ -1197,7 +1259,7 @@
   }
 
   .files ul ul {
-    margin-left: 1.5rem;
+    margin-left: 1rem;
   }
 
   .files .row {
@@ -1206,6 +1268,11 @@
 
   .files .row:hover {
     background: var(--secondary);
+  }
+
+  .files .row:has([aria-current]) {
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 
   .files .row a,

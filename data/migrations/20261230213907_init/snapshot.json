@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "e76ce15f-a165-4979-b523-52c78d90a318",
+  "id": "9ee30668-e383-4c58-82c2-f673a56c1797",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -385,21 +385,6 @@
       "entityType": "columns"
     },
     {
-      "table": "pages",
-      "name": "fk_pages_plugin_plugins_id_fk",
-      "columns": [
-        "plugin"
-      ],
-      "tableTo": "plugins",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "nameExplicit": false,
-      "entityType": "fks"
-    },
-    {
       "table": "services",
       "name": "fk_services_plugin_plugins_id_fk",
       "columns": [
@@ -426,21 +411,6 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "entityType": "fks"
-    },
-    {
-      "table": "widgets",
-      "name": "fk_widgets_plugin_plugins_id_fk",
-      "columns": [
-        "plugin"
-      ],
-      "tableTo": "plugins",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
       "nameExplicit": false,
       "entityType": "fks"
     },

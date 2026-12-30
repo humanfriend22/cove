@@ -10,6 +10,7 @@ import {
 } from '#protocol/widgets.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
 import { cove, request } from './cove.svelte.ts';
+import { describePluginProblem, findPlugin } from './plugins.svelte.ts';
 import type { SettingDefinitions } from './settings.ts';
 
 type SavedCollection = ServiceInfo['collections'][string];
@@ -52,7 +53,15 @@ async function loadFile(address: string, load: () => Promise<WidgetFile | null>)
 
 // Undefined while it is loading, and null when it could not be loaded
 export function findWidget({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>) {
-  const address = plugin === null ? type : `/assets/plugins/${plugin}/ui/${type}.js`;
+  if (plugin !== null) {
+    if (!cove.plugins) return;
+    if (describePluginProblem(plugin)) return null;
+  }
+  // With its version, or an open page would keep the file from before an update
+  const address =
+    plugin === null
+      ? type
+      : `/assets/plugins/${plugin}/ui/${type}.js?v=${findPlugin(plugin)!.version}`;
   if (!requested.has(address)) {
     requested.add(address);
     void loadFile(address, () =>

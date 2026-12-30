@@ -4,6 +4,7 @@
   import PageMenu from './PageMenu.svelte';
   import { cove } from '../data/cove.svelte.ts';
   import { lastDocument } from '../data/lastDocument.svelte.ts';
+  import { listUpdates } from '../data/plugins.svelte.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
   interface Props {
@@ -38,6 +39,7 @@
   icon: string | null,
   warning = false,
   props: Record<string, unknown> = {},
+  hasDot = false,
 )}
   <a
     {...props}
@@ -51,6 +53,7 @@
   >
     <span class="icon">
       <Icon name={icon} {label} />
+      {#if hasDot}<span class="dot"></span>{/if}
     </span>
     <span class="label">{label}</span>
   </a>
@@ -95,7 +98,15 @@
     'file-text',
   )}
   {@render link('/collections', 'Collections', 'database')}
-  {@render link('/settings', 'Settings', 'sliders-horizontal')}
+  {const hasUpdates = $derived(listUpdates().length > 0)}
+  {@render link(
+    '/settings',
+    hasUpdates ? 'Settings, plugins can be updated' : 'Settings',
+    'sliders-horizontal',
+    false,
+    {},
+    hasUpdates,
+  )}
 </nav>
 
 <style>
@@ -141,10 +152,19 @@
   }
 
   .icon {
+    position: relative;
     flex: none;
     display: grid;
     place-items: center;
     width: 2.5rem;
+  }
+
+  .dot {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.5rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
   }
 
   .label {

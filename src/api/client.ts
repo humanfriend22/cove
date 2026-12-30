@@ -26,7 +26,9 @@ import {
   saveDashboard,
   savePage,
 } from '#core/pages.ts';
-import { Plugin } from '#core/plugin.ts';
+import { onPluginsChange, Plugin } from '#core/plugin.ts';
+import { checkStore, findUpdate, installFromStore, onStoreChange, readStore } from '#core/store.ts';
+import { COVE_SERIES } from '#core/version.ts';
 import { onThemeChange, readTheme, saveTheme } from '#core/theme.ts';
 import { secrets } from '#core/secrets.ts';
 import type {
@@ -35,9 +37,11 @@ import type {
   CollectionInfo,
   CoreToClient,
   FieldInfo,
+  PluginInfo,
   ServiceDetails,
   ServiceInfo,
   ServiceTypes,
+  StorePlugin,
   Topic,
   WidgetTypes,
 } from '#protocol/browser.ts';
@@ -74,10 +78,45 @@ function toServiceDetails({ record, definition, dependents }: Service): ServiceD
   };
 }
 
-// Those that are turned on and have any, by name
+function toPluginInfo(plugin: Plugin): PluginInfo {
+  const { id, manifest, enabled, isCompatible } = plugin;
+  const { label, description, version, services, widgets } = manifest;
+  return {
+    id,
+    label,
+    description,
+    version,
+    isEnabled: enabled,
+    isCompatible,
+    update: findUpdate(plugin),
+    services: services.map(({ label }) => label),
+    widgets: widgets.map(({ label }) => label),
+  };
+}
+
+function listPlugins() {
+  const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
+  const { entries, problem } = readStore();
+  const available = [...entries]
+    .filter(([id]) => !Plugin.get(id))
+    .map(([id, { label, description, version, cove }]): StorePlugin => ({
+      id,
+      label,
+      description,
+      version,
+      needsCove: cove === COVE_SERIES ? null : cove,
+    }));
+  return {
+    installed: Plugin.list().map(toPluginInfo).sort(byLabel),
+    available: available.sort(byLabel),
+    problem,
+  };
+}
+
+// Those that can run and have any, by name
 const listPluginsWith = (kind: 'services' | 'widgets') =>
   Plugin.list()
-    .filter(({ enabled, manifest }) => enabled && manifest[kind].length)
+    .filter(({ isUsable, manifest }) => isUsable && manifest[kind].length)
     .map(({ id, manifest }) => ({ ...manifest, id }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
@@ -154,6 +193,13 @@ const topics = {
     const sendAll = () => send('services.data', { services: Service.list().map(toServiceInfo) });
     sendAll();
     return onServicesChange(sendAll);
+  },
+
+  plugins(send: Send) {
+    const sendAll = () => send('plugins.data', listPlugins());
+    sendAll();
+    const stops = [onPluginsChange(sendAll), onStoreChange(sendAll)];
+    return () => stops.forEach(stop => stop());
   },
 
   documents(send: Send) {
@@ -297,6 +343,10 @@ export function connectClient(connection: Connection) {
     'page.order': ({ ids }) => orderPages(ids),
     'page.arrange': ({ id, ...dashboard }) => saveDashboard(id, dashboard),
     'page.delete': ({ id }) => deletePage(id),
+    'plugin.check': checkStore,
+    'plugin.install': ({ id }) => installFromStore(id),
+    'plugin.enable': ({ id, isEnabled }) => Plugin.setEnabled(id, isEnabled),
+    'plugin.remove': ({ id }) => Plugin.remove(id),
     'widget.types': listWidgetTypes,
     'service.types': listServiceTypes,
     'service.read': ({ id }) => toServiceDetails(findService(id)),

@@ -1,4 +1,4 @@
-<!-- The way back to the files, and the open documents where there is room for them -->
+<!-- The open documents, or on a phone the way back to the files -->
 <script lang="ts">
   import { Tabs } from 'bits-ui';
   import Icon from '../Icon.svelte';
@@ -66,10 +66,7 @@
   }
 
   a {
-    flex: none;
-    display: flex;
-    align-items: center;
-    max-width: 12rem;
+    display: none;
   }
 
   span {
@@ -94,6 +91,8 @@
     }
 
     a {
+      display: flex;
+      align-items: center;
       max-width: 100%;
     }
   }

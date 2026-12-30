@@ -1,5 +1,5 @@
 import { fork, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { Channel, type InputOf } from '#protocol/channel.ts';
@@ -10,6 +10,7 @@ import { COVE_ROOT } from './env.ts';
 import { plugins } from './schema.ts';
 import { resolveRetryWaitDuration, Service } from './service.ts';
 import { fieldNamesToIds, fieldIdsToNames } from './values.ts';
+import { COVE_SERIES } from './version.ts';
 
 // Run from the source, or from the build in build/server
 const ENTRY = import.meta.filename.endsWith('.ts')
@@ -21,9 +22,25 @@ const MAX_UNANSWERED_PINGS = 3;
 
 type PluginChannel = Channel<CoreMethods, PluginMethods>;
 
+// While a plugin is installed, its new and old files are beside its folder
+const NEW = '.new-';
+const OLD = '.old-';
+
+// When one is installed, updated, removed, or turned on or off
+const listeners = new Set<() => void>();
+export function onPluginsChange(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+function announcePluginChange() {
+  for (const listener of listeners) listener();
+}
+
 export class Plugin {
   static folder: string;
   static readonly #all = new Map<string, Plugin>();
+  // The last change to each plugin, which the next one waits for
+  static readonly #turns = new Map<string, Promise<unknown>>();
 
   readonly id: string;
   readonly manifest: Manifest;
@@ -32,7 +49,6 @@ export class Plugin {
 
   #child: ChildProcess | undefined;
   #channel: PluginChannel | undefined;
-  #stopped: Promise<void> = Promise.resolve();
   #startedAt = 0;
   #crashes = 0;
   #restartTimer: NodeJS.Timeout | undefined;
@@ -40,6 +56,14 @@ export class Plugin {
   static load(folder: string) {
     Plugin.folder = resolve(folder);
     mkdirSync(Plugin.folder, { recursive: true });
+
+    for (const name of readdirSync(Plugin.folder)) {
+      // Cove stopped while it was installing
+      const id = name.startsWith(OLD) && name.slice(OLD.length);
+      const path = join(Plugin.folder, name);
+      if (id && !existsSync(join(Plugin.folder, id))) renameSync(path, join(Plugin.folder, id));
+      else if (id || name.startsWith(NEW)) rmSync(path, { recursive: true });
+    }
 
     for (const id of readdirSync(Plugin.folder)) {
       const file = join(Plugin.folder, id, 'manifest.json');
@@ -54,7 +78,7 @@ export class Plugin {
       }
     }
 
-    for (const plugin of Plugin.list()) if (plugin.enabled) plugin.#start();
+    for (const plugin of Plugin.list()) if (plugin.isUsable) plugin.#start();
     for (const service of Service.list()) service.attemptStart();
   }
 
@@ -68,6 +92,74 @@ export class Plugin {
 
   static async stopAll() {
     await Promise.all(Plugin.list().map(plugin => plugin.#stop()));
+  }
+
+  static #inTurn(id: string, work: () => Promise<void>) {
+    const turn = (Plugin.#turns.get(id) ?? Promise.resolve()).then(work);
+    Plugin.#turns.set(
+      id,
+      turn.catch(() => {}),
+    );
+    return turn;
+  }
+
+  /**
+   * Installs a plugin, or puts another version in its place
+   * @param unpack puts its files in a folder, and returns its manifest once it has checked them
+   */
+  static install(id: string, unpack: (folder: string) => Promise<Manifest>) {
+    return Plugin.#inTurn(id, async () => {
+      const [folder, fresh, old] = ['', NEW, OLD].map(start => join(Plugin.folder, start + id));
+      try {
+        mkdirSync(fresh!);
+        const manifest = await unpack(fresh!);
+        const before = Plugin.get(id);
+        if (before) await before.#stop();
+        try {
+          if (existsSync(folder!)) renameSync(folder!, old!);
+          renameSync(fresh!, folder!);
+          Plugin.#all.set(id, new Plugin(manifest));
+        } catch (error) {
+          if (existsSync(old!)) {
+            rmSync(folder!, { recursive: true, force: true });
+            renameSync(old!, folder!);
+          }
+          if (before) before.#resume();
+          throw error;
+        }
+        Plugin.get(id)!.#resume();
+        announcePluginChange();
+      } finally {
+        rmSync(fresh!, { recursive: true, force: true });
+        rmSync(old!, { recursive: true, force: true });
+      }
+    });
+  }
+
+  // Its services go too. What they saved in collections stays, and so do its widgets on pages
+  static remove(id: string) {
+    return Plugin.#inTurn(id, async () => {
+      const plugin = Plugin.get(id);
+      if (!plugin) return;
+      await plugin.#stop();
+      rmSync(join(Plugin.folder, id), { recursive: true, force: true });
+      for (const service of plugin.services) service.delete();
+      db.delete(plugins).where(eq(plugins.id, id)).run();
+      Plugin.#all.delete(id);
+      announcePluginChange();
+    });
+  }
+
+  static setEnabled(id: string, enabled: boolean) {
+    return Plugin.#inTurn(id, async () => {
+      const plugin = Plugin.get(id);
+      if (!plugin || plugin.enabled === enabled) return;
+      db.update(plugins).set({ enabled }).where(eq(plugins.id, id)).run();
+      plugin.enabled = enabled;
+      announcePluginChange();
+      if (!enabled) await plugin.#stop();
+      plugin.#resume();
+    });
   }
 
   private constructor(manifest: Manifest) {
@@ -86,31 +178,26 @@ export class Plugin {
     return this.#restartTimer !== undefined;
   }
 
+  get isCompatible() {
+    return this.manifest.cove === COVE_SERIES;
+  }
+
+  get isUsable() {
+    return this.enabled && this.isCompatible;
+  }
+
   get services() {
     return Service.list().filter(({ record }) => record.plugin === this.id);
-  }
-
-  async enable() {
-    this.#setEnabled(true);
-    await this.#stopped;
-    // It may have been turned off again while it was stopping
-    if (this.enabled && !this.isRunning) this.#start();
-  }
-
-  async disable() {
-    this.#setEnabled(false);
-    await this.#stop();
-    // They show that it is turned off
-    for (const service of this.services) service.attemptStart();
   }
 
   request<K extends keyof PluginMethods>(method: K, input: InputOf<PluginMethods, K>) {
     return this.#channel!.request(method, input);
   }
 
-  #setEnabled(enabled: boolean) {
-    db.update(plugins).set({ enabled }).where(eq(plugins.id, this.id)).run();
-    this.enabled = enabled;
+  // After it was stopped. One that cannot run has services that say why
+  #resume() {
+    if (this.isUsable) this.#start();
+    else for (const service of this.services) service.attemptStart();
   }
 
   #start() {
@@ -131,15 +218,13 @@ export class Plugin {
     for (const service of this.services) service.attemptStart();
   }
 
-  #stop() {
+  async #stop() {
     clearTimeout(this.#restartTimer);
     this.#restartTimer = undefined;
     this.isRunning = false;
     const child = this.#child;
-    this.#stopped = Promise.all(this.services.map(service => service.stop())).then(() => {
-      if (child?.connected) child.disconnect();
-    });
-    return this.#stopped;
+    await Promise.all(this.services.map(service => service.stop()));
+    if (child?.connected) child.disconnect();
   }
 
   // Finds a process stuck in a loop, which stays connected but never answers

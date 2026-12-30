@@ -9,9 +9,23 @@
   import { describeTime } from '../../data/time.ts';
   import { router } from '../../router.ts';
 
+  interface Props {
+    // The open document
+    current: string | undefined;
+  }
+  const { current }: Props = $props();
+
   const STORAGE_KEY = 'document-folders';
   const opened = new SvelteSet<string>(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'));
   $effect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify([...opened])));
+
+  // The folders around the open document open with it, and can then be closed
+  const around = $derived(cove.documents?.find(({ id }) => id === current)?.folder);
+  $effect(() => {
+    void current;
+    const names = around?.split('/') ?? [];
+    names.forEach((_, index) => opened.add(names.slice(0, index + 1).join('/')));
+  });
 
   let search = $state('');
   // A document's id or a folder's path
@@ -157,6 +171,7 @@
   async function remove(id: string) {
     await request('document.delete', { id });
     deleting = undefined;
+    if (id === current) await router.navigate('/documents');
   }
 
   // Or the closing menu would take the focus from the name's input
@@ -278,6 +293,7 @@
       {#snippet main()}
         <a
           href="/documents/{document.id}"
+          aria-current={document.id === current ? 'page' : undefined}
           ondragstart={event => startDrag(event, { from: document.folder, id: document.id })}
           ondragend={endDrag}
         >
@@ -398,14 +414,26 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    max-width: 56rem;
     min-height: 0;
-    margin: 0 auto;
   }
 
   .files-bar {
     flex: none;
     display: flex;
+  }
+
+  .files-bar button {
+    flex: auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* There is only room for the names beside a document */
+  @media (min-width: 48.01rem) {
+    .files-bar :global(svg),
+    small {
+      display: none;
+    }
   }
 
   /* Or a long list would squeeze it */
@@ -444,6 +472,10 @@
     min-width: 0;
   }
 
+  .row :global(svg) {
+    flex: none;
+  }
+
   small {
     flex: none;
     margin-left: auto;
@@ -472,12 +504,6 @@
   @media (hover: none) {
     .row :global(.more) {
       opacity: 1;
-    }
-  }
-
-  @media (max-width: 48rem) {
-    .files-bar button {
-      flex: 1;
     }
   }
 </style>

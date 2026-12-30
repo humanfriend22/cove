@@ -172,6 +172,7 @@ export class Service {
       );
     }
     if (!plugin.enabled) return this.#setState('off', 'Its plugin is turned off');
+    if (!plugin.isCompatible) return this.#setState('off', 'Its plugin needs an update');
     if (plugin.hasCrashed) return this.#setState('crashed', 'Its plugin stopped, trying again');
     if (!plugin.isRunning) return;
 

@@ -174,7 +174,7 @@ The owner asked to start the UI from the beginning, ignoring the docs. `06-ui.md
 
 As of 2026-12-29. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
 
-**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day. Steps 1 to 3 of its "Build order", the try-out, the text editor and grid blocks, are done, and so are its two modes, Docs and Markdown; and so is the Document widget of step 4 (2026-12-30), with "fill the page" and "pin to sidebar"; the Recent documents widget was built the same day, so step 4 is done, and so was a Picture widget with uploads. The owner may later take documents out of Cove and make them a plugin, so what comes next is not chosen. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
+**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day. Steps 1 to 3 of its "Build order", the try-out, the text editor and grid blocks, are done, and so are its two modes, Docs and Markdown; and so is the Document widget of step 4 (2026-12-30), with "fill the page" and "pin to sidebar"; the Recent documents widget was built the same day, so step 4 is done, and so was a Picture widget with uploads. The owner may later take documents out of Cove and make them a plugin, so the owner chose the Plugins screen next. Core and the screen are done (`07-distribution.md`); next is releasing plugins from GitHub. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
 
 On 2026-12-29 the UI was cleaned up and the look split into `theme.css` (`20-ui-cleanup.md`). On 2026-12-30 Settings got its Theme category: four themes, a few options and the user's CSS (`06-ui.md`, "Themes").
 
@@ -210,7 +210,7 @@ To look at it: `mise run seed` once, then `mise run dev`, and open `http://local
 - **Login:** skipped for now, so the server only listens on `127.0.0.1` (agreed). It cannot be opened from another device or from outside a Docker container.
 - **Actions and automations** are put off. They run as jobs (`11-protocol.md`). The owner agreed to that with some hesitation, so check it again then.
 
-- **Cards:** the buttons on cards that need something, except "Try again", since they open screens that did not exist yet. Settings: Services exists now, so the ones for a service can be built. The same goes for "Add widgets" on an empty page. A card whose plugin is turned off, not installed or without that widget cannot say which: the browser does not know about plugins yet, so it says "This widget could not be loaded" when the file is missing.
+- **Cards:** the buttons on cards that need something, except "Try again", since they open screens that did not exist yet. Settings: Services exists now, so the ones for a service can be built. The same goes for "Add widgets" on an empty page. A card whose plugin no longer has that widget only says "This widget could not be loaded".
 
 ### Not tested
 

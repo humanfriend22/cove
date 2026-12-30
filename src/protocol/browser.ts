@@ -60,6 +60,32 @@ export interface PageInfo {
 // What the user filled in for a page
 export type PageValues = Pick<PageInfo, 'label' | 'slug' | 'icon' | 'inSidebar'>;
 
+// A plugin that is installed, as Settings shows it
+export interface PluginInfo {
+  id: string;
+  label: string;
+  description: string;
+  version: string;
+  isEnabled: boolean;
+  // False when it was built for another Cove, and then it does not run
+  isCompatible: boolean;
+  // The version it can be updated to
+  update: string | null;
+  // What it offers, by label
+  services: string[];
+  widgets: string[];
+}
+
+// A plugin that can be installed
+export interface StorePlugin {
+  id: string;
+  label: string;
+  description: string;
+  version: string;
+  // The Cove it needs, when that is not this one
+  needsCove: string | null;
+}
+
 // The widgets that one plugin offers
 export interface WidgetTypes {
   // Null for Cove's own
@@ -192,7 +218,7 @@ export interface CollectionData extends RecordBatch {
 
 // What the browser can subscribe to
 export type Topic =
-  | { topic: 'pages' | 'services' | 'collections' | 'documents' | 'theme' }
+  | { topic: 'pages' | 'services' | 'collections' | 'documents' | 'plugins' | 'theme' }
   | { topic: 'page'; id: string }
   | { topic: 'collection'; id: string; withDeleted?: boolean | undefined };
 
@@ -253,6 +279,13 @@ export interface ClientToCore {
   // Every widget and layout of the page. Those left out are removed
   'page.arrange'(input: { id: string } & Dashboard): void;
   'page.delete'(input: { id: string }): void;
+  // Reads the list of plugins again
+  'plugin.check'(input: null): void;
+  // Or updates it
+  'plugin.install'(input: { id: string }): void;
+  'plugin.enable'(input: { id: string; isEnabled: boolean }): void;
+  // Also deletes its services
+  'plugin.remove'(input: { id: string }): void;
   // Only of plugins that are turned on
   'widget.types'(input: null): WidgetTypes[];
   'service.types'(input: null): ServiceTypes[];
@@ -268,6 +301,12 @@ export interface ClientToCore {
 export interface CoreToClient {
   // All of them, also when only one changed
   'services.data'(input: { services: ServiceInfo[] }): void;
+  // The problem says why the list of plugins to install could not be read
+  'plugins.data'(input: {
+    installed: PluginInfo[];
+    available: StorePlugin[];
+    problem: string | null;
+  }): void;
   // All of them, without their records
   'collections.data'(input: { collections: CollectionInfo[] }): void;
   'pages.data'(input: { pages: PageInfo[] }): void;

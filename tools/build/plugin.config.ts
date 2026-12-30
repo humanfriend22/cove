@@ -4,6 +4,7 @@ import { defineConfig, runnerImport, type Plugin as VitePlugin } from 'vite-plus
 import { CoveError } from '#core/errors.ts';
 import type { Manifest } from '#core/manifest.ts';
 import { COVE_BUILD_DIR } from '#core/env.ts';
+import { COVE_SERIES } from '#core/version.ts';
 import type { WidgetDefinition } from '#sdk/client/define.ts';
 import type { Plugin } from '#sdk/server/define.ts';
 import { refuseUnshared, SHARED } from './shared.ts';
@@ -55,6 +56,7 @@ async function loadManifest(widgets: Manifest['widgets']): Promise<Manifest> {
   return {
     id,
     version,
+    cove: COVE_SERIES,
     label,
     description,
     services: services.map(({ id, label, settings }) => ({ id, label, settings })),

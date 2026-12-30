@@ -22,10 +22,10 @@ Cove should replace Notion in most ways: write anything, and put anything, widge
 ### Documents screen
 
 - A Documents icon in the sidebar, above Collections.
-- **Two pages, as in Google Docs** (the owner's, 2026-12-30). This replaced the list on the left of the editor.
-  - `/documents` is the files: search, the tree of folders over the full width, and when each document changed.
-  - `/documents/<id>` is one document. An arrow at the top left goes back to the files.
-  - The open documents are tabs beside that arrow, on a computer. A phone has no tabs.
+- **On a computer, the files are in a list on the left of the open document** (the owner's, corrected on 2026-12-30): search and the tree of folders. The open documents are tabs above the document.
+- **On a phone these are two pages, as in Google Docs.** For a short time a computer had them too, which the owner had not asked for.
+  - `/documents` is the files, with when each document changed.
+  - `/documents/<id>` is one document. An arrow at the top left goes back to the files. There are no tabs.
 - Documents are in folders, such as Notes, and folders can be inside folders.
 - Tabs inside one document, as in Google Docs, may come later.
 
