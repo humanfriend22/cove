@@ -20,11 +20,16 @@ run = "for id in $usage_id; do vp -C plugins/$id build --config ../../tools/buil
 [tasks."build:plugins"]
 run = "mise run build:plugin $(ls -d plugins/*/ | xargs -n 1 basename)"
 
+[tasks."release:plugins"]
+depends = ["build:plugins"]
+run = "node tools/release/publish.ts"
+
+[tasks.bump]
+usage = 'arg "<version>"'
+run = "node tools/release/bump.ts $usage_version"
+
 [tasks."build"]
 depends = ["build:ui", "build:server", "build:plugins"]
-
-[tasks.seed]
-run = "node tests/demo/seed.ts"
 
 [tasks.server]
 depends = ["build:plugins"]

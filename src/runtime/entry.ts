@@ -7,12 +7,7 @@ import { Channel, type InputOf } from '#protocol/channel.ts';
 import type { Setting } from '@cove/sdk/builders';
 import type { Plugin } from '#sdk/server/define.ts';
 import type { CoreMethods, PluginMethods, RecordData, ServiceState } from '#protocol/plugin.ts';
-import {
-  SettingError,
-  type ProblemOptions,
-  type ServiceContext,
-  type ServiceParts,
-} from '#sdk/server/service.ts';
+import { SettingError, type ProblemOptions, type ServiceContext, type ServiceParts } from '#sdk/server/service.ts';
 import { startTimer } from './timer.ts';
 
 type StartInput = InputOf<PluginMethods, 'service.start'>;
@@ -46,9 +41,7 @@ process.on('disconnect', () => process.exit());
 process.on('SIGINT', () => {});
 
 // An installed plugin is outside Cove's folder, where Node would not find the SDK
-const SDK = import.meta.resolve(
-  import.meta.filename.endsWith('.ts') ? '../sdk/server/index.ts' : './sdk.js',
-);
+const SDK = import.meta.resolve(import.meta.filename.endsWith('.ts') ? '../sdk/server/index.ts' : './sdk.js');
 registerHooks({
   resolve: (name, context, next) =>
     name === '@cove/sdk/server' ? { url: SDK, shortCircuit: true } : next(name, context),
@@ -79,9 +72,7 @@ const toError = (error: unknown) => (error instanceof Error ? error : new Error(
 
 // Both ignore a failed send: then core is gone, and this process ends too
 function logError(serviceId: string, { stack, message }: Error) {
-  core
-    .request('log', { service: serviceId, level: 'error', text: stack ?? message })
-    .catch(() => {});
+  core.request('log', { service: serviceId, level: 'error', text: stack ?? message }).catch(() => {});
 }
 
 function toState(error: Error | null): ServiceState {
@@ -143,17 +134,12 @@ function trackProblems(serviceId: string, stopped: AbortSignal) {
   };
 }
 
-function openCollection(
-  serviceId: string,
-  collection: string,
-  handlers: RunningService['handlers'],
-) {
+function openCollection(serviceId: string, collection: string, handlers: RunningService['handlers']) {
   return {
     get: (id: number) => core.request('data.get', { service: serviceId, collection, id }),
     query: ({ after }: { after?: number | undefined } = {}) =>
       core.request('data.query', { service: serviceId, collection, after }),
-    save: (records: RecordData[]) =>
-      core.request('data.save', { service: serviceId, collection, records }),
+    save: (records: RecordData[]) => core.request('data.save', { service: serviceId, collection, records }),
     delete: (ids: number[]) => core.request('data.delete', { service: serviceId, collection, ids }),
     on(_event: 'change', handler: ChangeHandler) {
       handlers.set(collection, [...(handlers.get(collection) ?? []), handler]);
@@ -248,10 +234,7 @@ function checkParts({ methods = {}, internal = {} }: ServiceParts): Required<Ser
 // Only stops waiting: work that never ends cannot be cancelled
 async function withLimit<T>(name: string, seconds: number, work: T | Promise<T>) {
   const limit = Promise.withResolvers<never>();
-  const timer = setTimeout(
-    () => limit.reject(new Error(`${name} took longer than ${seconds} s`)),
-    seconds * 1000,
-  );
+  const timer = setTimeout(() => limit.reject(new Error(`${name} took longer than ${seconds} s`)), seconds * 1000);
   try {
     return await Promise.race([work, limit.promise]);
   } finally {

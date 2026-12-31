@@ -19,7 +19,9 @@
         definition={details.definition}
         saved={{ id, ...details }}
         state={info?.state}
-        onsave={values => request('service.save', { id, ...values })}
+        onsave={values =>
+          request('service.save', { id, plugin: details.plugin, type: details.type, ...values })
+        }
       />
     {:catch error}
       <ServiceMessage text={error.message} />

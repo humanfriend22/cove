@@ -109,16 +109,13 @@
         const { kind } = row;
         const choices = kind === 'select' ? listOf(row) : undefined;
         const values = { id, label, kind, ...(choices && { choices }) };
-        let field = row.saved?.id;
-        if (field === undefined) field = await request('collection.addField', values);
-        else {
-          lost += await request('collection.updateField', {
-            ...values,
-            field,
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          });
-        }
-        row.saved = { id: field, label, kind, ...(choices && { choices }) };
+        const answer = await request('collection.saveField', {
+          ...values,
+          field: row.saved?.id,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+        lost += answer.lost;
+        row.saved = { id: answer.field, label, kind, ...(choices && { choices }) };
       }
       for (const row of rows.filter(row => row.isRemoved)) {
         await request('collection.removeField', { id, field: row.saved!.id });

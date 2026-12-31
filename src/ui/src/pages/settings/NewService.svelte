@@ -19,7 +19,7 @@
           subtitle={found.label}
           {plugin}
           {definition}
-          onsave={values => request('service.create', { plugin, type, ...values })}
+          onsave={values => request('service.save', { plugin, type, ...values })}
         />
       {/key}
     {:else}

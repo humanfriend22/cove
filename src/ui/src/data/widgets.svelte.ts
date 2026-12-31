@@ -57,11 +57,11 @@ export function findWidget({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>
     if (!cove.plugins) return;
     if (describePluginProblem(plugin)) return null;
   }
-  // With its version, or an open page would keep the file from before an update
-  const address =
-    plugin === null
-      ? type
-      : `/assets/plugins/${plugin}/ui/${type}.js?v=${findPlugin(plugin)!.version}`;
+  const found = plugin === null ? undefined : findPlugin(plugin);
+  // With its version and Cove, or an open page would keep the file from before an update
+  const address = found
+    ? `/assets/plugins/${plugin}/ui/${type}.js?v=${found.version}-${found.cove}`
+    : type;
   if (!requested.has(address)) {
     requested.add(address);
     void loadFile(address, () =>

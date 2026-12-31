@@ -36,14 +36,15 @@ type ServiceInput = Omit<ServiceRecord, 'id'> & {
   secrets: Record<string, string | null>;
 };
 
-// When any service is added, changed or deleted, or its state changes
-const listeners = new Set<() => void>();
-export function onServicesChange(listener: () => void) {
+// Setup is when any service is added, saved or deleted, and state is whether and how it runs
+type ServiceChange = 'setup' | 'state';
+const listeners = new Set<(change: ServiceChange) => void>();
+export function onServicesChange(listener: (change: ServiceChange) => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
-function announceServiceChange() {
-  for (const listener of listeners) listener();
+function announceServiceChange(change: ServiceChange) {
+  for (const listener of listeners) listener(change);
 }
 
 // Whether one service is the other, or needs it, directly or through others
@@ -99,6 +100,7 @@ export class Service {
     const service = new Service({ id, plugin, type, label, settings: {} });
     service.#write(input);
     Service.#all.set(id, service);
+    announceServiceChange('setup');
     service.attemptStart();
     return service;
   }
@@ -137,6 +139,7 @@ export class Service {
 
   save(input: ServiceInput) {
     this.#write(input);
+    announceServiceChange('setup');
     this.#restart();
   }
 
@@ -147,7 +150,7 @@ export class Service {
     db.delete(services).where(eq(services.id, id)).run();
     secrets.removeService(id);
     Service.#all.delete(id);
-    announceServiceChange();
+    announceServiceChange('setup');
 
     for (const dependent of dependents) dependent.attemptStart();
   }
@@ -196,7 +199,7 @@ export class Service {
     this.#controller.abort();
     this.#controller = undefined;
     this.isRunning = false;
-    announceServiceChange();
+    announceServiceChange('state');
 
     const dependentsClosed = this.dependents.map(dependent => {
       const closed = dependent.stop();
@@ -288,7 +291,7 @@ export class Service {
     }
     if (signal.aborted) return;
     this.isRunning = true;
-    announceServiceChange();
+    announceServiceChange('state');
     for (const dependent of this.dependents) dependent.attemptStart();
   }
 
@@ -406,6 +409,6 @@ export class Service {
   ) {
     const { details = null, setting = null } = options;
     this.state = { status, message, details, setting };
-    announceServiceChange();
+    announceServiceChange('state');
   }
 }

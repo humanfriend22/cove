@@ -33,9 +33,9 @@ Measured on the owner's Mac, median of 5 runs, not on the Pi:
 Record ids, batches and the messages, without any screen. Claude wrote it when asked. The names of the messages were Claude's choice.
 
 - `query(by, { after, withDeleted })` returns `{ records, hasMore }`: at most 200, with ids below `after`, highest first. A service's `query({ after })` returns only the records.
-- The `collection` topic takes `withDeleted` and sends the first batch with `hasMore`. `collection.query` returns a batch: the first one, or the one after `after`.
-- `collection.save` also takes records without an id, and answers with the ids.
-- `collection.create`, `rename`, `delete`, `addField`, `updateField`, `removeField`, `deleteRecords` and `restoreRecords`.
+- The `collection` topic takes `withDeleted` and sends the first batch with `hasMore`. `records.query` returns a batch: the first one, or the one after `after`.
+- `records.save` also takes records without an id, and answers with the ids.
+- `collection.create`, `update`, `delete`, `saveField` and `removeField`, and `records.delete` and `restore`.
 - Services that use a collection restart after a field is changed or removed, and after it is deleted.
 - In the browser, a changed record older than what is loaded is ignored.
 - When a field changes, `collection.data` is sent again with only the first batch, so a screen that had loaded more has to ask again.

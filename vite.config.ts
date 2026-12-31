@@ -3,7 +3,13 @@ import { defineConfig } from 'vite-plus';
 const ignorePatterns = ['archive/**', '.agents/**', 'build/**', 'data/**'];
 
 export default defineConfig({
-  fmt: { singleQuote: true, arrowParens: 'avoid', svelte: true, ignorePatterns },
+  fmt: {
+    singleQuote: true,
+    arrowParens: 'avoid',
+    printWidth: 120,
+    svelte: true,
+    ignorePatterns,
+  },
   lint: {
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
     rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },

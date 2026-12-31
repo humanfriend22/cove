@@ -26,7 +26,7 @@ export function readTheme(): ThemeInfo {
   return { name: Object.hasOwn(THEMES, name) ? name : DEFAULT_THEME, css };
 }
 
-export function saveTheme(changes: Partial<ThemeInfo>) {
+export function updateTheme(changes: Partial<ThemeInfo>) {
   const { name, css } = { ...readTheme(), ...changes };
   if (!Object.hasOwn(THEMES, name)) throw new CoveError('This theme does not exist');
   const value = { name, css };

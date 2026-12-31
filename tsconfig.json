@@ -19,5 +19,5 @@
     "exactOptionalPropertyTypes": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "tools", "*.config.ts"]
+  "include": ["src", "plugins", "tests", "tools", "*.config.ts"]
 }

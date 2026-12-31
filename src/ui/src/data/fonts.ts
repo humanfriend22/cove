@@ -1,14 +1,5 @@
-// The fonts that are part of Cove. fonts.css says where they are
-const FONTS: Record<string, { label: string; family: string }> = {
-  inter: { label: 'Inter', family: "'Inter Variable'" },
-  atkinson: {
-    label: 'Atkinson Hyperlegible',
-    family: "'Atkinson Hyperlegible Next Variable'",
-  },
-  lora: { label: 'Lora', family: "'Lora Variable'" },
-  'source-serif': { label: 'Source Serif', family: "'Source Serif 4 Variable'" },
-  'jetbrains-mono': { label: 'JetBrains Mono', family: "'JetBrains Mono Variable'" },
-};
+// Fonts that are part of Cove, besides the system's. None yet
+const FONTS: Record<string, { label: string; family: string }> = {};
 
 const SYSTEM = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 

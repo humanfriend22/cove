@@ -182,6 +182,10 @@ Edit mode was built on 2026-12-28, all three parts except Cove's own widgets (`1
 
 For each piece, ask whether the owner writes it or Claude does. Claude wrote parts 2 and 3, edit mode and Collections when asked.
 
+**After releasing (2026-12-30):** the scripts and workflows are written (`07-distribution.md`); the owner still has to enable Pages (source: GitHub Actions) and push. Next, the owner wants to clean up, finish the SDK and write a proper test plugin.
+
+**Next (2026-12-30):** plugin pages, with a weather plugin to try them (`22-pages.md`). Step 1, the weather plugin without its page, is done; `definePage` and `usePlace` are next. `useStream` is put off. `tests/` and `plugins/demo` are deleted, so `mise run seed` and what is said below about the seed and the tests no longer hold.
+
 ### What works now
 
 | Part | State |
@@ -189,7 +193,7 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 | Core (`src/core/`) | services, collections, fields, pages and layouts can all be read and changed. `Plugin` and `Service` are classes, with a status for each service |
 | Plugin processes (`src/runtime/`) | start, stop, retry and restart after a crash. Widgets can call a service's methods |
 | SDK (`src/sdk/`) | `@cove/sdk/builders`, `@cove/sdk/server` (`definePlugin`, `defineService`, `SettingError`) and `@cove/sdk/client` (`defineWidget`, `Props`, `useStatus`) |
-| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `rename`, `delete`, `addField`, `updateField`, `removeField`, `query`, `save`, `deleteRecords` and `restoreRecords`, `service.call`, `types`, `read`, `create`, `save` and `delete`, `theme.save`, and `page.create`, `save`, `order`, `arrange` and `delete` |
+| WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `update`, `delete`, `saveField` and `removeField`, `records.query`, `save`, `delete` and `restore`, `service.call`, `types`, `read`, `save` and `delete`, `theme.update`, and `page.save`, `order`, `arrange` and `delete` |
 | UI (`src/ui/src/`) | the frame: router, dark theme (`theme.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages, and Theme. Right-clicking a page's icon opens a menu. The Collections screen, and messages at the bottom centre |
 | Builds | `mise run build:ui` and `mise run build:plugins`, with `manifest.json` |
 

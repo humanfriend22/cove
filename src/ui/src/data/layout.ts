@@ -117,12 +117,12 @@ export function readLayout({ widgets, layouts }: Dashboard, name: LayoutName): L
 }
 
 // Also one for every place whose widget is gone, which shows an error there
-export function listCards({ widgets, layouts }: Dashboard, layout: Layout): WidgetInfo[] {
-  const lost = Object.keys({ ...layouts.desktop, ...layout }).filter(
-    id => !widgets.some(widget => widget.id === id),
+export function listCards(dashboard: Dashboard, layout: Layout): WidgetInfo[] {
+  const lost = Object.keys({ ...dashboard.layouts.desktop, ...layout }).filter(
+    id => !dashboard.widgets.some(widget => widget.id === id),
   );
   return [
-    ...widgets,
+    ...dashboard.widgets,
     ...lost.map(id => ({ id, plugin: null, type: '', label: 'Missing card', settings: {} })),
   ];
 }

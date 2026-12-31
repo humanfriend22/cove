@@ -10,18 +10,27 @@
 
 Agreed on 2026-12-30:
 
-- `index.json` lists every plugin with a link to download it. Each built plugin is one archive in a GitHub Release. Committing the built files and linking to each was considered.
-- The index is on GitHub Pages, and not in the repo, so CI commits nothing (the owner chose Pages, since it is simple). A release that holds only the index was considered. Not built: `COVE_PLUGINS_INDEX` still has the address in the repo.
+- `plugins.json` lists every plugin with a link to download it. Each built plugin is one archive in a GitHub Release. Committing the built files and linking to each was considered.
+- The index is on GitHub Pages, and not in the repo, so CI commits nothing (the owner chose Pages, since it is simple). A release that holds only the index was considered.
 - A plugin is tied to a version of Cove, and not to versions of Svelte and Bits UI. Cove's version decides those.
 
-### Installing, updating and removing
+### Releasing
 
-Agreed on 2026-12-30. Core and the Plugins screen were built the same day by Claude. Releasing is not built.
+Agreed on 2026-12-30. Built the same day by Claude, and not yet run on GitHub: `.github/workflows/`, `tools/release/`, and the tasks `release:plugins` and `bump <version>`. The scripts were tried with a fake `gh`.
+
+- A release's tag is `plugin-<id>-v<version>`, without Cove's version.
+- The index is called `plugins.json`, not `index.json`, and is at `https://humanfriend22.github.io/cove/plugins.json`.
+- The demo plugin is not released. Claude's choice for how: `"release": false` in its `package.json`. The owner will write a proper test plugin first.
+- An entry keeps `cove`, and the rule below stays: only the same first two numbers. A `minimumCoveVersion` was considered, but an older plugin would then load after a breaking change to Svelte, Bits UI or the SDK.
+- So when those two numbers change, every plugin's version is raised, by one task, with Cove's. A separate number for the plugin API was considered. Look again at 1.0.
+
+
+Agreed on 2026-12-30. Core and the Plugins screen were built the same day by Claude.
 
 - **A plugin runs only when the first two numbers of its Cove are the same as this one's**, such as 0.3. Svelte, Bits UI and the SDK may only change when those do. `src/core/version.ts` has them, from the root's `package.json`, and a plugin's build writes them in its manifest as `cove`.
   - After Cove goes from 0.3 to 0.4, plugins stay stopped until the user updates them, with "Update all".
   - A plugin for a newer Cove is listed and cannot be installed.
-- An entry in `plugins/index.json`, by the plugin's id, has `version`, `cove`, `label`, `description`, `url` and `sha256`. CI will write it. `COVE_PLUGINS_INDEX` is its address: the one in the repo on GitHub when `NODE_ENV` is `production`, and otherwise the local file, which may be missing. In a local one, `url` can be a path.
+- An entry in `plugins/plugins.json`, by the plugin's id, has `version`, `cove`, `label`, `description`, `url` and `sha256`. `version` is three numbers, such as 1.2.0: a prerelease is refused by the build and left out of the list. CI writes it. `COVE_PLUGINS_INDEX` is its address: the one on GitHub Pages when `NODE_ENV` is `production`, and otherwise the local file, which may be missing. In a local one, `url` can be a path.
 - Cove reads the index when it starts and once a day, and when the Plugins screen asks for it.
 - Installing downloads the archive, checks its hash, unpacks it with the system's `tar` beside the plugin's folder, and checks its manifest. Only then is the old version stopped and its folder replaced. If something fails before that, the old one goes on. What Cove did not finish is put right when it starts.
 - Changes to one plugin wait for each other.
@@ -36,13 +45,15 @@ The screen is `src/ui/src/pages/settings/Plugins.svelte`, with `AddPlugin`, `New
 - A plugin in the list to install opens first, and has an Install button there, since it is someone else's code.
 - "Update all" shows when there are two or more updates.
 - A card whose plugin is missing, turned off or needs an update says so, with the button that fixes it.
-- An installed or updated plugin works in open pages without a reload. Its files have the version in their address for that. If a plugin is only built again, with the same version, an open page keeps the old files until it is reloaded.
+- An installed or updated plugin works in open pages without a reload. Its files have the version and the Cove it was built for in their address for that. Only when a plugin is built again with both the same, as in development, does an open page keep the old files until it is reloaded.
 
 Tried with a script in Chrome and a local index: installing, also from a card, updating one and all, turning off and on, removing, and a phone's width. **Not tried:** an index and archives over https, Safari, a real phone.
 
 ## Proposed
 
+- Review of the pull request is the audit. Cove checks an archive's hash before unpacking.
+- `check.yml` runs on pull requests. `release.yml` runs it on a push to `main`, then releases, then deploys Pages. A release that exists is kept, and `plugins.json` is written from the released archives, so the hashes match. It fails when a plugin's release is for an older Cove and its version was not raised.
+
 - Default plugins are downloaded on first start like any other plugin, not built into the Docker image, and can be uninstalled. Without internet on first start, Cove works but has no widgets until it can download them.
-- Review of the pull request is the audit. CI publishes `<id>-<version>.tar.gz` with its SHA-256 and updates `index.json`; Cove checks the hash before unpacking.
 - Contents: `manifest.json` (id, version, the version of Cove it is for, and the definitions), `index.js`, `ui/*.js`, `styles.css`.
 - Server dependencies are bundled, so there is no install step on the Pi. No native addons.

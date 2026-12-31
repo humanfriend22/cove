@@ -81,7 +81,7 @@
   function change(changes: Record<string, string | null>) {
     // The box may hold more than what is saved, and keeps it
     if (draft !== undefined) draft = changeRoot(draft, changes);
-    void task.run(() => request('theme.save', { css: changeRoot(css, changes) }));
+    void task.run(() => request('theme.update', { css: changeRoot(css, changes) }));
   }
 
   // Also one that the user typed
@@ -95,7 +95,7 @@
 
   const saveCss = () =>
     task.run(async () => {
-      await request('theme.save', { css: draft ?? css });
+      await request('theme.update', { css: draft ?? css });
       draft = undefined;
     });
 </script>
@@ -127,7 +127,7 @@
         type="button"
         class="theme"
         aria-pressed={cove.theme?.name === name}
-        onclick={() => task.run(() => request('theme.save', { name }))}
+        onclick={() => task.run(() => request('theme.update', { name }))}
       >
         <span class="preview" {style} aria-hidden="true">
           <span class="bar"></span>

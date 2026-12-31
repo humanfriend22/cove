@@ -25,7 +25,7 @@ assets.get('/plugins.css', c => {
     .filter(({ id }) => existsSync(join(Plugin.folder, id, 'ui/style.css')))
     .map(
       ({ id, manifest }) =>
-        `@import url('/assets/plugins/${id}/ui/style.css?v=${manifest.version}') layer(plugins);`,
+        `@import url('/assets/plugins/${id}/ui/style.css?v=${manifest.version}-${manifest.cove}') layer(plugins);`,
     );
   return c.body(imports.join('\n'), 200, { 'Content-Type': 'text/css' });
 });

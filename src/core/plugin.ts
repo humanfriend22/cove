@@ -10,7 +10,7 @@ import { COVE_ROOT } from './env.ts';
 import { plugins } from './schema.ts';
 import { resolveRetryWaitDuration, Service } from './service.ts';
 import { fieldNamesToIds, fieldIdsToNames } from './values.ts';
-import { COVE_SERIES } from './version.ts';
+import { COVE_MAJOR_VERSION } from './version.ts';
 
 // Run from the source, or from the build in build/server
 const ENTRY = import.meta.filename.endsWith('.ts')
@@ -179,7 +179,7 @@ export class Plugin {
   }
 
   get isCompatible() {
-    return this.manifest.cove === COVE_SERIES;
+    return this.manifest.cove === COVE_MAJOR_VERSION;
   }
 
   get isUsable() {

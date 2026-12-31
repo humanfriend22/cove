@@ -293,7 +293,7 @@ Steps 1, 2 and 3 of the build order are done. The text editor was written by Cla
 | what grid blocks are: places, sizes, drops and changes to them, with tests | `src/ui/src/data/grid.ts` |
 | dragging a widget, and what the blocks of a document share | `src/ui/src/data/gridSpace.svelte.ts` |
 | a grid block, and the panel that adds and sets up widgets | `GridBlock` and `WidgetPanel` in `src/ui/src/components/documents/`, `src/ui/src/data/gridView.ts` |
-| the fonts, which the browser loads when they are used | `src/ui/src/data/fonts.ts`, `src/ui/src/fonts.css` |
+| the fonts to choose from, only the system's for now | `src/ui/src/data/fonts.ts` |
 | floating windows, with tests | `src/ui/src/data/floating.ts`, `place.ts` |
 | the editor, toolbar, a link's address, a table's handle, menu and settings | `Editor`, `Toolbar`, `LinkForm`, `TableHandle`, `TextMenu` and `DocumentSettings` in `src/ui/src/components/documents/`, the look in `theme.css` |
 | undo that is still there after a reload, with tests | `src/ui/src/data/undo.ts` |
@@ -337,7 +337,7 @@ What is written is read again to check it before it is saved. Tests did this for
 
 For grid blocks:
 
-- A document has the font of all of Cove, chosen in Settings, until it gets its own. The fonts are Inter, Atkinson Hyperlegible, Lora, Source Serif and JetBrains Mono, from Fontsource packages. They are part of Cove's build, so nothing comes from another server.
+- A document has the font of all of Cove, chosen in Settings, until it gets its own. For now the only font is the system's. More will be added later (agreed), as part of Cove's build, so nothing comes from another server.
 - A document can be 12 to 32 columns wide, but not narrower than its widgets need.
 - A new widget goes below the line with the cursor, on the left. In a list, quote or code it goes below all of that.
 - A block that is exactly as large as its widgets stays so: it grows and shrinks with them, and they stay close together. A widget dropped past the middle of another goes below it. In a block that was made higher, they stay where they are put.

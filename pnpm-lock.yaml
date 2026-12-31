@@ -24,21 +24,6 @@ importers:
         specifier: ^8.23.4
         version: 8.23.4
     devDependencies:
-      '@fontsource-variable/atkinson-hyperlegible-next':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource-variable/inter':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource-variable/jetbrains-mono':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource-variable/lora':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource-variable/source-serif-4':
-        specifier: ^6.0.2
-        version: 6.0.2
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
@@ -97,7 +82,7 @@ importers:
         specifier: ^1.11.0
         version: 1.12.0(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(svelte@5.63.0)(typescript@7.1.2)
 
-  plugins/demo:
+  plugins/weather:
     dependencies:
       '@cove/sdk':
         specifier: workspace:*
@@ -139,21 +124,6 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
-
-  '@fontsource-variable/atkinson-hyperlegible-next@6.0.0':
-    resolution: {integrity: sha512-M9xWukv2Kd9AdsxTAsU7DlKJxhOz2qFlGgrinkBxEWAD/IO0YUWUo3rHmQfWO+YWwPiNgd3YN9NsVs6/+NvN4w==}
-
-  '@fontsource-variable/inter@6.0.1':
-    resolution: {integrity: sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==}
-
-  '@fontsource-variable/jetbrains-mono@6.0.1':
-    resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
-
-  '@fontsource-variable/lora@6.0.1':
-    resolution: {integrity: sha512-1fPtwynkNqGzY6aM5zlGQxA+akDED07+AdyQw49XWrSuk9Zt13AcLop6Y1PovZaygMz8p69xfboiveoglqFsvQ==}
-
-  '@fontsource-variable/source-serif-4@6.0.2':
-    resolution: {integrity: sha512-5sg7AUyv+h+nOM1vFmr1v/lq0Ud/8oAImPRlL1qVR3TclKjmrzzVEszwJE5h8dxaBdupsZ21+2ZoQLvtdOvbnA==}
 
   '@hono/node-server@2.2.0':
     resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
@@ -2315,16 +2285,6 @@ snapshots:
       '@floating-ui/utils': 0.2.13
 
   '@floating-ui/utils@0.2.13': {}
-
-  '@fontsource-variable/atkinson-hyperlegible-next@6.0.0': {}
-
-  '@fontsource-variable/inter@6.0.1': {}
-
-  '@fontsource-variable/jetbrains-mono@6.0.1': {}
-
-  '@fontsource-variable/lora@6.0.1': {}
-
-  '@fontsource-variable/source-serif-4@6.0.2': {}
 
   '@hono/node-server@2.2.0(hono@5.0.6)':
     dependencies:

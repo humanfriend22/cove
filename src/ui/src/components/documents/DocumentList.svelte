@@ -92,7 +92,7 @@
     if (!name || name === before) return;
     void attempt(async () => {
       if (!isFolder) return request('document.update', { id: key, title: name });
-      await request('folder.rename', { path: key, name });
+      await request('folder.update', { path: key, name });
       keepOpen(key, parentOf(key) ? `${parentOf(key)}/${name}` : name);
     });
   }
@@ -105,7 +105,7 @@
 
   const moveFolder = (path: string, parent: string | null) =>
     attempt(async () => {
-      await request('folder.move', { path, parent });
+      await request('folder.update', { path, parent });
       keepOpen(path, parent ? `${parent}/${nameOf(path)}` : nameOf(path));
       if (parent) opened.add(parent);
     });

@@ -1,0 +1,9 @@
+{
+  "name": "cove-plugin-weather",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cove/sdk": "workspace:*"
+  }
+}

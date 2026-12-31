@@ -19,7 +19,6 @@
 
   interface Props {
     page: string;
-    // The page's address
     path: string;
     isEditing: boolean;
   }
@@ -32,50 +31,56 @@
   });
 
   const saved = $derived(cove.dashboards[page]);
-  const isLoaded = $derived(saved !== undefined);
-  // The user's own copy until Done, so what another tab saves does not change it
   let draft = $derived(
-    isEditing && isLoaded ? untrack(() => $state.snapshot(saved) as DashboardData) : undefined,
+    isEditing && saved ? untrack(() => $state.snapshot(saved) as DashboardData) : undefined,
   );
   let selected = $state<string>();
 
   const phone = new MediaQuery('max-width: 39.99rem');
   const tablet = new MediaQuery('max-width: 64rem');
-  const fitting = $derived<LayoutName>(
+  const realLayoutName = $derived<LayoutName>(
     phone.current ? 'phone' : tablet.current ? 'tablet' : 'desktop',
   );
-  // While editing, the user can also look at the layouts of smaller windows
-  let chosen = $state<LayoutName>();
-  const name = $derived(draft && chosen && COLUMNS[chosen] < COLUMNS[fitting] ? chosen : fitting);
+  let chosenLayoutName = $state<LayoutName>();
+  const layoutName = $derived(
+    draft && chosenLayoutName && COLUMNS[chosenLayoutName] < COLUMNS[realLayoutName]
+      ? chosenLayoutName
+      : realLayoutName,
+  );
 
-  shareLayout(() => name);
+  shareLayout(() => layoutName);
 
-  const shownDashboard = $derived(draft ?? saved);
-  const layout = $derived(shownDashboard && readLayout(shownDashboard, name));
-  const shown = $derived(
-    shownDashboard &&
-      layout &&
-      listCards(shownDashboard, layout)
+  const dashboard = $derived(draft ?? saved);
+  const layout = $derived(dashboard && readLayout(dashboard, layoutName));
+  const visibleWidgets = $derived.by(() => {
+    if (!dashboard || !layout) return [];
+
+    return (
+      listCards(dashboard, layout)
         .flatMap(info => {
           const place = layout[info.id];
           return place && !place.hidden ? [{ info, place }] : [];
         })
         // Row by row, which is also the order in which Tab reaches them. Not while editing, when it
         // would take the focus from a card that is moved with the keyboard
-        .sort((a, b) => (draft ? 0 : a.place.y - b.place.y || a.place.x - b.place.x)),
-  );
-  // The only card can take the whole page
-  const isFilled = $derived(shown?.length === 1 && !!shown[0]!.place.fill);
-  // One card per row, as high as what is in it
-  const isStacked = $derived(!isFilled && name === 'phone' && !shownDashboard?.layouts.phone);
-  const columns = $derived(isStacked ? 1 : COLUMNS[name]);
+        .sort((a, b) => (draft ? 0 : a.place.y - b.place.y || a.place.x - b.place.x))
+    );
+  });
+
+  // Whether to include the 4 classes that determine widget layout
+  const isFilled = $derived(visibleWidgets.length === 1 && !!visibleWidgets[0]!.place.fill);
+  const isStacked = $derived(!isFilled && layoutName === 'phone' && !dashboard?.layouts.phone);
+  const isFits = $derived(layoutName === 'desktop' && !isFilled);
+  const isFramed = $derived(layoutName !== realLayoutName);
+
+  const columns = $derived(isStacked ? 1 : COLUMNS[layoutName]);
 
   // The desktop layout is as many rows as it needs, and its cells shrink until all of them fit
-  const rows = $derived(Math.max(1, ...(shown ?? []).map(({ place: { y, h } }) => y + h)));
+  const rows = $derived(Math.max(1, ...visibleWidgets.map(({ place }) => place.y + place.h)));
 
   // Below this, the edit panel covers the page
   const narrow = new MediaQuery('max-width: 48rem');
-  const isArranging = $derived(!!draft?.layouts[name] && !narrow.current && !isFilled);
+  const isArranging = $derived(!!draft?.layouts[layoutName] && !narrow.current && !isFilled);
 
   const cells: Record<string, HTMLElement> = {};
   let grid = $state.raw<GridStack>();
@@ -97,7 +102,7 @@
       node,
     )!;
     created.on('change', keepPlaces);
-    created.on('dragstart resizestart', () => (isDragged = true));
+    created.on('dragstart resizestart', () => (isDrag = true));
     grid = created;
     return () => {
       grid = undefined;
@@ -109,13 +114,13 @@
   function findMinimum(info: WidgetInfo, place: WidgetPlacement) {
     // Not left out, or GridStack would keep the minimum from another layout
     if (!isArranging) return { minW: 1, minH: 1 };
-    const { w, h } = minimumOf(info, name);
+    const { w, h } = minimumOf(info, layoutName);
     return { minW: Math.min(place.w, w), minH: Math.min(place.h, h) };
   }
 
   // In cells and not as it is measured, so a card is not fine in one window and too small in another
   function describeTooSmall(info: WidgetInfo, { w, h }: WidgetPlacement) {
-    const min = minimumOf(info, name);
+    const min = minimumOf(info, layoutName);
     if (isStacked || isFilled || (w >= min.w && h >= min.h)) return;
     return `Too small: ${w} × ${h} cells, needs at least ${min.w} × ${min.h}`;
   }
@@ -135,7 +140,7 @@
       moved[id!] = { ...old, x, y, w, h };
     }
     // The grid is loaded again whenever this changes
-    if (isMoved) draft = { ...draft, layouts: { ...draft.layouts, [name]: moved } };
+    if (isMoved) draft = { ...draft, layouts: { ...draft.layouts, [layoutName]: moved } };
   }
 
   function remove(id: string) {
@@ -151,9 +156,9 @@
 
   // Clicking beside the cards goes back to the list of widgets. Where the press began counts too,
   // or resizing a card or selecting text in the panel could end as such a click
-  let pressed: EventTarget | null = null;
+  let clickStartLocation: EventTarget | null = null;
   // The browser also reports a click after a card was moved or resized, which does not select it
-  let isDragged = false;
+  let isDrag = false;
   const isBeside = (target: EventTarget | null) =>
     target instanceof Element &&
     !!target.closest('main') &&
@@ -188,7 +193,7 @@
 
   // Svelte draws the cards, and GridStack places them
   $effect(() => {
-    const items = (shown ?? []).map(({ info, place }) => ({
+    const items = visibleWidgets.map(({ info, place }) => ({
       id: info.id,
       ...place,
       ...findMinimum(info, place),
@@ -204,15 +209,15 @@
 
 <svelte:window
   onpointerdowncapture={({ target }) => {
-    pressed = target;
-    isDragged = false;
+    clickStartLocation = target;
+    isDrag = false;
   }}
   onclick={({ target }) => {
-    if (isBeside(pressed) && isBeside(target)) selected = undefined;
+    if (isBeside(clickStartLocation) && isBeside(target)) selected = undefined;
   }}
 />
 
-{#if shown?.length === 0 && !draft}
+{#if dashboard && visibleWidgets.length === 0 && !draft}
   <Empty title="This page is empty" />
 {:else}
   <Tooltip.Provider delayDuration={300}>
@@ -220,13 +225,13 @@
       class={[
         'dashboard',
         {
-          fits: name === 'desktop' && !isFilled,
+          fits: isFits,
           stacked: isStacked,
           filled: isFilled,
-          framed: name !== fitting,
+          framed: isFramed,
         },
       ]}
-      style:--page-width="{PAGE_REM[name]}rem"
+      style:--page-width="{PAGE_REM[layoutName]}rem"
       style:--columns={columns}
       style:--rows={rows}
     >
@@ -235,7 +240,7 @@
         class={['grid-stack grid-stack-animate', { editing: draft, arranging: isArranging }]}
         {@attach createGrid}
       >
-        {#each shown as { info, place } (info.id)}
+        {#each visibleWidgets as { info, place } (info.id)}
           <div
             class="grid-stack-item"
             bind:this={cells[info.id]}
@@ -245,7 +250,7 @@
                 tabindex: 0,
                 'aria-pressed': selected === info.id,
                 onclick: () => {
-                  if (isDragged) return;
+                  if (isDrag) return;
                   selected = info.id;
                   // GridStack keeps the browser from doing it, and the arrow keys need it
                   cells[info.id]?.focus();
@@ -267,8 +272,8 @@
         {path}
         bind:draft
         bind:selected
-        bind:name={() => name, value => (chosen = value)}
-        {fitting}
+        bind:name={() => layoutName, value => (chosenLayoutName = value)}
+        fitting={realLayoutName}
         {isArranging}
         isCovering={narrow.current}
         onremove={remove}

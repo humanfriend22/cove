@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
   import Icon from './Icon.svelte';
-  import PageMenu from './PageMenu.svelte';
+  import PageContextMenu from './page/PageContextMenu.svelte';
   import { cove } from '../data/cove.svelte.ts';
   import { lastDocument } from '../data/lastDocument.svelte.ts';
   import { listUpdates } from '../data/plugins.svelte.ts';
@@ -71,11 +71,11 @@
   {/if}
   <div>
     {#each pages as page (page.id)}
-      <PageMenu {page}>
+      <PageContextMenu {page}>
         {#snippet children(props)}
           {@render link(page.path, page.label, page.icon, false, props)}
         {/snippet}
-      </PageMenu>
+      </PageContextMenu>
     {/each}
   </div>
   {#if problem}

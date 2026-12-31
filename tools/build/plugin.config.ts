@@ -3,11 +3,11 @@ import { basename, join } from 'node:path';
 import { defineConfig, runnerImport, type Plugin as VitePlugin } from 'vite-plus';
 import { CoveError } from '#core/errors.ts';
 import type { Manifest } from '#core/manifest.ts';
-import { COVE_BUILD_DIR } from '#core/env.ts';
-import { COVE_SERIES } from '#core/version.ts';
+import { COVE_BUILD_DIR, COVE_MINOR_VERSION } from '#core/env.ts';
+import { COVE_MAJOR_VERSION, isPluginVersion } from '#core/version.ts';
 import type { WidgetDefinition } from '#sdk/client/define.ts';
 import type { Plugin } from '#sdk/server/define.ts';
-import { refuseUnshared, SHARED } from './shared.ts';
+import { refuseUnsharedPlugin, SHARED } from './shared.ts';
 import { sveltePlugin } from './svelte.ts';
 
 // Runs in the plugin's folder: mise run build:plugin <id>
@@ -17,20 +17,18 @@ const outDir = join(COVE_BUILD_DIR, 'plugins', id);
 
 const EMPTY = '/@cove/empty';
 
-// Node cannot load its .svelte files, and reading a definition needs none of its components
-const emptyBitsUi: VitePlugin = {
+const buildIgnoredPackagePlugin = (find: RegExp): VitePlugin => ({
   name: 'cove:empty-bits-ui',
-  // An alias, because packages are otherwise left to Node without asking a plugin
-  config: () => ({ resolve: { alias: [{ find: /^bits-ui($|\/.*)/, replacement: EMPTY }] } }),
+  config: () => ({ resolve: { alias: [{ find, replacement: EMPTY }] } }),
   resolveId: id => (id === EMPTY ? id : undefined),
   load: id => (id === EMPTY ? 'export {};' : undefined),
-};
+});
 
 async function load<T>(file: string) {
   const { module } = await runnerImport<T>(join(folder, file), {
     configFile: false,
     logLevel: 'warn',
-    plugins: [emptyBitsUi, sveltePlugin({ emitCss: false })],
+    plugins: [buildIgnoredPackagePlugin(/^bits-ui($|\/.*)/), sveltePlugin({ emitCss: false })],
   });
   return module;
 }
@@ -50,13 +48,16 @@ async function loadWidget(file: string) {
 
 async function loadManifest(widgets: Manifest['widgets']): Promise<Manifest> {
   const { version } = await load<{ version: string }>('package.json');
+  if (!isPluginVersion(version)) {
+    throw new CoveError(`The version must be three numbers, such as 1.2.0, and not '${version}'`);
+  }
   const { label, description, services } = (await load<{ default: Plugin }>('index.ts')).default;
   refuseSameIds('services', services);
   refuseSameIds('widgets', widgets);
   return {
     id,
     version,
-    cove: COVE_SERIES,
+    cove: COVE_MINOR_VERSION,
     label,
     description,
     services: services.map(({ id, label, settings }) => ({ id, label, settings })),
@@ -70,10 +71,9 @@ export default defineConfig(async () => {
   const manifest = await loadManifest(widgets.map(({ definition }) => definition));
 
   return {
-    plugins: [refuseUnshared, sveltePlugin()],
+    plugins: [refuseUnsharedPlugin, sveltePlugin()],
     builder: {
       async buildApp(builder) {
-        // First, because it empties the plugin's folder
         await builder.build(builder.environments.server!);
         if (widgets.length) await builder.build(builder.environments.client!);
         await writeFile(join(outDir, 'manifest.json'), JSON.stringify(manifest));
@@ -87,7 +87,6 @@ export default defineConfig(async () => {
           emptyOutDir: true,
           rolldownOptions: {
             input: 'index.ts',
-            // With its own copy of SettingError, a plugin's errors would not be recognised
             external: ['@cove/sdk/server'],
             output: { entryFileNames: 'index.js' },
           },

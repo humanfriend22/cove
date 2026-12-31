@@ -45,28 +45,28 @@ const MAX_NAME_BYTES = 200;
 let root = '';
 const documents = new Map<string, DocumentInfo>();
 const folders = new Set<string>();
-const listeners = new Set<() => void>();
+const listeners = new Set<(changed: DocumentInfo | null) => void>();
 
-export function onDocumentsChange(listener: () => void) {
+// The listener gets the document that is new or changed, or null when it can be anything
+export function onDocumentsChange(listener: (changed: DocumentInfo | null) => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
-function announce() {
-  for (const listener of listeners) listener();
+function announce(changed: DocumentInfo | null = null) {
+  for (const listener of listeners) listener(changed);
 }
 
-const join2 = (folder: string | null, name: string) => (folder ? `${folder}/${name}` : name);
+const withOptionalFolder = (folder: string | null, name: string) => (folder ? `${folder}/${name}` : name);
 const folderOf = (path: string) => (path.includes('/') ? dirname(path) : null);
 const fileOf = ({ folder, title }: Pick<DocumentInfo, 'folder' | 'title'>) =>
-  join(root, join2(folder, `${title}.json`));
+  join(root, withOptionalFolder(folder, `${title}.json`));
 const newId = () => 'd_' + randomBytes(4).toString('hex');
 
 function read(path: string): DocumentFile | undefined {
   try {
     const file = JSON.parse(readFileSync(path, 'utf8')) as DocumentFile;
-    if (typeof file.id === 'string' && typeof file.version === 'number' && file.content)
-      return file;
+    if (typeof file.id === 'string' && typeof file.version === 'number' && file.content) return file;
     console.warn(`Not a document, so it is left alone: ${path}`);
   } catch (error) {
     console.warn(`Could not read ${path}: ${(error as Error).message}`);
@@ -85,18 +85,18 @@ function scan() {
   documents.clear();
   folders.clear();
   const found: { folder: string | null; title: string }[] = [];
-  const walk = (folder: string | null) => {
+  function walk(folder: string | null) {
     for (const entry of readdirSync(join(root, folder ?? ''), { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue;
       if (entry.isDirectory()) {
-        const path = join2(folder, entry.name);
+        const path = withOptionalFolder(folder, entry.name);
         folders.add(path);
         walk(path);
       } else if (entry.isFile() && entry.name.endsWith('.json')) {
         found.push({ folder, title: entry.name.slice(0, -'.json'.length) });
       }
     }
-  };
+  }
   walk(null);
 
   // Shortest first, so "Trip" keeps its id and a copy such as "Trip copy" gets a new one
@@ -121,14 +121,14 @@ export function openDocuments(dataDir: string) {
 
 export const listFolders = () => [...folders].sort((a, b) => a.localeCompare(b));
 
-export const listDocuments = () =>
-  [...documents.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+export const listDocuments = () => [...documents.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 
 function find(id: string) {
   let info = documents.get(id);
   // Moved by hand since it was last seen
   if (info && !existsSync(fileOf(info))) {
     scan();
+    announce();
     info = documents.get(id);
   }
   const file = info && read(fileOf(info));
@@ -168,8 +168,7 @@ function checkFolder(folder: string | null) {
 // Case is ignored because macOS does. "own" is what is being renamed, which may only change case
 function isTaken(folder: string | null, fileName: string, own?: string) {
   return readdirSync(join(root, folder ?? '')).some(
-    other =>
-      other.toLowerCase() === fileName.toLowerCase() && join(root, folder ?? '', other) !== own,
+    other => other.toLowerCase() === fileName.toLowerCase() && join(root, folder ?? '', other) !== own,
   );
 }
 
@@ -190,20 +189,18 @@ export function createDocument(folder: string | null) {
     content: [{ type: 'line' }],
   };
   write(path, { id, version: 1, content });
-  documents.set(id, { id, title, folder, updatedAt: statSync(path).mtimeMs });
-  announce();
+  const info = { id, title, folder, updatedAt: statSync(path).mtimeMs };
+  documents.set(id, info);
+  announce(info);
   return id;
 }
 
-export function saveDocument(
-  id: string,
-  { version, content }: { version: number; content: Content },
-) {
+export function saveDocument(id: string, { version, content }: { version: number; content: Content }) {
   const { info, file, path } = get(id);
   if (file.version !== version) throw new CoveError(STALE_DOCUMENT);
   write(path, { ...file, version: version + 1, content });
   info.updatedAt = statSync(path).mtimeMs;
-  announce();
+  announce(info);
   return version + 1;
 }
 
@@ -229,16 +226,14 @@ export function updateDocument(
   if (mode !== undefined && !DOCUMENT_MODES.includes(mode)) {
     throw new CoveError('A document has no such mode');
   }
-  if (
-    columns !== undefined &&
-    !(Number.isInteger(columns) && columns >= 1 && columns <= MOST_COLUMNS)
-  ) {
+  if (columns !== undefined && !(Number.isInteger(columns) && columns >= 1 && columns <= MOST_COLUMNS)) {
     throw new CoveError(`A document can be 1 to ${MOST_COLUMNS} columns wide`);
   }
   if (Object.keys(options).length) write(path, { ...file, ...options });
   if (next !== path) renameSync(path, next);
-  documents.set(id, { id, title, folder, updatedAt: statSync(next).mtimeMs });
-  announce();
+  const changed = { id, title, folder, updatedAt: statSync(next).mtimeMs };
+  documents.set(id, changed);
+  announce(changed);
 }
 
 export function deleteDocument(id: string) {
@@ -254,7 +249,7 @@ export function createFolder(parent: string | null, name: string) {
   const clean = cleanName(name);
   checkFree(parent, clean, clean);
   mkdirSync(join(root, parent ?? '', clean));
-  folders.add(join2(parent, clean));
+  folders.add(withOptionalFolder(parent, clean));
   announce();
 }
 
@@ -268,18 +263,16 @@ function relocate(path: string, parent: string | null, name: string) {
   announce();
 }
 
-export function renameFolder(path: string, name: string) {
-  checkFolder(path);
-  relocate(path, folderOf(path), cleanName(name));
-}
-
-export function moveFolder(path: string, parent: string | null) {
+export function updateFolder(
+  path: string,
+  { name, parent = folderOf(path) }: { name?: string; parent?: string | null },
+) {
   checkFolder(path);
   checkFolder(parent);
   if (parent === path || parent?.startsWith(`${path}/`)) {
     throw new CoveError('A folder cannot be moved into itself');
   }
-  relocate(path, parent, path.split('/').at(-1)!);
+  relocate(path, parent, name === undefined ? path.split('/').at(-1)! : cleanName(name));
 }
 
 export function deleteFolder(path: string) {

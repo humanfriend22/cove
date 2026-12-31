@@ -29,7 +29,7 @@ let deleted: number[] = [];
 
 export async function deleteRecords(id: string, records: number[]) {
   try {
-    await request('collection.deleteRecords', { id, records });
+    await request('records.delete', { collection: id, records });
   } catch (error) {
     return showError((error as Error).message);
   }
@@ -44,7 +44,7 @@ export async function deleteRecords(id: string, records: number[]) {
 
 export async function restoreRecords(id: string, records: number[]) {
   try {
-    await request('collection.restoreRecords', { id, records });
+    await request('records.restore', { collection: id, records });
   } catch (error) {
     showError((error as Error).message);
   }

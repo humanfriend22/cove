@@ -3,4 +3,4 @@
   import PageForm from './PageForm.svelte';
 </script>
 
-<PageForm title="Dashboard" onsave={values => request('page.create', values)} />
+<PageForm title="Dashboard" onsave={values => request('page.save', values)} />

@@ -85,14 +85,14 @@
     renaming = undefined;
     const before = cove.collections?.find(collection => collection.id === id)?.label;
     if (label.trim() && label !== before) {
-      void attempt(() => request('collection.rename', { id, label }));
+      void attempt(() => request('collection.update', { id, label }));
     }
   }
 
   // Its first cell that takes typing is opened
   const addRecord = ({ id, fields }: NonNullable<typeof current>) =>
     attempt(async () => {
-      const [record] = await request('collection.save', { id, records: [{}] });
+      const [record] = await request('records.save', { collection: id, records: [{}] });
       const field = fields.find(({ kind }) => kind !== 'boolean');
       if (field) screen.editing = { record: record!, field: field.id };
     });

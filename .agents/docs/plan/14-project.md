@@ -86,7 +86,7 @@ Each page has an import map, which tells the browser where `svelte` and `@cove/s
 Agreed and built on 2026-12-27, in `tools/build/shared.ts`. Before, two lists disagreed: a widget importing `svelte/legacy` built, but the browser could not load it.
 
 - One list drives both the import map and what a plugin's build leaves out.
-- Every browser entry of `svelte` is provided, read from its `package.json`, because the compiler adds imports whose names can change with an update. Skipped are the server and compiler entries, `svelte/internal`, which only throws, and `svelte/renderer` with its flag, which would change a setting for every widget on the page.
+- The browser entries of `svelte` that widgets need are provided, from a list written by hand in `tools/build/shared.ts`, including the ones the compiler imports (agreed). A Svelte update can change those names: the plugin build then fails and says which one is missing. Left out are the server and compiler entries, `svelte/internal`, which only throws, and `svelte/renderer` with its flag, which would change a setting for every widget on the page.
 - `bits-ui`, `@internationalized/date` and `@cove/sdk/client` are provided by that one entry only.
 - Importing anything else from a shared package stops the plugin's build with an error. So a plugin gets Cove's copy or an error, never its own copy. Other npm packages are bundled as before.
 - `tools/build/` has `shared.ts` (the list, the import map, the error), `svelte.ts` (compiler settings), `plugin.config.ts` (builds one plugin) and `server.config.ts` (builds the server).

@@ -26,3 +26,4 @@ The current design. Each file separates what the owner **agreed** to from what i
 | [19-collections.md](19-collections.md) | the Collections screen, record ids and batches |
 | [20-ui-cleanup.md](20-ui-cleanup.md) | the theme split, shared class names and UI folders |
 | [21-documents.md](21-documents.md) | the Documents screen, grid blocks and the Document widgets |
+| [22-pages.md](22-pages.md) | plugin pages, and the weather plugin to try them with |

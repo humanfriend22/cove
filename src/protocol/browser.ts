@@ -66,6 +66,8 @@ export interface PluginInfo {
   label: string;
   description: string;
   version: string;
+  // The Cove it was built for, such as 0.3
+  cove: string;
   isEnabled: boolean;
   // False when it was built for another Cove, and then it does not run
   isCompatible: boolean;
@@ -216,13 +218,23 @@ export interface CollectionData extends RecordBatch {
   fields: readonly FieldInfo[];
 }
 
+// What rarely changes, and every page needs
+export interface AppState {
+  pages: PageInfo[];
+  // The problem says why the list of plugins to install could not be read
+  plugins: { installed: PluginInfo[]; available: StorePlugin[]; problem: string | null };
+  theme: ThemeInfo;
+}
+
 // What the browser can subscribe to
 export type Topic =
-  | { topic: 'pages' | 'services' | 'collections' | 'documents' | 'plugins' | 'theme' }
+  | { topic: 'app' | 'services' | 'collections' | 'documents' }
   | { topic: 'page'; id: string }
   | { topic: 'collection'; id: string; withDeleted?: boolean | undefined };
 
-// Each method is added here when it is built
+// Each method is added here when it is built.
+// An update has only the properties that change. A save has all of them, and overwrites what has the
+// id, or makes a new one without it
 export interface ClientToCore {
   ping(input: null): void;
   subscribe(input: Topic): void;
@@ -230,29 +242,28 @@ export interface ClientToCore {
 
   // Its answer is the new collection's id
   'collection.create'(input: { label: string }): string;
-  'collection.rename'(input: { id: string; label: string }): void;
+  'collection.update'(input: { id: string; label?: string }): void;
   'collection.delete'(input: { id: string }): void;
-  // Its answer is the new field's id
-  'collection.addField'(input: { id: string } & FieldValues): string;
-  // Its answer is how many values did not fit the new type. The timezone is the browser's
-  'collection.updateField'(
-    input: { id: string; field: string; timezone: string } & FieldValues,
-  ): number;
+  // Its answer has the field's id, and how many values did not fit its new type.
+  // The timezone is the browser's
+  'collection.saveField'(
+    input: { id: string; field?: string | undefined; timezone: string } & FieldValues,
+  ): { field: string; lost: number };
   'collection.removeField'(input: { id: string; field: string }): void;
   // The batch after the record with the id in after, or the first one without it
-  'collection.query'(input: {
-    id: string;
+  'records.query'(input: {
+    collection: string;
     after?: number | undefined;
     withDeleted?: boolean | undefined;
   }): RecordBatch;
-  // Only the fields that changed, by field id. A record without an id is new.
-  // Its answer is the ids of the records, in the same order
-  'collection.save'(input: {
-    id: string;
+  // Unlike other saves, only the fields that changed, by field id: a service may have just changed
+  // another one. Its answer is the ids of the records, in the same order
+  'records.save'(input: {
+    collection: string;
     records: ({ id?: number } & Record<string, unknown>)[];
   }): number[];
-  'collection.deleteRecords'(input: { id: string; records: number[] }): void;
-  'collection.restoreRecords'(input: { id: string; records: number[] }): void;
+  'records.delete'(input: { collection: string; records: number[] }): void;
+  'records.restore'(input: { collection: string; records: number[] }): void;
   'document.read'(input: { id: string }): DocumentData;
   // Its answer is the new document's id
   'document.create'(input: { folder: string | null }): string;
@@ -267,13 +278,11 @@ export interface ClientToCore {
   // The widgets on pages that show it, such as "Document on Home"
   'document.widgets'(input: { id: string }): string[];
   'folder.create'(input: { parent: string | null; name: string }): void;
-  'folder.rename'(input: { path: string; name: string }): void;
-  'folder.move'(input: { path: string; parent: string | null }): void;
+  'folder.update'(input: { path: string; name?: string; parent?: string | null }): void;
   // Only an empty one
   'folder.delete'(input: { path: string }): void;
-  'theme.save'(input: Partial<ThemeInfo>): void;
-  'page.create'(input: PageValues): void;
-  'page.save'(input: { id: string } & PageValues): void;
+  'theme.update'(input: Partial<ThemeInfo>): void;
+  'page.save'(input: { id?: string } & PageValues): void;
   // Every page in the sidebar. Those left out leave it
   'page.order'(input: { ids: string[] }): void;
   // Every widget and layout of the page. Those left out are removed
@@ -290,8 +299,8 @@ export interface ClientToCore {
   'widget.types'(input: null): WidgetTypes[];
   'service.types'(input: null): ServiceTypes[];
   'service.read'(input: { id: string }): ServiceDetails;
-  'service.create'(input: { plugin: string; type: string } & ServiceValues): void;
-  'service.save'(input: { id: string } & ServiceValues): void;
+  // The plugin and type of one that exists cannot change
+  'service.save'(input: { id?: string; plugin: string; type: string } & ServiceValues): void;
   'service.delete'(input: { id: string }): void;
   // Its answer is what the method returned
   'service.call'(input: { service: string; method: string; args: unknown[] }): unknown;
@@ -299,20 +308,16 @@ export interface ClientToCore {
 
 // What core sends to an open page
 export interface CoreToClient {
+  // Everything at first, then only the parts that changed
+  'app.data'(input: Partial<AppState>): void;
   // All of them, also when only one changed
   'services.data'(input: { services: ServiceInfo[] }): void;
-  // The problem says why the list of plugins to install could not be read
-  'plugins.data'(input: {
-    installed: PluginInfo[];
-    available: StorePlugin[];
-    problem: string | null;
-  }): void;
   // All of them, without their records
   'collections.data'(input: { collections: CollectionInfo[] }): void;
-  'pages.data'(input: { pages: PageInfo[] }): void;
-  'theme.data'(input: ThemeInfo): void;
   // Every folder's path and every document, without their content
   'documents.data'(input: { folders: string[]; documents: DocumentInfo[] }): void;
+  // One that is new or changed. After anything else, all of them are sent again
+  'documents.changed'(input: { document: DocumentInfo }): void;
   'page.data'(input: { id: string } & Dashboard): void;
   // Everything in it. Null when the collection does not exist any more
   'collection.data'(input: {

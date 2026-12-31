@@ -162,6 +162,8 @@ export const docker = defineService({
 
 ### Live streams in a widget
 
+**Put off on 2026-12-30** until a plugin needs it, together with streams as method results.
+
 ```ts
 const logs = useStream(
   () => selected && docker.logs(selected),
@@ -208,6 +210,19 @@ const logs = useStream(
 - A piece that needs no card or settings is a plain Svelte component in `components/`, given props. Widgets and pages can share it.
 - Inside a plugin page, a widget is an ordinary Svelte component and none of Cove's concern. The author draws any card or title around it. Cove shows the page once all of its collections have loaded, so its widgets always have data. The user cannot change the settings of one widget. A plugin that wants such a choice can keep it in a field on the record.
 - The browser draws the whole page, since its layout is in the plugin's Svelte file.
+- **Agreed on 2026-12-30:** `definePage` takes `id`, `label`, `description`, `icon` and `settings`. `id` and `icon` can be left out. `id` works as a widget's does. `label` and `icon` fill in the form of a new page, and `description` is shown where a page is added. `settings` are of the same kinds as a widget's. How the rest works: `22-pages.md`.
+
+### Where a widget is
+
+Agreed on 2026-12-30, not built.
+
+```ts
+const place = usePlace()   // 'dashboard' | 'document' | 'page'
+```
+
+- Cove sets one Svelte context around a card, a widget in a document and a plugin page, with the place and what `useStatus` writes to. A widget inside a page gets the page's.
+- In a plugin page `useStatus` does nothing, `--row` is 2.75rem and `--inset` is 0. For `100cqw` and `100cqh`, the author puts the widget in a box with `container-type: size`.
+- The value does not change while a copy of the widget exists. Narrow or wide is a matter for container queries.
 
 ### Changes
 

@@ -1,4 +1,4 @@
-// The plugins that can be installed, from plugins/index.json in Cove's repo
+// The plugins that can be installed, from plugins.json, which Cove's repo publishes
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { COVE_PLUGINS_INDEX } from './env.ts';
 import { CoveError } from './errors.ts';
 import type { Manifest } from './manifest.ts';
 import { Plugin } from './plugin.ts';
-import { COVE_SERIES } from './version.ts';
+import { COVE_MAJOR_VERSION, isPluginVersion } from './version.ts';
 
 const run = promisify(execFile);
 
@@ -49,7 +49,8 @@ function isEntry([id, entry]: [string, unknown]) {
   // It becomes the name of a folder
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || typeof entry !== 'object' || !entry) return false;
   const { version, cove, label, description, url, sha256 } = entry as Record<string, unknown>;
-  return [version, cove, label, description, url, sha256].every(value => typeof value === 'string');
+  const texts = [version, cove, label, description, url, sha256];
+  return texts.every(value => typeof value === 'string') && isPluginVersion(version as string);
 }
 
 // Keeps the last list when it cannot be read
@@ -76,13 +77,12 @@ export function checkStoreDaily() {
 
 export const readStore = () => ({ entries, problem });
 
-const isNewer = (version: string, than: string) =>
-  version.localeCompare(than, 'en', { numeric: true }) > 0;
+const isNewer = (version: string, than: string) => version.localeCompare(than, 'en', { numeric: true }) > 0;
 
 // The version it can be updated to. One for another Cove is built again, also without a new version
 export function findUpdate({ id, manifest, isCompatible }: Plugin) {
   const entry = entries.get(id);
-  if (entry?.cove !== COVE_SERIES) return null;
+  if (entry?.cove !== COVE_MAJOR_VERSION) return null;
   return !isCompatible || isNewer(entry.version, manifest.version) ? entry.version : null;
 }
 
@@ -100,8 +100,7 @@ async function unpack(id: string, { url, sha256, version }: StoreEntry, folder: 
   await rm(file);
 
   const manifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8')) as Manifest;
-  const isRight =
-    manifest.id === id && manifest.version === version && manifest.cove === COVE_SERIES;
+  const isRight = manifest.id === id && manifest.version === version && manifest.cove === COVE_MAJOR_VERSION;
   if (!isRight || !existsSync(join(folder, 'index.js'))) {
     throw new CoveError('The plugin is not what the list says it is');
   }
@@ -112,6 +111,6 @@ async function unpack(id: string, { url, sha256, version }: StoreEntry, folder: 
 export async function installFromStore(id: string) {
   const entry = entries.get(id);
   if (!entry) throw new CoveError('This plugin is not in the list any more');
-  if (entry.cove !== COVE_SERIES) throw new CoveError(`${entry.label} needs Cove ${entry.cove}`);
+  if (entry.cove !== COVE_MAJOR_VERSION) throw new CoveError(`${entry.label} needs Cove ${entry.cove}`);
   await Plugin.install(id, folder => unpack(id, entry, folder));
 }

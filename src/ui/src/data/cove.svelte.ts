@@ -1,13 +1,12 @@
 import type {
+  AppState,
   ClientToCore,
   CollectionInfo,
   CoreToClient,
   Dashboard,
   DocumentInfo,
   PageInfo,
-  PluginInfo,
   ServiceInfo,
-  StorePlugin,
   ThemeInfo,
   Topic,
 } from '#protocol/browser.ts';
@@ -21,7 +20,7 @@ const PING_TIMEOUT_MS = 5_000;
 // What Cove last sent. Kept while reconnecting, so the page does not go empty
 export const cove = $state({
   connected: false,
-  // Whether the list of pages has arrived
+  // Whether the pages, plugins and theme have arrived
   loaded: false,
   pages: [] as PageInfo[],
   services: [] as ServiceInfo[],
@@ -30,28 +29,43 @@ export const cove = $state({
   folders: [] as string[],
   collections: undefined as CollectionInfo[] | undefined,
   theme: undefined as ThemeInfo | undefined,
-  plugins: undefined as
-    | { installed: PluginInfo[]; available: StorePlugin[]; problem: string | null }
-    | undefined,
+  plugins: undefined as AppState['plugins'] | undefined,
   // Each page that was opened, by its id
   dashboards: {} as Record<string, Dashboard>,
 });
 
 type CoveHandlers = Pick<
   CoreToClient,
-  | 'pages.data'
+  | 'app.data'
   | 'services.data'
   | 'documents.data'
+  | 'documents.changed'
   | 'collections.data'
   | 'page.data'
-  | 'plugins.data'
-  | 'theme.data'
 >;
 type CollectionHandlers = Pick<CoreToClient, 'collection.data' | 'collection.changed'>;
 
+function showPlugins(plugins: AppState['plugins']) {
+  // One that was only built again for another Cove has the same version
+  const buildsOf = (list = cove.plugins) =>
+    list?.installed.map(({ id, version, cove: series }) => `${id} ${version} ${series}`).join();
+  const isNew = cove.plugins && buildsOf() !== buildsOf(plugins);
+  cove.plugins = plugins;
+  if (isNew) reloadPluginStyles();
+}
+
+function showTheme(theme: ThemeInfo) {
+  // The first one is what the page was loaded with
+  const isNew = cove.theme && (cove.theme.name !== theme.name || cove.theme.css !== theme.css);
+  cove.theme = theme;
+  if (isNew) reloadStyles();
+}
+
 const coveHandlers: CoveHandlers = {
-  'pages.data'({ pages }) {
-    cove.pages = pages;
+  'app.data'({ pages, plugins, theme }) {
+    if (pages) cove.pages = pages;
+    if (plugins) showPlugins(plugins);
+    if (theme) showTheme(theme);
     cove.loaded = true;
   },
   'services.data'({ services }) {
@@ -61,32 +75,23 @@ const coveHandlers: CoveHandlers = {
     cove.folders = folders;
     cove.documents = documents;
   },
+  'documents.changed'({ document }) {
+    const others = (cove.documents ?? []).filter(({ id }) => id !== document.id);
+    // Newest first, as core sends them
+    cove.documents = [document, ...others].sort((a, b) => b.updatedAt - a.updatedAt);
+  },
   'collections.data'({ collections }) {
     cove.collections = collections;
-  },
-  'theme.data'(theme) {
-    // The first one is what the page was loaded with
-    const isNew = cove.theme && (cove.theme.name !== theme.name || cove.theme.css !== theme.css);
-    cove.theme = theme;
-    if (isNew) reloadStyles();
-  },
-  'plugins.data'(plugins) {
-    const versionsOf = (list = cove.plugins) =>
-      list?.installed.map(({ id, version }) => `${id} ${version}`).join();
-    const isNew = cove.plugins && versionsOf() !== versionsOf(plugins);
-    cove.plugins = plugins;
-    if (isNew) reloadPluginStyles();
   },
   'page.data'({ id, ...dashboard }) {
     cove.dashboards[id] = dashboard;
   },
 };
 
-// Subscribed to again after every reconnect. Every screen needs these:
-// the sidebar shows the pages, and an icon when a service has a problem, and all have the theme.
-// Plugins come first, since a card needs to know whether its plugin is there
+// Subscribed to again after every reconnect, and before what a page needs:
+// a card would otherwise say that its plugin is missing or its service was deleted
 const followed = new Map<string, { topic: Topic; followers: number }>();
-for (const topic of ['plugins', 'pages', 'services', 'theme'] as const) {
+for (const topic of ['app', 'services'] as const) {
   followed.set(JSON.stringify({ topic }), { topic: { topic }, followers: 1 });
 }
 

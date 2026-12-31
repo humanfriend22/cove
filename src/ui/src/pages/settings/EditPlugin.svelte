@@ -36,7 +36,7 @@
   {#if labels.length}
     <div>
       <h3>{title}</h3>
-      {#each labels as label (label)}<p>{label}</p>{/each}
+      {#each labels as label}<p>{label}</p>{/each}
     </div>
   {/if}
 {/snippet}

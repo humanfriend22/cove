@@ -5,12 +5,11 @@ import {
   deleteFolder,
   listDocuments,
   listFolders,
-  moveFolder,
   onDocumentsChange,
   readDocument,
-  renameFolder,
   saveDocument,
   updateDocument,
+  updateFolder,
 } from '#core/documents.ts';
 import { CoveError } from '#core/errors.ts';
 import { Collection, findReferencedFields, onDefinitionChange } from '#core/collection.ts';
@@ -28,8 +27,8 @@ import {
 } from '#core/pages.ts';
 import { onPluginsChange, Plugin } from '#core/plugin.ts';
 import { checkStore, findUpdate, installFromStore, onStoreChange, readStore } from '#core/store.ts';
-import { COVE_SERIES } from '#core/version.ts';
-import { onThemeChange, readTheme, saveTheme } from '#core/theme.ts';
+import { COVE_MAJOR_VERSION } from '#core/version.ts';
+import { onThemeChange, readTheme, updateTheme } from '#core/theme.ts';
 import { secrets } from '#core/secrets.ts';
 import type {
   ClientToCore,
@@ -80,12 +79,13 @@ function toServiceDetails({ record, definition, dependents }: Service): ServiceD
 
 function toPluginInfo(plugin: Plugin): PluginInfo {
   const { id, manifest, enabled, isCompatible } = plugin;
-  const { label, description, version, services, widgets } = manifest;
+  const { label, description, version, cove, services, widgets } = manifest;
   return {
     id,
     label,
     description,
     version,
+    cove,
     isEnabled: enabled,
     isCompatible,
     update: findUpdate(plugin),
@@ -104,7 +104,7 @@ function listPlugins() {
       label,
       description,
       version,
-      needsCove: cove === COVE_SERIES ? null : cove,
+      needsCove: cove === COVE_MAJOR_VERSION ? null : cove,
     }));
   return {
     installed: Plugin.list().map(toPluginInfo).sort(byLabel),
@@ -181,12 +181,18 @@ type Send = <K extends keyof CoreToClient>(method: K, input: InputOf<CoreToClien
 
 // Each sends its data now and after every change, and returns a function that stops it
 const topics = {
-  pages(send: Send) {
-    const sendAll = () => send('pages.data', { pages: readPageList() });
-    sendAll();
-    return onPagesChange(page => {
-      if (page === null) sendAll();
-    });
+  app(send: Send) {
+    const sendPlugins = () => send('app.data', { plugins: listPlugins() });
+    send('app.data', { pages: readPageList(), plugins: listPlugins(), theme: readTheme() });
+    const stops = [
+      onPagesChange(page => {
+        if (page === null) send('app.data', { pages: readPageList() });
+      }),
+      onPluginsChange(sendPlugins),
+      onStoreChange(sendPlugins),
+      onThemeChange(() => send('app.data', { theme: readTheme() })),
+    ];
+    return () => stops.forEach(stop => stop());
   },
 
   services(send: Send) {
@@ -195,31 +201,29 @@ const topics = {
     return onServicesChange(sendAll);
   },
 
-  plugins(send: Send) {
-    const sendAll = () => send('plugins.data', listPlugins());
-    sendAll();
-    const stops = [onPluginsChange(sendAll), onStoreChange(sendAll)];
-    return () => stops.forEach(stop => stop());
-  },
-
   documents(send: Send) {
-    const sendAll = () =>
-      send('documents.data', { folders: listFolders(), documents: listDocuments() });
+    const sendAll = () => send('documents.data', { folders: listFolders(), documents: listDocuments() });
     sendAll();
-    return onDocumentsChange(sendAll);
-  },
-
-  theme(send: Send) {
-    const sendAll = () => send('theme.data', readTheme());
-    sendAll();
-    return onThemeChange(sendAll);
+    return onDocumentsChange(document => {
+      if (document) send('documents.changed', { document });
+      else sendAll();
+    });
   },
 
   collections(send: Send) {
     const sendAll = () => send('collections.data', { collections: listCollections() });
     sendAll();
     // The last two can change what uses a collection
-    const stops = [onDefinitionChange(sendAll), onServicesChange(sendAll), onPagesChange(sendAll)];
+    const stops = [
+      onDefinitionChange(sendAll),
+      onServicesChange(change => {
+        if (change === 'setup') sendAll();
+      }),
+      // Also called with null after a page's widgets were saved
+      onPagesChange(page => {
+        if (page === null) sendAll();
+      }),
+    ];
     return () => stops.forEach(stop => stop());
   },
 
@@ -232,8 +236,7 @@ const topics = {
   },
 
   collection(send: Send, id: string, withDeleted?: boolean) {
-    const sendAll = () =>
-      send('collection.data', { id, withDeleted, data: toCollectionData(id, withDeleted) });
+    const sendAll = () => send('collection.data', { id, withDeleted, data: toCollectionData(id, withDeleted) });
     sendAll();
     const stopDefinition = onDefinitionChange(collection => {
       if (collection === id) sendAll();
@@ -282,37 +285,37 @@ export function connectClient(connection: Connection) {
     },
     // A new collection starts with one text field
     'collection.create': ({ label }) => Collection.create(label, { Name: { kind: 'text' } }).id,
-    'collection.rename': ({ id, label }) => findCollection(id).rename(label),
+    'collection.update'({ id, label }) {
+      const collection = findCollection(id);
+      if (label !== undefined) collection.rename(label);
+    },
     'collection.delete'({ id }) {
       Collection.delete(id);
       Service.restartUsersOf(id);
     },
-    'collection.addField': ({ id, label, kind, choices }) =>
-      findCollection(id).addField(label, { kind, ...(choices && { choices }) }).id,
-    'collection.updateField'({ id, field, label, kind, choices, timezone }) {
-      const lost = findCollection(id).updateField(
-        field,
-        { label, kind, ...(choices && { choices }) },
-        timezone,
-      );
+    'collection.saveField'({ id, field, label, kind, choices, timezone }) {
+      const collection = findCollection(id);
+      const values = { kind, ...(choices && { choices }) };
+      if (field === undefined) return { field: collection.addField(label, values).id, lost: 0 };
+      const lost = collection.updateField(field, { label, ...values }, timezone);
       Service.restartUsersOf(id);
-      return lost;
+      return { field, lost };
     },
     'collection.removeField'({ id, field }) {
       findCollection(id).removeField(field);
       Service.restartUsersOf(id);
     },
-    'collection.query': ({ id, after, withDeleted }) =>
-      findCollection(id).query('user', { after, withDeleted }),
-    'collection.save': ({ id, records }) =>
-      findCollection(id)
+    'records.query': ({ collection, after, withDeleted }) =>
+      findCollection(collection).query('user', { after, withDeleted }),
+    'records.save': ({ collection, records }) =>
+      findCollection(collection)
         .save(records, 'user')
         .map(record => record.id),
-    'collection.deleteRecords'({ id, records }) {
-      findCollection(id).delete(records, 'user');
+    'records.delete'({ collection, records }) {
+      findCollection(collection).delete(records, 'user');
     },
-    'collection.restoreRecords'({ id, records }) {
-      findCollection(id).restore(records);
+    'records.restore'({ collection, records }) {
+      findCollection(collection).restore(records);
     },
     'document.read'({ id }) {
       const document = readDocument(id);
@@ -330,13 +333,9 @@ export function connectClient(connection: Connection) {
     },
     'document.widgets': ({ id }) => findWidgetsWith('document', id),
     'folder.create': ({ parent, name }) => createFolder(parent, name),
-    'folder.rename': ({ path, name }) => renameFolder(path, name),
-    'folder.move': ({ path, parent }) => moveFolder(path, parent),
+    'folder.update': ({ path, ...changes }) => updateFolder(path, changes),
     'folder.delete': ({ path }) => deleteFolder(path),
-    'theme.save': changes => saveTheme(changes),
-    'page.create'(values) {
-      savePage(values);
-    },
+    'theme.update': changes => updateTheme(changes),
     'page.save'({ id, ...values }) {
       savePage(values, id);
     },
@@ -350,12 +349,14 @@ export function connectClient(connection: Connection) {
     'widget.types': listWidgetTypes,
     'service.types': listServiceTypes,
     'service.read': ({ id }) => toServiceDetails(findService(id)),
-    'service.create'({ plugin, type, label, settings, secrets }) {
-      Service.create({ plugin, type, label, settings, secrets });
-    },
-    'service.save'({ id, label, settings, secrets }) {
+    'service.save'({ id, ...values }) {
+      if (id === undefined) return void Service.create(values);
       const service = findService(id);
-      service.save({ ...service.record, label, settings, secrets });
+      const { plugin, type } = service.record;
+      if (values.plugin !== plugin || values.type !== type) {
+        throw new CoveError('A service cannot become one of another type');
+      }
+      service.save(values);
     },
     'service.delete'({ id }) {
       findService(id).delete();

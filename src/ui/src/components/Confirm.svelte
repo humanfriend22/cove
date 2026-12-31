@@ -47,7 +47,7 @@
   {@attach place}
 >
   <p class="question">{question}</p>
-  {#each effects as effect (effect)}<p>{effect}</p>{/each}
+  {#each effects as effect}<p>{effect}</p>{/each}
   {#if kept}<p class="kept muted small">{kept}</p>{/if}
   {#if task.error}<p class="error">{task.error}</p>{/if}
   <div class="actions">

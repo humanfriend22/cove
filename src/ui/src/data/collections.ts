@@ -64,8 +64,8 @@ export class LiveCollection {
     if (!records || !this.#hasMore || this.#isLoadingMore) return;
     this.#isLoadingMore = true;
     try {
-      const batch = await request('collection.query', {
-        id: this.id,
+      const batch = await request('records.query', {
+        collection: this.id,
         after: this.#oldest,
         withDeleted: this.withDeleted,
       });
@@ -110,7 +110,7 @@ export class LiveCollection {
     const sent = new Map(this.#edits);
     const records = [...sent].map(([id, values]) => ({ ...values, id }));
     try {
-      await request('collection.save', { id: this.id, records });
+      await request('records.save', { collection: this.id, records });
     } catch (error) {
       showError(`A change was not saved. ${(error as Error).message}`);
     }

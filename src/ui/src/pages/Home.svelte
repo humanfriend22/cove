@@ -7,7 +7,6 @@
 
   $effect(() => {
     if (!first) return;
-    // Replaced, or Back would lead here and forward again. The search may hold ?safe-theme
     void router.navigate('/:page', {
       params: { page: first.path.slice(1) },
       search: location.search,
