@@ -9,7 +9,6 @@ import type { Manifest } from '#core/manifest.ts';
 import type { StoreEntry } from '#core/store.ts';
 
 const { GITHUB_ACTIONS, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
-// Then nothing is released, and the archives stay beside plugins.json
 const isLocal = !GITHUB_ACTIONS;
 
 const PLUGINS_FOLDER = join(COVE_BUILD_DIR, 'plugins');
