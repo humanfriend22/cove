@@ -7,8 +7,8 @@
   import { resetScreen, screen } from '../../data/collectionScreen.svelte.ts';
   import { router } from '../../router.ts';
 
-  // Without an id on /collections
-  const { route }: RouteProps<'/collections/:id'> = $props();
+  // Without an id on /cove/collections
+  const { route }: RouteProps<'/cove/collections/:id'> = $props();
   const id = $derived(route.params.id);
   const collection = $derived(cove.collections?.find(collection => collection.id === id));
 
@@ -22,7 +22,7 @@
     const first = cove.collections?.[0];
     if (id || !first) return;
     // Replaced, or Back would lead here and forward again
-    void router.navigate('/collections/:id', { params: { id: first.id }, replace: true });
+    void router.navigate('/cove/collections/:id', { params: { id: first.id }, replace: true });
   });
 </script>
 

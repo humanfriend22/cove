@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import baseCss from '../../theme.css?raw';
 
-  const files = import.meta.glob<string>('../../themes/*.css', {
+  const files = import.meta.glob<string>('../../../../../themes/*.css', {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -26,7 +26,7 @@
     name,
     label,
     // What a theme leaves out comes from theme.css, as on the page
-    style: `${base} ${readVariables(files[`../../themes/${name}.css`] ?? '')}`,
+    style: `${base} ${readVariables(files[`../../../../../themes/${name}.css`] ?? '')}`,
   }));
 </script>
 

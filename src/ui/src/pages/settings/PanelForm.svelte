@@ -8,7 +8,7 @@
     title: string;
     subtitle?: string | undefined;
     // The list, which shows again after saving
-    back: { path: '/settings/services' | '/settings/pages'; label: string; phoneLabel: string };
+    back: { path: '/cove/settings/services' | '/cove/settings/pages'; label: string; phoneLabel: string };
     disabled?: boolean;
     onsave: () => Promise<void>;
     children: Snippet;

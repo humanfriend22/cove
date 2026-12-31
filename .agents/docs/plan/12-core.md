@@ -7,19 +7,18 @@
 ```
 src/
   core/                    the server
-    db.ts                  opens SQLite, and exports `db`, used everywhere
+    db.ts                  opens both databases, and exports `db`, used everywhere, and `secrets`: tokens and passwords, in secrets.db
     schema.ts              Cove's own tables
-    collection.ts          Collection: create, open, records, fields, linked services
-    values.ts              checks values, converts them when a field changes type, translates field names to ids and back
-    errors.ts              CoveError
-    utils.ts               small helpers: ids, and createChangeEvent, which every on...Change function comes from
+    collection.ts          Collection: create, open, records, fields. LinkedCollection: one as a type of service sees it
+    values.ts              checks values, and converts them when a field changes type
+    utils.ts               small helpers: CoveError, ids, and createChangeEvent, which every on...Change function comes from
     env.ts                 every environment variable Cove reads, with its default
-    manifest.ts            type of a built plugin's manifest.json
-    plugin.ts              Plugin: finds the installed ones, their process, crashes and data messages
+    plugin.ts              Plugin: finds the installed ones, their process, crashes and data messages. Manifest: type of a built plugin's manifest.json
+    store.ts               Release: the plugins that can be installed, from plugins.json (`07-distribution.md`)
     service.ts             Service: saved services, and starting, stopping and retrying each
     automations.ts         not built yet: triggers, conditions, cron timers
-    pages.ts               reads pages and layouts, makes addresses
-    secrets.ts             tokens and passwords, in secrets.db
+    pages.ts               Page: pages, their addresses, widgets and layouts. Also finds what uses a collection or a service
+    theme.ts               the chosen theme, and the CSS made from it
     auth.ts                not built yet: login, cookies
   api/                     everything about the web (`11-protocol.md`)
     index.ts               the web server
@@ -38,7 +37,7 @@ src/
     channel.ts             Channel: requests and answers, between core and a plugin and between core and a browser tab
     plugin.ts              types of the messages between core and a plugin's process
     browser.ts             types of the messages between core and the browser
-    address.ts             makes a page's address from its name, for core and the page's form
+    address.ts             where the API and assets are, and makes a page's address from its name, for core and the page's form
     themeOptions.ts        the options in Settings, Theme: their choices, and the CSS variables core makes from them
   cli/index.ts             the cove command: starts everything, in order
   ui/                      Cove's own Svelte UI, being built (`13-build-order.md`)
@@ -60,13 +59,16 @@ plugins/
 tests/
 ```
 
-- Only `Collection` (one per collection), `Plugin` (one per installed plugin), `Service` (one per saved service), `Channel` (one per connection) and, in the browser, `LiveCollection` are classes, since there are several of each, and each holds something. The rest are functions. Pages have no class, because a page holds nothing in memory.
-- `db` is global: `openDatabase(folder)` is called once at the start, and other files import `db`. It is not opened on import, so that importing a file creates no database and the demo can choose its folder. Code inside a transaction uses its `tx`. `secrets` works the same way, with `openSecrets(folder)`.
+- **Changed on 2026-12-31:** a class is for code that shares a subject or state, also when nothing stays in memory. In core: `Collection`, `LinkedCollection` (one per collection setting of a service that runs), `Plugin`, `Service`, `Page` and `Release` (one per plugin that can be installed). Elsewhere: `Channel` (one per connection) and, in the browser, `LiveCollection`. The rest are functions.
+- A `Page` is a page as it was when it was read. None is kept in memory, so after a change it has to be read again.
+- `db` and `secrets` are global: `openDatabases(folder)` is called once at the start, and other files import them. They are not opened on import, so that importing a file creates no database and the demo can choose its folder. Code inside a transaction uses its `tx`.
 - `Collection.open(id)` opens each collection once and gives everyone the same object, so every service sees new fields right away. It is undefined when the collection does not exist. `linkServiceType` prepares it for one type of service, such as `weather.weather`, whose services share their ids (`10-sdk.md`, "Record ids").
 - Only `collection.ts` touches collection tables, so checks, `deletedBy` and change notices cannot be skipped.
 - `api/` imports `core/`, never the other way round.
 - `sdk/`, `runtime/` and `protocol/` never import `core/`. `protocol/` runs in the browser too, so it has nothing that needs Node. Core may import the SDK's types and builders.
-- `Collection.save()`, `delete()` and `restore()` each announce a change once, after it is in the database. `src/api/` (open pages), `service.ts` (running services) and `automations.ts` (triggers) listen with `collection.onRecordsChange(viewer, listener)`, which returns a function that stops listening. The viewer is `'user'` or a service id, since each service only sees its own `externalId`. The listener also hears who made the change.
+- `Collection.save()`, `delete()` and `restore()` each announce a change once, after it is in the database. `src/api/` (open pages), `service.ts` (running services) and `automations.ts` (triggers) listen with `collection.onRecordsChange(viewer, listener)`, which returns a function that stops listening. The viewer is `'user'` or a type of service, such as `weather.weather`, since each type only sees its own `externalId`. The listener also hears who made the change.
+- `LinkedCollection` is a collection as one type of service sees it: it translates between the plugin's field names and field ids, and skips the changes that type made itself. `Service` and `Plugin` only use collections through it.
+- `onDefinitionChange` says whether a change affects services: a field was changed or removed, or the collection was deleted. `Service` listens to it and restarts those that use the collection, so no caller has to.
 - `save()` announces only new records and records whose values or deleted state changed. Otherwise two services that save on each other's changes would never stop, and every sync would trigger automations.
 - A `Service` listens from just before its `start()` until it stops, fails or crashes, and skips its own writes.
 
@@ -78,7 +80,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 
 - `Plugin` is only about the process: starting and ending it, noticing a crash or a frozen one and starting again, and passing each message to the right service.
 - `Service` has its record from the database (`record`), with the settings. It starts, stops and retries itself, and knows which services it needs and which depend on it. Only this class writes to the `services` table, so its record in memory cannot disagree with the database.
-- At startup: `openDatabase(folder)` and `openSecrets(folder)`, then `Service.load()`, then `Plugin.load(folder)`, which starts everything. `Plugin.stopAll()` when Cove shuts down.
+- At startup: `openDatabases(folder)`, then `Service.load()`, then `Plugin.load(folder)`, which starts everything. `Plugin.stopAll()` when Cove shuts down.
 - The two files import each other. That works as long as they use each other only inside methods.
 - Core never imports a plugin's code. What it knows about a plugin comes from `manifest.json`.
 
@@ -90,9 +92,11 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 | add, change, delete one | `Service.create(input)`, `service.save(input)`, `service.delete()` |
 | hear about changes | `onServicesChange(listener)` |
 | offer services and widgets to add | `manifest` of each `Plugin.list()` that is `enabled` |
-| turn a plugin on or off | `plugin.enable()`, `plugin.disable()` |
-| after a collection's fields changed or it was deleted | `Service.restartUsersOf(id)` |
-| show what uses a collection | `findUsedFields(service.record.settings, id)` for each service, and `findUsesOfCollection(id)` in `pages.ts`, for widgets and plugin pages |
+| turn a plugin on or off | `Plugin.setEnabled(id, enabled)` |
+| show which secrets are saved | `service.savedSecrets`, only their names. `src/api/` never reads a secret |
+| show what uses a collection | `readCollectionUses()` in `pages.ts`, for services, widgets and plugin pages |
+| list, add, change or delete a page | `Page.list()`, `Page.create(values)`, `page.save(values)`, `page.arrange(dashboard)`, `page.delete()` |
+| list, install or update plugins | `Release.list()`, `release.install()`, `Release.findUpdateFor(plugin)` |
 
 **Starting and stopping**
 
@@ -104,7 +108,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 - `#current` is the run that the plugin's process knows about. While an old run closes, that is still the old one, so its last message is not mistaken for one from the new run.
 - `isRunning` is separate from `state`, because "Failing" covers both a service whose last check failed, which still runs, and one whose `start()` failed, which does not.
 - What a run needs (secrets filled in, collections opened) is made just before each start. Secrets are never in `record`.
-- A chosen collection is kept with its `fieldMap`, which gives the field id for each name the plugin uses (`CollectionWithFieldMap`). A field the user has not matched is null in it: it reads empty and is not saved. A matched field that is gone or has another type puts the service in "needs setup".
+- A chosen collection is kept with its `fieldMap`, which gives the field id for each name the plugin uses (`LinkedCollection`). A field the user has not matched is null in it: it reads empty and is not saved. A matched field that is gone or has another type puts the service in "needs setup".
 - Waits, `SettingError` and dependents follow `11-protocol.md` and `02-concepts.md`.
 
 ### Errors
@@ -126,12 +130,11 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 ### Cove's own tables
 
 ```
-plugins       id, version, enabled
+plugins       id, enabled
 services      id, plugin, type, label, settings
-collections   id, label, fields, dedupeBy
+collections   id, label, fields
 pages         id, label, slug, icon, plugin, type, settings, position, layouts
 widgets       id, page, plugin, type, label, settings
-automations   id, label, enabled, trigger, condition, actions
 config        key, value      theme, the user's CSS, password hash, timezone
 ```
 
@@ -140,7 +143,8 @@ config        key, value      theme, the user's CSS, password hash, timezone
 - `widgets.plugin` and `pages.plugin` are only ids, and not references to `plugins`: a card outlives its plugin (`07-distribution.md`).
 - `widgets.plugin` is null for Cove's own widgets. `pages` still needs whether it is a dashboard or a document, once documents exist.
 - A service's state is not stored (`15-status.md`).
-- `settings`, `fields`, `trigger`, `condition` and `actions` are JSON in one column. They are always loaded whole and never searched, and every plugin's settings differ. Collection records still use real columns.
+- `automations`, `collections.dedupeBy` and `plugins.version` were dropped on 2026-12-31, since nothing used them. The first two come back when they are built. A plugin's version is in its `manifest.json`.
+- `settings`, `fields` and `layouts` are JSON in one column. They are always loaded whole and never searched, and every plugin's settings differ. Collection records still use real columns.
 - Secrets are never in that JSON or in `cove.db`. They have their own database, `data/secrets.db`, with one table (`service, name, value`), so the user can see where they are and wipe them by deleting the file.
 - `secrets.db` is not encrypted: anyone who gets the file has the tokens. `cove.db` can be copied or shared without them. The setup docs should say so.
 - A missing secret puts its service in "needs setup". Deleting a service also deletes its secrets, which code has to do since the two files are separate.

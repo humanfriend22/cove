@@ -1,9 +1,22 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { FILES_DIR, saveFile } from '#core/files.ts';
+import { COVE_DATA_DIR } from '#core/env.ts';
 import { MAX_PICTURE_MB, PICTURE_TYPES } from '#protocol/files.ts';
 import { onlyFromCove } from './origin.ts';
+
+const FILES_DIR = join(COVE_DATA_DIR, 'files');
+
+async function saveFile(extension: string, content: Uint8Array) {
+  mkdirSync(FILES_DIR, { recursive: true });
+  const name = `${randomBytes(16).toString('hex')}.${extension}`;
+  await writeFile(join(FILES_DIR, name), content, { flag: 'wx' });
+  return name;
+}
 
 export const files = new Hono();
 

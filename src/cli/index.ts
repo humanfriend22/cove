@@ -1,12 +1,11 @@
 import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { start } from '#api/index.ts';
-import { openDatabase } from '#core/db.ts';
+import { openDatabases } from '#core/db.ts';
 import { COVE_DATA_DIR, COVE_PLUGINS_DIR } from '#core/env.ts';
 import { Plugin } from '#core/plugin.ts';
-import { openSecrets } from '#core/secrets.ts';
 import { Service } from '#core/service.ts';
-import { checkStoreDaily } from '#core/store.ts';
+import { Release } from '#core/store.ts';
 
 const PORT = 3000;
 
@@ -23,11 +22,10 @@ switch (command) {
 }
 
 async function serve() {
-  openDatabase(COVE_DATA_DIR);
-  openSecrets(COVE_DATA_DIR);
+  openDatabases(COVE_DATA_DIR);
   Service.load();
   Plugin.load(COVE_PLUGINS_DIR);
-  checkStoreDaily();
+  Release.checkDaily();
 
   await start(PORT);
   console.log(`Cove is running at http://localhost:${PORT}`);

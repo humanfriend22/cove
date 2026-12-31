@@ -19,7 +19,7 @@
   <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
 {/snippet}
 
-<AddPanel title="Install a plugin" path="/settings/plugins" {header}>
+<AddPanel title="Install a plugin" path="/cove/settings/plugins" {header}>
   {#if cove.plugins?.problem}
     <p>{cove.plugins.problem}</p>
     <div class="try-again">
@@ -29,7 +29,7 @@
   {#if found.length}
     <h3 class="subheading">Available</h3>
     {#each found as { id, label, description, needsCove } (id)}
-      <AddItem path="/settings/plugins/{id}" {label} text={needsCove ? `Needs Cove ${needsCove}` : description} />
+      <AddItem path="/cove/settings/plugins/{id}" {label} text={needsCove ? `Needs Cove ${needsCove}` : description} />
     {/each}
   {:else if available.length}
     <p>No plugin has this in its name.</p>

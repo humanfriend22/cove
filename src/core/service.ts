@@ -1,40 +1,32 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { eq } from 'drizzle-orm';
+import type { ServiceValues } from '#protocol/browser.ts';
 import { STATUS_TEXT, type ServiceState, type ServiceStatus } from '#protocol/plugin.ts';
 import type { CollectionSetting, SavedCollection } from '#sdk/builders/index.ts';
 import { SettingError } from '#sdk/server/service.ts';
-import { Collection, findReferencedFields } from './collection.ts';
-import { db } from './db.ts';
-import { CoveError } from './errors.ts';
+import { Collection, findReferencedFields, LinkedCollection, onDefinitionChange } from './collection.ts';
+import { db, secrets } from './db.ts';
 import { Plugin } from './plugin.ts';
 import { services } from './schema.ts';
-import { secrets } from './secrets.ts';
-import { createChangeEvent, createId } from './utils.ts';
-import { problemWith, fieldIdsToNames } from './values.ts';
-
-const RETRY_WAITS_MS = [1_000, 10_000, 60_000, 300_000];
-export const resolveRetryWaitDuration = (failures: number) =>
-  RETRY_WAITS_MS[Math.min(failures, RETRY_WAITS_MS.length - 1)]!;
-
-export interface CollectionWithFieldMap {
-  collection: Collection;
-  // request field name, real field id
-  fieldMap: Record<string, string | null>;
-}
+import {
+  assertLabel,
+  CoveError,
+  createChangeEvent,
+  createId,
+  findSettingNames,
+  resolveRetryWaitDuration,
+} from './utils.ts';
+import { problemWith } from './values.ts';
 
 interface ServiceConfig {
   settings: Record<string, unknown>;
   // setting name, selected collection
-  collections: Map<string, CollectionWithFieldMap>;
+  collections: Map<string, LinkedCollection>;
 }
 
 type ServiceRecord = typeof services.$inferSelect;
-type ServiceInput = Omit<ServiceRecord, 'id'> & {
-  // One that is null is removed, and one left out stays as it is
-  secrets: Record<string, string | null>;
-};
+type ServiceInput = ServiceValues & Pick<ServiceRecord, 'plugin' | 'type'>;
 
 // Setup is when any service is added, saved or deleted, and state is whether and how it runs
 const [onServicesChange, announceServiceChange] = createChangeEvent<'setup' | 'state'>();
@@ -57,7 +49,7 @@ function buildFieldMap(
   { shape }: CollectionSetting,
   collection: Collection,
   saved: SavedCollection,
-): CollectionWithFieldMap['fieldMap'] {
+): Record<string, string | null> {
   const entries = Object.entries(shape).map(([field, { kind, label = field }]) => {
     const id = saved.fieldMap[field];
     if (!id) return [field, null];
@@ -85,6 +77,10 @@ export class Service {
 
   static load() {
     for (const row of db.select().from(services).all()) Service.#all.set(row.id, new Service(row));
+
+    onDefinitionChange(({ id, affectsServices }) => {
+      if (affectsServices) Service.#restartUsersOf(id);
+    });
   }
 
   static create(input: ServiceInput) {
@@ -136,7 +132,16 @@ export class Service {
     return Service.list().filter(({ needs }) => needs.includes(this.record.id));
   }
 
+  // Names only: the secrets themselves never leave the server
+  get savedSecrets() {
+    return findSettingNames(this.definition, 'secret').filter(name => secrets.get(this.record.id, name) !== undefined);
+  }
+
   save(input: ServiceInput) {
+    const { plugin, type } = this.record;
+    if (input.plugin !== plugin || input.type !== type) {
+      throw new CoveError('A service cannot become one of another type');
+    }
     this.#write(input);
     announceServiceChange('setup');
     this.#restart();
@@ -156,8 +161,7 @@ export class Service {
 
   /// Starting and stopping
 
-  // After the collection's fields changed or it was deleted
-  static restartUsersOf(collection: string) {
+  static #restartUsersOf(collection: string) {
     for (const service of Service.list()) {
       if (findReferencedFields(service.record.settings, collection)) service.#restart();
     }
@@ -167,8 +171,8 @@ export class Service {
     if (this.#controller) return;
     const { plugin, record } = this;
     if (!plugin) {
-      const isThere = existsSync(join(Plugin.folder, record.plugin));
-      return this.#setState('off', `Its plugin ${isThere ? 'could not be loaded' : 'is not installed'}`);
+      const problem = Plugin.hasFolder(record.plugin) ? 'could not be loaded' : 'is not installed';
+      return this.#setState('off', `Its plugin ${problem}`);
     }
     if (!plugin.enabled) return this.#setState('off', 'Its plugin is turned off');
     if (!plugin.isCompatible) return this.#setState('off', 'Its plugin needs an update');
@@ -240,27 +244,20 @@ export class Service {
   }
 
   resolveCollection(setting: string) {
-    const mapped = this.#current?.collections.get(setting);
-    if (!mapped) throw new Error(`Service ${this.record.id} has no collection ${setting}`);
-    return mapped;
+    const collection = this.#current?.collections.get(setting);
+    if (!collection) throw new Error(`Service ${this.record.id} has no collection ${setting}`);
+    return collection;
   }
 
   async #run(plugin: Plugin, { settings, collections }: ServiceConfig, signal: AbortSignal) {
     await this.#closed;
     if (signal.aborted) return;
 
-    const { fullType } = this;
     const { id, type } = this.record;
     this.#current = { signal, collections };
-    for (const [name, mapped] of collections) {
-      mapped.collection.linkServiceType(fullType);
+    for (const [name, collection] of collections) {
       // Before start() has finished, so it misses no change made after it read its records
-      const stopListening = mapped.collection.onRecordsChange(fullType, (rows, by) => {
-        if (by === fullType) return;
-        const records = rows.map(row => ({
-          ...fieldIdsToNames(mapped, row),
-          deleted: row.deletedBy !== null,
-        }));
+      const stopListening = collection.onChange(records => {
         // Fails only when the process is gone, and then the service starts again anyway
         plugin.request('data.changed', { service: id, collection: name, records }).catch(() => {});
       });
@@ -291,9 +288,9 @@ export class Service {
   // The settings of one kind that the user filled in, with their names
   #chosen<T>(kind: string) {
     const { settings } = this.record;
-    return Object.entries(this.definition?.settings ?? {})
-      .filter(([name, setting]) => setting.kind === kind && settings[name])
-      .map(([name]) => [name, settings[name] as T] as const);
+    return findSettingNames(this.definition, kind)
+      .filter(name => settings[name])
+      .map(name => [name, settings[name] as T] as const);
   }
 
   #restart() {
@@ -331,7 +328,7 @@ export class Service {
         const collection = Collection.open(saved.id);
         if (!collection) throw buildError(`The collection for "${label}" does not exist`);
         const fieldMap = buildFieldMap(name, setting, collection, saved);
-        config.collections.set(name, { collection, fieldMap });
+        config.collections.set(name, new LinkedCollection(collection, this.fullType, fieldMap));
         continue;
       }
 
@@ -351,7 +348,7 @@ export class Service {
   #write({ label, ...input }: ServiceInput) {
     const { id, plugin, type } = this.record;
     if (!this.definition) throw new CoveError('The plugin for this service is not installed');
-    if (!label.trim()) throw new CoveError('A name is needed');
+    assertLabel(label);
 
     // Only what the definition lists, and never a secret, which must not end up in cove.db
     const settings: Record<string, unknown> = {};
@@ -400,7 +397,9 @@ export class Service {
     options: Partial<Pick<ServiceState, 'details' | 'setting'>> = {},
   ) {
     const { details = null, setting = null } = options;
-    this.state = { status, message, details, setting };
+    const state = { status, message, details, setting };
+    if (isDeepStrictEqual(state, this.state)) return;
+    this.state = state;
     announceServiceChange('state');
   }
 }

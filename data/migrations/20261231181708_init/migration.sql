@@ -1,17 +1,7 @@
-CREATE TABLE `automations` (
-	`id` text PRIMARY KEY,
-	`label` text NOT NULL,
-	`enabled` integer DEFAULT true NOT NULL,
-	`trigger` text NOT NULL,
-	`condition` text,
-	`actions` text NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE `collections` (
 	`id` text PRIMARY KEY,
 	`label` text NOT NULL,
-	`fields` text NOT NULL,
-	`dedupeBy` text DEFAULT '[]' NOT NULL
+	`fields` text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE `config` (
@@ -33,7 +23,6 @@ CREATE TABLE `pages` (
 --> statement-breakpoint
 CREATE TABLE `plugins` (
 	`id` text PRIMARY KEY,
-	`version` text NOT NULL,
 	`enabled` integer DEFAULT true NOT NULL
 );
 --> statement-breakpoint

@@ -4,7 +4,7 @@
   import ServiceForm from './ServiceForm.svelte';
   import ServiceMessage from './ServiceMessage.svelte';
 
-  const { route }: RouteProps<'/settings/services/new/:plugin/:type'> = $props();
+  const { route }: RouteProps<'/cove/settings/services/new/:plugin/:type'> = $props();
   const { plugin, type } = $derived(route.params);
 </script>
 

@@ -8,7 +8,7 @@
 
   const { children, route }: LayoutProps = $props();
 
-  const PATH = '/settings/plugins';
+  const PATH = '/cove/settings/plugins';
   const plugins = $derived(cove.plugins?.installed ?? []);
   const updates = $derived(listUpdates());
 

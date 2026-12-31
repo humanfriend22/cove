@@ -4,7 +4,7 @@
   import ServiceForm from './ServiceForm.svelte';
   import ServiceMessage from './ServiceMessage.svelte';
 
-  const { route }: RouteProps<'/settings/services/:id'> = $props();
+  const { route }: RouteProps<'/cove/settings/services/:id'> = $props();
   const id = $derived(route.params.id);
   const info = $derived(cove.services.find(service => service.id === id));
 </script>

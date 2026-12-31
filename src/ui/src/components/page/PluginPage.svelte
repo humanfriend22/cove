@@ -44,7 +44,7 @@
 {#if pluginProblem}
   <Empty title={pluginProblem.text} {...pluginProblem.action && { action: pluginProblem.action }} />
 {:else if missing}
-  <Empty title={missing} action={{ label: 'Page settings', path: `/settings/pages/${id}` }} />
+  <Empty title={missing} action={{ label: 'Page settings', path: `/cove/settings/pages/${id}` }} />
 {:else if PageContent && !isLoading}
   <svelte:boundary
     {failed}

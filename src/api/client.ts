@@ -1,27 +1,17 @@
-import { CoveError } from '#core/errors.ts';
-import { Collection, findReferencedFields, onDefinitionChange } from '#core/collection.ts';
-import {
-  deletePage,
-  findUsesOfCollection,
-  findUsesOfService,
-  onPagesChange,
-  orderPages,
-  readDashboard,
-  readPageList,
-  saveDashboard,
-  savePage,
-} from '#core/pages.ts';
+import { Collection, onDefinitionChange } from '#core/collection.ts';
+import { findUsesOfService, onPagesChange, Page, readCollectionUses } from '#core/pages.ts';
 import { onPluginsChange, Plugin } from '#core/plugin.ts';
-import { checkStore, findUpdate, installFromStore, onStoreChange, readStore } from '#core/store.ts';
-import { COVE_MINOR_VERSION } from '#core/env.ts';
+import { onServicesChange, Service } from '#core/service.ts';
+import { onStoreChange, Release } from '#core/store.ts';
 import { onThemeChange, readTheme, updateTheme } from '#core/theme.ts';
-import { secrets } from '#core/secrets.ts';
+import { CoveError } from '#core/utils.ts';
 import type {
   ClientToCore,
   CollectionData,
   CollectionInfo,
   CoreToClient,
   FieldInfo,
+  PageInfo,
   PageTypes,
   PluginInfo,
   ServiceDetails,
@@ -32,7 +22,6 @@ import type {
   WidgetTypes,
 } from '#protocol/browser.ts';
 import { OWN_WIDGETS } from '#protocol/widgets.ts';
-import { onServicesChange, Service } from '#core/service.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
 
 const toServiceInfo = (service: Service): ServiceInfo => {
@@ -48,7 +37,7 @@ const toServiceInfo = (service: Service): ServiceInfo => {
   };
 };
 
-function toServiceDetails({ record, definition, dependents }: Service): ServiceDetails {
+function toServiceDetails({ record, definition, savedSecrets, dependents }: Service): ServiceDetails {
   const { id, plugin, type, label, settings } = record;
   return {
     plugin,
@@ -56,9 +45,7 @@ function toServiceDetails({ record, definition, dependents }: Service): ServiceD
     label,
     settings,
     definition: definition ?? null,
-    savedSecrets: Object.entries(definition?.settings ?? {})
-      .filter(([name, { kind }]) => kind === 'secret' && secrets.get(id, name) !== undefined)
-      .map(([name]) => name),
+    savedSecrets,
     dependents: dependents.map(({ record }) => record.label),
     uses: findUsesOfService(id),
   };
@@ -75,7 +62,7 @@ function toPluginInfo(plugin: Plugin): PluginInfo {
     cove,
     isEnabled: enabled,
     isCompatible,
-    update: findUpdate(plugin),
+    update: Release.findUpdateFor(plugin)?.entry.version ?? null,
     services: services.map(({ label }) => label),
     widgets: widgets.map(({ label }) => label),
     pages: pages.map(({ label }) => label),
@@ -84,20 +71,19 @@ function toPluginInfo(plugin: Plugin): PluginInfo {
 
 function listPlugins() {
   const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
-  const { entries, problem } = readStore();
-  const available = [...entries]
-    .filter(([id]) => !Plugin.get(id))
-    .map(([id, { label, description, version, cove }]): StorePlugin => ({
+  const available = Release.list()
+    .filter(({ id }) => !Plugin.get(id))
+    .map(({ id, entry: { label, description, version, cove }, isCompatible }): StorePlugin => ({
       id,
       label,
       description,
       version,
-      needsCove: cove === COVE_MINOR_VERSION ? null : cove,
+      needsCove: isCompatible ? null : cove,
     }));
   return {
     installed: Plugin.list().map(toPluginInfo).sort(byLabel),
     available: available.sort(byLabel),
-    problem,
+    problem: Release.problem,
   };
 }
 
@@ -129,27 +115,37 @@ function findService(id: string) {
   return service;
 }
 
-// Stored fields also have their columns, which the browser must not see
-const toFieldInfo = ({ id, label, kind, choices }: FieldInfo): FieldInfo => ({
-  id,
-  label,
-  kind,
-  ...(choices && { choices }),
-});
+function findPage(id: string) {
+  const page = Page.get(id);
+  if (!page) throw new CoveError('This page does not exist any more');
+  return page;
+}
 
-const listCollections = () =>
-  Collection.list().map(({ id, label, fields }): CollectionInfo => ({
+const listPages = () =>
+  Page.list().map(({ record, path }): PageInfo => ({
+    id: record.id,
+    label: record.label,
+    slug: record.slug,
+    icon: record.icon,
+    path,
+    inSidebar: record.position !== null,
+    plugin: record.plugin,
+    type: record.type,
+    settings: record.settings,
+  }));
+
+// Stored fields also have their columns, which the browser must not see
+const toFieldInfo = ({ id, label, kind, choices }: FieldInfo): FieldInfo => ({ id, label, kind, choices });
+
+function listCollections() {
+  const findUses = readCollectionUses();
+  return Collection.list().map(({ id, label, fields }): CollectionInfo => ({
     id,
     label,
     fields: fields.map(toFieldInfo),
-    uses: [
-      ...Service.list().flatMap(({ record }) => {
-        const fields = findReferencedFields(record.settings, id);
-        return fields ? [{ by: 'service' as const, label: record.label, fields }] : [];
-      }),
-      ...findUsesOfCollection(id),
-    ],
+    uses: findUses(id),
   }));
+}
 
 function findCollection(id: string) {
   const collection = Collection.open(id);
@@ -173,10 +169,10 @@ type Send = <K extends keyof CoreToClient>(method: K, input: InputOf<CoreToClien
 const topics = {
   app(send: Send) {
     const sendPlugins = () => send('app.data', { plugins: listPlugins() });
-    send('app.data', { pages: readPageList(), plugins: listPlugins(), theme: readTheme() });
+    send('app.data', { pages: listPages(), plugins: listPlugins(), theme: readTheme() });
     const stops = [
       onPagesChange(page => {
-        if (page === null) send('app.data', { pages: readPageList() });
+        if (page === null) send('app.data', { pages: listPages() });
       }),
       onPluginsChange(sendPlugins),
       onStoreChange(sendPlugins),
@@ -188,7 +184,9 @@ const topics = {
   services(send: Send) {
     const sendAll = () => send('services.data', { services: Service.list().map(toServiceInfo) });
     sendAll();
-    return onServicesChange(sendAll);
+    // Plugins have the labels of their services
+    const stops = [onServicesChange(sendAll), onPluginsChange(sendAll)];
+    return () => stops.forEach(stop => stop());
   },
 
   collections(send: Send) {
@@ -206,7 +204,10 @@ const topics = {
   },
 
   page(send: Send, id: string) {
-    const sendAll = () => send('page.data', { id, ...readDashboard(id) });
+    const sendAll = () => {
+      const dashboard = Page.get(id)?.readDashboard() ?? { widgets: [], layouts: { desktop: {} } };
+      send('page.data', { id, ...dashboard });
+    };
     sendAll();
     return onPagesChange(page => {
       if (page === id) sendAll();
@@ -217,7 +218,7 @@ const topics = {
     const sendAll = () => send('collection.data', { id, withDeleted, data: toCollectionData(id, withDeleted) });
     sendAll();
     const stopDefinition = onDefinitionChange(collection => {
-      if (collection === id) sendAll();
+      if (collection.id === id) sendAll();
     });
     const stopRecords = Collection.open(id)?.onRecordsChange('user', records =>
       send('collection.changed', { id, records }),
@@ -267,22 +268,13 @@ export function connectClient(connection: Connection) {
       const collection = findCollection(id);
       if (label !== undefined) collection.rename(label);
     },
-    'collection.delete'({ id }) {
-      Collection.delete(id);
-      Service.restartUsersOf(id);
-    },
-    'collection.saveField'({ id, field, label, kind, choices, timezone }) {
+    'collection.delete': ({ id }) => Collection.delete(id),
+    'collection.saveField'({ id, field, timezone, ...values }) {
       const collection = findCollection(id);
-      const values = { kind, ...(choices && { choices }) };
-      if (field === undefined) return { field: collection.addField(label, values).id, lost: 0 };
-      const lost = collection.updateField(field, { label, ...values }, timezone);
-      Service.restartUsersOf(id);
-      return { field, lost };
+      if (field === undefined) return { field: collection.addField(values).id, lost: 0 };
+      return { field, lost: collection.updateField(field, values, timezone) };
     },
-    'collection.removeField'({ id, field }) {
-      findCollection(id).removeField(field);
-      Service.restartUsersOf(id);
-    },
+    'collection.removeField': ({ id, field }) => findCollection(id).removeField(field),
     'records.query': ({ collection, after, withDeleted }) =>
       findCollection(collection).query('user', { after, withDeleted }),
     'records.save': ({ collection, records }) =>
@@ -297,13 +289,18 @@ export function connectClient(connection: Connection) {
     },
     'theme.update': changes => updateTheme(changes),
     'page.save'({ id, ...values }) {
-      savePage(values, id);
+      if (id === undefined) Page.create(values);
+      else findPage(id).save(values);
     },
-    'page.order': ({ ids }) => orderPages(ids),
-    'page.arrange': ({ id, ...dashboard }) => saveDashboard(id, dashboard),
-    'page.delete': ({ id }) => deletePage(id),
-    'plugin.check': checkStore,
-    'plugin.install': ({ id }) => installFromStore(id),
+    'page.order': ({ ids }) => Page.order(ids),
+    'page.arrange': ({ id, ...dashboard }) => findPage(id).arrange(dashboard),
+    'page.delete': ({ id }) => findPage(id).delete(),
+    'plugin.check': () => Release.check(),
+    'plugin.install'({ id }) {
+      const release = Release.get(id);
+      if (!release) throw new CoveError('This plugin is not in the list any more');
+      return release.install();
+    },
     'plugin.enable': ({ id, isEnabled }) => Plugin.setEnabled(id, isEnabled),
     'plugin.remove': ({ id }) => Plugin.remove(id),
     'widget.types': listWidgetTypes,
@@ -311,13 +308,8 @@ export function connectClient(connection: Connection) {
     'service.types': listServiceTypes,
     'service.read': ({ id }) => toServiceDetails(findService(id)),
     'service.save'({ id, ...values }) {
-      if (id === undefined) return void Service.create(values);
-      const service = findService(id);
-      const { plugin, type } = service.record;
-      if (values.plugin !== plugin || values.type !== type) {
-        throw new CoveError('A service cannot become one of another type');
-      }
-      service.save(values);
+      if (id === undefined) Service.create(values);
+      else findService(id).save(values);
     },
     'service.delete'({ id }) {
       findService(id).delete();

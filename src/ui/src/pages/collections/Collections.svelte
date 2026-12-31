@@ -18,7 +18,7 @@
   let renaming = $state<string>();
   let deleting = $state<string>();
 
-  const current = $derived(cove.collections?.find(({ id }) => route.pathname === `/collections/${id}`));
+  const current = $derived(cove.collections?.find(({ id }) => route.pathname === `/cove/collections/${id}`));
 
   const shown = $derived(
     (cove.collections ?? []).filter(({ label }) => label.toLowerCase().includes(search.trim().toLowerCase())),
@@ -41,7 +41,7 @@
     deleting = undefined;
   });
 
-  const openCollection = (id: string) => router.navigate('/collections/:id', { params: { id } });
+  const openCollection = (id: string) => router.navigate('/cove/collections/:id', { params: { id } });
 
   const createCollection = () =>
     tryOrShowError(async () => {
@@ -71,7 +71,7 @@
   async function deleteCollection(id: string) {
     await request('collection.delete', { id });
     deleting = undefined;
-    if (route.pathname === `/collections/${id}`) await router.navigate('/collections');
+    if (route.pathname === `/cove/collections/${id}`) await router.navigate('/cove/collections');
   }
 
   // Or the closing menu would take the focus from the name's input
@@ -138,8 +138,8 @@
                 {#snippet child({ props })}
                   <div {...props}>
                     <a
-                      href="/collections/{id}"
-                      aria-current={route.pathname === `/collections/${id}` ? 'page' : undefined}
+                      href="/cove/collections/{id}"
+                      aria-current={route.pathname === `/cove/collections/${id}` ? 'page' : undefined}
                     >
                       {label}
                     </a>

@@ -90,11 +90,16 @@ Agreed on 2026-12-27. Built so far: subscribing to every topic, saving records, 
 ```
 HTTP
   GET   /*                               the UI's index.html, for every address not listed here. The UI does the routing
-  GET   /assets/cove/*                 Svelte, the SDK's client side, Cove's UI
-  GET   /assets/icons/:name              an icon as SVG
-  GET   /assets/plugins/:id/ui/*         a plugin's widgets and styles
-  GET   /assets/plugins.css              imports every plugin's styles
+  GET   /cove/assets/cove/*              Svelte, the SDK's client side, Cove's UI
+  GET   /cove/assets/icons/:name         an icon as SVG
+  GET   /cove/assets/plugins/:id/ui/*    a plugin's widgets and styles
+  GET   /cove/assets/plugins.css         imports every plugin's styles
+  GET   /cove/assets/theme.css           the chosen theme, which imports user.css, the user's own CSS
+  GET   /cove/api/socket                 the WebSocket
+  POST  /cove/api/files                  uploads a picture, and GET /cove/api/files/:name reads it
 ```
+
+- **Agreed on 2026-12-31:** everything of Cove itself is under `/cove`, also its screens, such as `/cove/settings` and `/cove/collections`, and later login. So `/cove` is the only address that a page of the user cannot have. Anything else under `/cove/api` and `/cove/assets` is answered with 404 and not with the UI. The start of these addresses is in `src/protocol/address.ts`.
 
 - Requests use internal ids, so an open page keeps working when its address changes. How an address is made: `06-ui.md`, "Page addresses".
 - **An `update` has only the properties that change. A `save` has all of them, and overwrites what has the `id`, or makes a new one without it** (agreed on 2026-12-30). `create` is only for what starts with defaults, such as a collection. `plugin.enable` keeps its name.
@@ -115,7 +120,7 @@ HTTP
 - `ServiceInfo` has `isRunning` and the service's chosen `collections`, so that a widget's `docker.running` and `docker.data` need no request of their own.
 - A `File` argument is uploaded over HTTP first, to a temporary file, and the call has its id. The method gets a `File` that reads from disk, and Core deletes it when the method ends. Home Assistant does nearly the same. Node's `File` from disk is not tested yet.
 - A returned stream gets its own WebSocket, which closes when the widget goes away, the service stops or the connection drops. It does not reconnect by itself. Cove must pause the plugin's stream when the browser is too slow.
-- The socket is at `/api/socket`.
+- The socket is at `/cove/api/socket`.
 - Changes that are not saved yet are sent when the tab is hidden. A WebSocket has nothing like `keepalive`, so a change made just before closing the tab may be lost (not tested).
 - Built in this order: files; the socket with one method; subscribing to pages and services, then to a page and a collection; then each method when a screen first needs it.
 

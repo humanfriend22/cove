@@ -24,6 +24,7 @@ cove/
   mise.toml             the tasks, and the version of Node
   tools/                build/ with the Vite config of every plugin and shared settings, and release/, which
                         publishes the plugins. Not in the Docker image
+  themes/               the themes that come with Cove, on top of theme.css (`06-ui.md`)
   plugins/<id>/         each has its own package.json and tsconfig.json
   tests/
   data/                 cove.db, secrets.db, uploaded files and installed plugins, ignored by git and Docker,
@@ -65,9 +66,9 @@ They are tasks in `mise.toml` (https://mise.jdx.dev), which also sets the versio
 | `mise run check` | formatting, lint and types, including `.svelte` files |
 | `vp test run` | the tests. Not a task in `mise.toml` |
 
-- `tools/` may import from `src/`. Code that runs in Cove never imports `tools/`, but a `vite.config.ts` may, since it only runs during a build. What both need is in `src/core/`: `env.ts` and `manifest.ts`.
-- **Agreed on 2026-12-26:** the UI is a standalone Vite project in `src/ui`, set up in its own `vite.config.ts`. Cove puts nothing in the HTML: it sends the built `build/cove/index.html` for every page address, and the UI does the routing. A small Vite plugin in that config writes the import map, in development and in the build. Plugin styles come from `/assets/plugins.css`, which Cove makes for each request.
-- In development, Vite passes `/api` and `/assets` on to Cove, so the UI uses the same relative addresses everywhere.
+- `tools/` may import from `src/`. Code that runs in Cove never imports `tools/`, but a `vite.config.ts` may, since it only runs during a build. What both need is in `src/core/`: `env.ts`, `utils.ts`, and the types in `plugin.ts` and `store.ts`.
+- **Agreed on 2026-12-26:** the UI is a standalone Vite project in `src/ui`, set up in its own `vite.config.ts`. Cove puts nothing in the HTML: it sends the built `build/cove/index.html` for every page address, and the UI does the routing. A small Vite plugin in that config writes the import map, in development and in the build. Plugin styles come from `/cove/assets/plugins.css`, which Cove makes for each request.
+- In development, Vite passes `/cove/api` and `/cove/assets` on to Cove, so the UI uses the same relative addresses everywhere.
 - `src/ui` has no `package.json` of its own (removed by the owner on 2026-12-27, since the UI ships with Cove), so `#` works there too. Its packages are in the root's `devDependencies`, because only the build needs them. From Cove's own code it imports `@cove/sdk/client` and `#protocol/`. The rest of `src/` is for the server only.
 - Inside `src/ui`, the code is in `src/`: `components/` for parts of the screen, `pages/` for what an address shows, `data/` for everything that talks to Cove.
 - A plugin is a Vite project too. `mise run build:plugin <id>` runs `vp build` in the plugin's folder with `tools/build/plugin.config.ts`, and `mise run build:plugins` does that for everything in `plugins/`. All get the same settings, so a plugin needs no build setup of its own. Names after the command build only those. That config builds one part for Node and one for the browser. It also has some code of our own, which reads each widget's id before building and adds `manifest.json`. It is in `tools/` because files in `plugins/` may not import core.

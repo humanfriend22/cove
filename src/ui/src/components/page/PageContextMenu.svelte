@@ -27,7 +27,7 @@
   <ContextMenu.Portal>
     <ContextMenu.Content aria-label={page.label}>
       {#if page.plugin === null}{@render link(`${page.path}?edit`, 'layout-dashboard', 'Edit layout')}{/if}
-      {@render link(`/settings/pages/${page.id}`, 'sliders-horizontal', 'Settings')}
+      {@render link(`/cove/settings/pages/${page.id}`, 'sliders-horizontal', 'Settings')}
     </ContextMenu.Content>
   </ContextMenu.Portal>
 </ContextMenu.Root>

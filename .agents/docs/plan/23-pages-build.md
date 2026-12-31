@@ -85,7 +85,7 @@ No new events: `announcePageChange(null)` already sends the pages again, and wha
 
 **Files in `src/ui/src/data/`:** `widgets.svelte.ts`, `cove.svelte.ts`, `collectionScreen.svelte.ts`, `plugins.svelte.ts`.
 
-- **Files of plugins:** the part of `findWidget` that loads a file becomes `findPluginFile<T>(plugin: string, path: string): T | null | undefined`, with the address `/assets/plugins/<plugin>/ui/<path>.js?v=<version>-<cove>`. `findWidget` passes `widgets/<type>`. New `findPluginPage({ plugin, type }: { plugin: string; type: string })` passes `pages/<type>` and returns `{ default, page }`. As now, undefined means loading and null means it cannot be loaded.
+- **Files of plugins:** the part of `findWidget` that loads a file becomes `findPluginFile<T>(plugin: string, path: string): T | null | undefined`, with the address `/cove/assets/plugins/<plugin>/ui/<path>.js?v=<version>-<cove>`. `findWidget` passes `widgets/<type>`. New `findPluginPage({ plugin, type }: { plugin: string; type: string })` passes `pages/<type>` and returns `{ default, page }`. As now, undefined means loading and null means it cannot be loaded.
 - `checkSettings`, `findServicesOf` and `buildProps` only read `settings`, so their first parameter becomes `Pick<WidgetDefinition, 'settings'>`, which a page also fits.
 - **Services must arrive before pages.** `cove.svelte.ts` subscribes to `app` first and `services` second. A plugin page is drawn as soon as `app` arrives, so for a moment it would say "Its service was deleted". Swap the two, and say why in the comment. Core answers in order.
 - `describeUses` says `The page <label> uses it.` for `by: 'page'`.
@@ -105,7 +105,7 @@ No new events: `announcePageChange(null)` already sends the pages again, and wha
   | `describePluginProblem(page.plugin)` | `Empty` with its text and action |
   | the file is null | `Empty`: `This page could not be loaded` |
   | the file is undefined, or `checkSettings` is loading | nothing |
-  | `checkSettings` has `missing` | `Empty` with that text, and the action `Page settings` to `/settings/pages/<id>` |
+  | `checkSettings` has `missing` | `Empty` with that text, and the action `Page settings` to `/cove/settings/pages/<id>` |
   | otherwise | the page, in a `<svelte:boundary>` whose `failed` is `This page could not be loaded` |
 
 - An `$effect` that reads `page.settings` and `cove.services` calls the boundary's `reset`, only when it failed. `Card.svelte` does this for settings.
@@ -114,7 +114,7 @@ No new events: `announcePageChange(null)` already sends the pages again, and wha
 
 **Files in `src/ui/src/pages/settings/`:** `AddPage`, `PageForm`, `EditPage`, `Pages`, `Plugin`, `ServiceForm`, new `NewPage`; `router.ts`, `theme.css`.
 
-- **`AddPage`:** built like `AddService`: a search box, "Your own" with Dashboard, then a group for each plugin from `page.types`. Each item has the page's label and `description`, and leads to `/settings/pages/new/<plugin>/<type>`. Dashboard shows also while the list loads or fails, and is searched too.
+- **`AddPage`:** built like `AddService`: a search box, "Your own" with Dashboard, then a group for each plugin from `page.types`. Each item has the page's label and `description`, and leads to `/cove/settings/pages/new/<plugin>/<type>`. Dashboard shows also while the list loads or fails, and is searched too.
 - **`router.ts`:** `'/new/:plugin/:type'` opens `NewPage`.
 - **`NewPage`:** built like `NewService`, with `page.types`. When there is none: `There is no such page to add.`
 - **`PageForm`** gets `plugin?: { id: string; type: string; definition: PageDefinition | null }`, left out for a dashboard:

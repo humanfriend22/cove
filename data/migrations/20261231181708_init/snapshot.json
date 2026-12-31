@@ -1,15 +1,11 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "7113d948-549a-438a-a0a2-4db4c4f40c2a",
+  "id": "27c64b57-a5ec-4c41-a732-091e36fc4b2a",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
-    {
-      "name": "automations",
-      "entityType": "tables"
-    },
     {
       "name": "collections",
       "entityType": "tables"
@@ -33,66 +29,6 @@
     {
       "name": "widgets",
       "entityType": "tables"
-    },
-    {
-      "table": "automations",
-      "name": "id",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "automations",
-      "name": "label",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "automations",
-      "name": "enabled",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "true",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "automations",
-      "name": "trigger",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "automations",
-      "name": "condition",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "automations",
-      "name": "actions",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
     },
     {
       "table": "collections",
@@ -121,16 +57,6 @@
       "notNull": true,
       "autoincrement": false,
       "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "collections",
-      "name": "dedupeBy",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": "'[]'",
       "generated": null,
       "entityType": "columns"
     },
@@ -249,16 +175,6 @@
       "name": "id",
       "type": "text",
       "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "plugins",
-      "name": "version",
-      "type": "text",
-      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -413,15 +329,6 @@
       "onDelete": "CASCADE",
       "nameExplicit": false,
       "entityType": "fks"
-    },
-    {
-      "table": "automations",
-      "name": "automations_pk",
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
     },
     {
       "table": "collections",

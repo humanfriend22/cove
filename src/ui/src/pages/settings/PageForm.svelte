@@ -1,6 +1,6 @@
 <script lang="ts" module>
   export const BACK = {
-    path: '/settings/pages',
+    path: '/cove/settings/pages',
     label: 'Add a page',
     phoneLabel: 'Pages',
   } as const;

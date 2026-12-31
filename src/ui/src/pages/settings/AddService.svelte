@@ -10,7 +10,7 @@
   <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
 {/snippet}
 
-<AddPanel title="Add a service" path="/settings/services" {header}>
+<AddPanel title="Add a service" path="/cove/settings/services" {header}>
   {#if cove.loaded}
     {#await request('service.types', null) then plugins}
       {#each plugins as { id, label, services } (id)}
@@ -18,7 +18,7 @@
         {#if found.length}
           <h3 class="subheading">{label}</h3>
           {#each found as service (service.id)}
-            <AddItem path="/settings/services/new/{id}/{service.id}" label={service.label} />
+            <AddItem path="/cove/settings/services/new/{id}/{service.id}" label={service.label} />
           {/each}
         {/if}
       {:else}

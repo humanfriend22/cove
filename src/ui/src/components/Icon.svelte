@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ASSETS_ADDRESS } from '#protocol/address.ts';
+
   interface Props {
     name: string | null;
     label?: string;
@@ -9,7 +11,7 @@
 
 {#if name}
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-    <use href="/assets/icons/{name}#icon" />
+    <use href="{ASSETS_ADDRESS}/icons/{name}#icon" />
   </svg>
 {:else}
   {Array.from(label)[0]?.toUpperCase()}

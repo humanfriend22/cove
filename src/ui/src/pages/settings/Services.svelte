@@ -7,7 +7,7 @@
 
   const { children, route }: LayoutProps = $props();
 
-  const PATH = '/settings/services';
+  const PATH = '/cove/settings/services';
   const services = $derived(sortByProblem(cove.services));
 </script>
 

@@ -2,16 +2,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
+import { ASSETS_ADDRESS } from '#protocol/address.ts';
 import { DEFAULT_THEME, THEMES, type ThemeInfo } from '#protocol/browser.ts';
 import { makeVariables } from '#protocol/themeOptions.ts';
 import { db } from './db.ts';
 import { COVE_ROOT } from './env.ts';
-import { CoveError } from './errors.ts';
 import { config } from './schema.ts';
-import { createChangeEvent } from './utils.ts';
+import { CoveError, createChangeEvent } from './utils.ts';
 
 const THEME_KEY = 'theme';
-const THEMES_FOLDER = join(COVE_ROOT, 'src/ui/src/themes');
+const THEMES_FOLDER = join(COVE_ROOT, 'themes');
 
 const [onThemeChange, announceThemeChange] = createChangeEvent();
 export { onThemeChange };
@@ -35,7 +35,7 @@ export function updateTheme(changes: Partial<ThemeInfo>) {
 export function makeThemeSheet() {
   const { name, options, css } = readTheme();
   const version = createHash('sha256').update(css).digest('hex').slice(0, 12);
-  const imports = css.trim() ? `@import url('/assets/user.css?${version}') layer(user);\n` : '';
+  const imports = css.trim() ? `@import url('${ASSETS_ADDRESS}/user.css?${version}') layer(user);\n` : '';
   // The default is Cove's own theme.css, which is always there
   const theme = name === DEFAULT_THEME ? '' : readFileSync(join(THEMES_FOLDER, `${name}.css`), 'utf8');
   const variables = Object.entries(makeVariables(options)).map(([property, value]) => `${property}: ${value};`);

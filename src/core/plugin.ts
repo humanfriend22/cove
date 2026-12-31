@@ -4,13 +4,13 @@ import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { Channel, type InputOf } from '#protocol/channel.ts';
 import type { CoreMethods, PluginMethods } from '#protocol/plugin.ts';
+import type { PageDefinition, WidgetDefinition } from '#sdk/client/define.ts';
+import type { ServiceDefinition } from '#sdk/server/service.ts';
 import { db } from './db.ts';
-import type { Manifest } from './manifest.ts';
 import { COVE_MINOR_VERSION, COVE_ROOT } from './env.ts';
 import { plugins } from './schema.ts';
-import { resolveRetryWaitDuration, Service } from './service.ts';
-import { createChangeEvent } from './utils.ts';
-import { fieldNamesToIds, fieldIdsToNames } from './values.ts';
+import { Service } from './service.ts';
+import { createChangeEvent, resolveRetryWaitDuration } from './utils.ts';
 
 // Run from the source, or from the build in build/server
 const ENTRY = import.meta.filename.endsWith('.ts')
@@ -22,6 +22,19 @@ const MAX_UNANSWERED_PINGS = 3;
 
 type PluginChannel = Channel<CoreMethods, PluginMethods>;
 
+// A built plugin's manifest.json
+export interface Manifest {
+  id: string;
+  version: string;
+  // The Cove it was built for, such as 0.3
+  cove: string;
+  label: string;
+  description: string;
+  services: ServiceDefinition[];
+  widgets: (WidgetDefinition & { id: string })[];
+  pages: (PageDefinition & { id: string })[];
+}
+
 // While a plugin is installed, its new and old files are beside its folder
 const NEW = '.new-';
 const OLD = '.old-';
@@ -31,7 +44,8 @@ const [onPluginsChange, announcePluginChange] = createChangeEvent();
 export { onPluginsChange };
 
 export class Plugin {
-  static folder: string;
+  // The folder with a folder for each plugin
+  static root: string;
   static readonly #all = new Map<string, Plugin>();
   // The last change to each plugin, which the next one waits for
   static readonly #turns = new Map<string, Promise<unknown>>();
@@ -47,20 +61,13 @@ export class Plugin {
   #crashes = 0;
   #restartTimer: NodeJS.Timeout | undefined;
 
-  static load(folder: string) {
-    Plugin.folder = resolve(folder);
-    mkdirSync(Plugin.folder, { recursive: true });
+  static load(root: string) {
+    Plugin.root = resolve(root);
+    mkdirSync(Plugin.root, { recursive: true });
+    Plugin.#cleanUpInstalls();
 
-    for (const name of readdirSync(Plugin.folder)) {
-      // Cove stopped while it was installing
-      const id = name.startsWith(OLD) && name.slice(OLD.length);
-      const path = join(Plugin.folder, name);
-      if (id && !existsSync(join(Plugin.folder, id))) renameSync(path, join(Plugin.folder, id));
-      else if (id || name.startsWith(NEW)) rmSync(path, { recursive: true });
-    }
-
-    for (const id of readdirSync(Plugin.folder)) {
-      const file = join(Plugin.folder, id, 'manifest.json');
+    for (const id of readdirSync(Plugin.root)) {
+      const file = join(Plugin.root, id, 'manifest.json');
       if (!existsSync(file)) continue;
 
       try {
@@ -76,12 +83,30 @@ export class Plugin {
     for (const service of Service.list()) service.attemptStart();
   }
 
+  // Cove may have stopped while it was installing. The old version comes back if the new one was not in place yet
+  static #cleanUpInstalls() {
+    for (const name of readdirSync(Plugin.root)) {
+      const path = join(Plugin.root, name);
+      if (name.startsWith(NEW)) rmSync(path, { recursive: true });
+      if (!name.startsWith(OLD)) continue;
+
+      const folder = join(Plugin.root, name.slice(OLD.length));
+      if (existsSync(folder)) rmSync(path, { recursive: true });
+      else renameSync(path, folder);
+    }
+  }
+
   static get(id: string) {
     return Plugin.#all.get(id);
   }
 
   static list() {
     return [...Plugin.#all.values()];
+  }
+
+  // Also true for one that could not be loaded
+  static hasFolder(id: string) {
+    return existsSync(join(Plugin.root, id));
   }
 
   static async stopAll() {
@@ -103,20 +128,22 @@ export class Plugin {
    */
   static install(id: string, unpack: (folder: string) => Promise<Manifest>) {
     return Plugin.#inTurn(id, async () => {
-      const [folder, fresh, old] = ['', NEW, OLD].map(start => join(Plugin.folder, start + id));
+      const folder = join(Plugin.root, id);
+      const fresh = join(Plugin.root, NEW + id);
+      const old = join(Plugin.root, OLD + id);
       try {
-        mkdirSync(fresh!);
-        const manifest = await unpack(fresh!);
+        mkdirSync(fresh);
+        const manifest = await unpack(fresh);
         const before = Plugin.get(id);
         if (before) await before.#stop();
         try {
-          if (existsSync(folder!)) renameSync(folder!, old!);
-          renameSync(fresh!, folder!);
+          if (existsSync(folder)) renameSync(folder, old);
+          renameSync(fresh, folder);
           Plugin.#all.set(id, new Plugin(manifest));
         } catch (error) {
-          if (existsSync(old!)) {
-            rmSync(folder!, { recursive: true, force: true });
-            renameSync(old!, folder!);
+          if (existsSync(old)) {
+            rmSync(folder, { recursive: true, force: true });
+            renameSync(old, folder);
           }
           if (before) before.#resume();
           throw error;
@@ -124,8 +151,8 @@ export class Plugin {
         Plugin.get(id)!.#resume();
         announcePluginChange();
       } finally {
-        rmSync(fresh!, { recursive: true, force: true });
-        rmSync(old!, { recursive: true, force: true });
+        rmSync(fresh, { recursive: true, force: true });
+        rmSync(old, { recursive: true, force: true });
       }
     });
   }
@@ -136,7 +163,7 @@ export class Plugin {
       const plugin = Plugin.get(id);
       if (!plugin) return;
       await plugin.#stop();
-      rmSync(join(Plugin.folder, id), { recursive: true, force: true });
+      rmSync(plugin.folder, { recursive: true, force: true });
       for (const service of plugin.services) service.delete();
       db.delete(plugins).where(eq(plugins.id, id)).run();
       Plugin.#all.delete(id);
@@ -157,15 +184,16 @@ export class Plugin {
   }
 
   private constructor(manifest: Manifest) {
-    const { id, version } = manifest;
+    const { id } = manifest;
     this.id = id;
     this.manifest = manifest;
-    this.enabled = db
-      .insert(plugins)
-      .values({ id, version })
-      .onConflictDoUpdate({ target: plugins.id, set: { version } })
-      .returning()
-      .get().enabled;
+    // One that was installed before keeps its row, so it stays turned off
+    db.insert(plugins).values({ id }).onConflictDoNothing().run();
+    this.enabled = db.select().from(plugins).where(eq(plugins.id, id)).get()!.enabled;
+  }
+
+  get folder() {
+    return join(Plugin.root, this.id);
   }
 
   get hasCrashed() {
@@ -194,11 +222,14 @@ export class Plugin {
     else for (const service of this.services) service.attemptStart();
   }
 
-  #start() {
+  #cancelRestart() {
     clearTimeout(this.#restartTimer);
     this.#restartTimer = undefined;
-    const path = join(Plugin.folder, this.id, 'index.js');
-    const child = fork(ENTRY, [path], { serialization: 'advanced' });
+  }
+
+  #start() {
+    this.#cancelRestart();
+    const child = fork(ENTRY, [join(this.folder, 'index.js')], { serialization: 'advanced' });
     child.on('disconnect', () => this.#handleCrash(child));
     child.on('error', error => {
       console.error(error);
@@ -213,8 +244,7 @@ export class Plugin {
   }
 
   async #stop() {
-    clearTimeout(this.#restartTimer);
-    this.#restartTimer = undefined;
+    this.#cancelRestart();
     this.isRunning = false;
     const child = this.#child;
     await Promise.all(this.services.map(service => service.stop()));
@@ -259,31 +289,15 @@ export class Plugin {
   }
 
   #resolveCollection(service: string, setting: string) {
-    const found = this.#resolveService(service);
-    return { mapped: found.resolveCollection(setting), fullType: found.fullType };
+    return this.#resolveService(service).resolveCollection(setting);
   }
 
   #buildMessageHandlers(): CoreMethods {
     return {
-      'data.get': ({ service, collection, id }) => {
-        const { mapped, fullType } = this.#resolveCollection(service, collection);
-        const row = mapped.collection.get(id, fullType);
-        return row && fieldIdsToNames(mapped, row);
-      },
-      'data.query': ({ service, collection, after }) => {
-        const { mapped, fullType } = this.#resolveCollection(service, collection);
-        const { records } = mapped.collection.query(fullType, { after });
-        return records.map(row => fieldIdsToNames(mapped, row));
-      },
-      'data.save': ({ service, collection, records }) => {
-        const { mapped, fullType } = this.#resolveCollection(service, collection);
-        const changes = records.map(record => fieldNamesToIds(mapped, record));
-        return mapped.collection.save(changes, fullType).map(row => fieldIdsToNames(mapped, row));
-      },
-      'data.delete': ({ service, collection, ids }) => {
-        const { mapped, fullType } = this.#resolveCollection(service, collection);
-        mapped.collection.delete(ids, fullType);
-      },
+      'data.get': ({ service, collection, id }) => this.#resolveCollection(service, collection).get(id),
+      'data.query': ({ service, collection, after }) => this.#resolveCollection(service, collection).query(after),
+      'data.save': ({ service, collection, records }) => this.#resolveCollection(service, collection).save(records),
+      'data.delete': ({ service, collection, ids }) => this.#resolveCollection(service, collection).delete(ids),
       'service.state': ({ service, state }) => this.#resolveService(service).receiveState(state),
       log: ({ service, level, text }) => console.log(`[${this.id}] ${service} ${level}: ${text}`),
     };

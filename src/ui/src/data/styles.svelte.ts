@@ -1,3 +1,5 @@
+import { ASSETS_ADDRESS } from '#protocol/address.ts';
+
 // The stylesheet with the chosen theme and the user's CSS. index.html loads it before the page shows
 
 // Goes up when the page has new styles, for what reads them
@@ -28,7 +30,7 @@ export function reloadPluginStyles() {
   const old = document.querySelector<HTMLLinkElement>('#plugin-styles');
   if (!old) return;
   const link = old.cloneNode() as HTMLLinkElement;
-  link.href = `/assets/plugins.css?${Date.now()}`;
+  link.href = `${ASSETS_ADDRESS}/plugins.css?${Date.now()}`;
   old.removeAttribute('id');
   // Not before, or its widgets would show without styles for a moment
   link.addEventListener('load', () => old.remove());
@@ -40,7 +42,7 @@ export function reloadStyles() {
   const old = findLink();
   if (!old) return endPreview();
   const link = old.cloneNode() as HTMLLinkElement;
-  link.href = `/assets/theme.css?${Date.now()}`;
+  link.href = `${ASSETS_ADDRESS}/theme.css?${Date.now()}`;
   old.removeAttribute('id');
   const finish = () => {
     // Not before, or the page would show without a theme for a moment

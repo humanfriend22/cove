@@ -1,8 +1,9 @@
 import { glob, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { defineConfig, runnerImport } from 'vite-plus';
-import type { Manifest } from '#core/manifest.ts';
-import { COVE_BUILD_DIR, COVE_MINOR_VERSION, isPluginVersion } from '#core/env.ts';
+import { COVE_BUILD_DIR, COVE_MINOR_VERSION } from '#core/env.ts';
+import type { Manifest } from '#core/plugin.ts';
+import { isPluginVersion } from '#core/utils.ts';
 import type { PageDefinition, WidgetDefinition } from '#sdk/client/define.ts';
 import type { Plugin } from '#sdk/server/define.ts';
 import { refuseUnsharedPlugin, SHARED } from './shared.ts';

@@ -10,10 +10,10 @@
   <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
 {/snippet}
 
-<AddPanel title="Add a page" path="/settings/pages" {header}>
+<AddPanel title="Add a page" path="/cove/settings/pages" {header}>
   {#if matches('Your own Dashboard', search)}
     <h3 class="subheading">Your own</h3>
-    <AddItem path="/settings/pages/new/dashboard" label="Dashboard" text="A grid of cards" />
+    <AddItem path="/cove/settings/pages/new/dashboard" label="Dashboard" text="A grid of cards" />
   {/if}
   {#if cove.loaded}
     {#await request('page.types', null) then plugins}
@@ -22,7 +22,7 @@
         {#if found.length}
           <h3 class="subheading">{label}</h3>
           {#each found as page (page.id)}
-            <AddItem path="/settings/pages/new/{id}/{page.id}" label={page.label} text={page.description} />
+            <AddItem path="/cove/settings/pages/new/{id}/{page.id}" label={page.label} text={page.description} />
           {/each}
         {/if}
       {/each}

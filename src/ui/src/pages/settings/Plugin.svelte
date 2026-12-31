@@ -15,12 +15,12 @@
   import { router } from '../../router.ts';
 
   const BACK = {
-    path: '/settings/plugins',
+    path: '/cove/settings/plugins',
     label: 'Install a plugin',
     phoneLabel: 'Plugins',
   } as const;
 
-  const { route }: RouteProps<'/settings/plugins/:id'> = $props();
+  const { route }: RouteProps<'/cove/settings/plugins/:id'> = $props();
   const id = $derived(route.params.id);
   const installed = $derived(findPlugin(id));
   // Those in the store are the ones that are not installed

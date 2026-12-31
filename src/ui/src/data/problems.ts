@@ -37,5 +37,5 @@ export function findWorstProblem(services: ServiceInfo[], includeWaiting = false
     isWaiting && state.message
       ? `${label} is ${state.message.replace('Waiting', 'waiting')}`
       : `${label} ${STATUS_TEXT[state.status]}`;
-  return { text, path: `/settings/services/${id}` };
+  return { text, path: `/cove/settings/services/${id}` };
 }

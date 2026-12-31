@@ -1,0 +1,44 @@
+name: Image
+
+on:
+  # push:
+  #   branches: [main]
+  # release:
+  #   types: [released]
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'release' || startsWith(github.ref_name, 'v')
+    uses: ./.github/workflows/check.yml
+
+  image:
+    needs: check
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: docker build -t $IMAGE:nightly .
+      - if: github.event_name != 'release'
+        run: docker push $IMAGE:nightly
+      - if: github.event_name == 'release'
+        run: |
+          for tag in ${{ github.ref_name }} latest; do
+            docker tag $IMAGE:nightly $IMAGE:$tag
+            docker push $IMAGE:$tag
+          done

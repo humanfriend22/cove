@@ -1,0 +1,7 @@
+.git
+.agents
+.env*
+/build
+/data/*
+!/data/migrations
+**/node_modules

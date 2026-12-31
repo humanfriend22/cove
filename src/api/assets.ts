@@ -6,10 +6,14 @@ import { COVE_BUILD_DIR } from '#core/env.ts';
 import { renderIcon } from './icons.ts';
 import { Plugin } from '#core/plugin.ts';
 import { makeThemeSheet, readTheme } from '#core/theme.ts';
+import { ASSETS_ADDRESS } from '#protocol/address.ts';
 
 export const assets = new Hono();
 
-assets.get('/cove/*', serveStatic({ root: COVE_BUILD_DIR, rewriteRequestPath: path => path.replace('/assets', '') }));
+assets.get(
+  '/cove/*',
+  serveStatic({ root: COVE_BUILD_DIR, rewriteRequestPath: path => path.replace(ASSETS_ADDRESS, '') }),
+);
 
 assets.get('/icons/:name', c => {
   const icon = renderIcon(c.req.param('name'));
@@ -19,10 +23,10 @@ assets.get('/icons/:name', c => {
 assets.get('/plugins.css', c => {
   const imports = Plugin.list()
     // A plugin without styles has no such file
-    .filter(({ id }) => existsSync(join(Plugin.folder, id, 'ui/style.css')))
+    .filter(({ folder }) => existsSync(join(folder, 'ui/style.css')))
     .map(
       ({ id, manifest }) =>
-        `@import url('/assets/plugins/${id}/ui/style.css?v=${manifest.version}-${manifest.cove}') layer(plugins);`,
+        `@import url('${ASSETS_ADDRESS}/plugins/${id}/ui/style.css?v=${manifest.version}-${manifest.cove}') layer(plugins);`,
     );
   return c.body(imports.join('\n'), 200, { 'Content-Type': 'text/css' });
 });
@@ -33,8 +37,8 @@ assets.get('/user.css', c => c.body(readTheme().css, 200, { 'Content-Type': 'tex
 // Made for each request, because the folder is not known yet when this file is imported
 assets.get('/plugins/:id/ui/*', (c, next) =>
   serveStatic({
-    root: Plugin.folder,
-    rewriteRequestPath: path => path.replace('/assets/plugins', ''),
+    root: Plugin.root,
+    rewriteRequestPath: path => path.replace(`${ASSETS_ADDRESS}/plugins`, ''),
   })(c, next),
 );
 

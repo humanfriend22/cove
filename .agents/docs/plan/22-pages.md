@@ -10,7 +10,7 @@ Agreed and built on 2026-12-30. How: `23-pages-build.md`. What a page is for its
 
 ## Adding and changing
 
-- "Add a page" lists Dashboard, and then plugin pages by plugin. A new one is at `/settings/pages/new/:plugin/:type`.
+- "Add a page" lists Dashboard, and then plugin pages by plugin. A new one is at `/cove/settings/pages/new/:plugin/:type`.
 - One form: name, icon, address, "Show in the sidebar" and the page's settings. The same form changes it. A plugin page has no edit mode.
 - A page can be saved with a required setting empty.
 - `page.save` takes `plugin`, `type` and `settings` for a plugin page. `plugin` and `type` cannot change.

@@ -1,8 +1,5 @@
-import type { RecordData } from '#protocol/plugin.ts';
-import type { PartialRecord } from './collection.ts';
-import { CoveError } from './errors.ts';
 import type { StoredField } from './schema.ts';
-import type { CollectionWithFieldMap } from './service.ts';
+import { CoveError } from './utils.ts';
 
 function isDay(value: unknown) {
   try {
@@ -90,6 +87,8 @@ export type Value = string | number | boolean | null;
 
 export function convertValue(field: StoredField, value: Value, timezone: string) {
   if (value === null) return null;
+  // As text it would be "true", which is not a number
+  if (field.kind === 'number' && typeof value === 'boolean') return Number(value);
   const text = String(value);
   try {
     const converted = parse(field, field.kind === 'text' ? text : text.trim(), timezone);
@@ -97,24 +96,4 @@ export function convertValue(field: StoredField, value: Value, timezone: string)
   } catch {
     return null;
   }
-}
-
-export function fieldNamesToIds({ fieldMap }: CollectionWithFieldMap, { id, externalId, ...values }: RecordData) {
-  const row: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(values)) {
-    if (!Object.hasOwn(fieldMap, name)) throw new Error(`There is no field ${name}`);
-    const field = fieldMap[name];
-    if (field) row[field] = value;
-  }
-  if (id !== undefined) row.id = id;
-  if (externalId !== undefined) row.externalId = externalId;
-  return row as PartialRecord;
-}
-
-export function fieldIdsToNames({ fieldMap }: CollectionWithFieldMap, row: RecordData) {
-  return {
-    id: row.id,
-    externalId: row.externalId,
-    ...Object.fromEntries(Object.entries(fieldMap).map(([name, field]) => [name, field && row[field]])),
-  } as RecordData;
 }

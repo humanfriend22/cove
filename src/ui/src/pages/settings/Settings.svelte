@@ -11,17 +11,17 @@
 
   const links = $derived([
     {
-      path: '/settings/services',
+      path: '/cove/settings/services',
       label: 'Services',
       badge: problems && { text: countOf(problems, 'problem'), color: 'warning' },
     },
-    { path: '/settings/pages', label: 'Pages' },
+    { path: '/cove/settings/pages', label: 'Pages' },
     {
-      path: '/settings/plugins',
+      path: '/cove/settings/plugins',
       label: 'Plugins',
       badge: updates && { text: countOf(updates, 'update'), color: 'updates' },
     },
-    { path: '/settings/theme', label: 'Theme' },
+    { path: '/cove/settings/theme', label: 'Theme' },
   ]);
 </script>
 

@@ -154,7 +154,7 @@ export interface ServiceValues {
 }
 
 // What the user fills in for a field
-export type FieldValues = Pick<Field, 'kind' | 'choices'> & { label: string };
+export type FieldValues = Pick<Field, 'kind'> & { label: string; choices?: readonly string[] | undefined };
 
 export type FieldInfo = FieldValues & { id: string };
 

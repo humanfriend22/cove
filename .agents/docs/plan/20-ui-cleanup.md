@@ -43,4 +43,4 @@ Parts of single screens have their own, such as `.sidebar`, `.card`, `.dashboard
 
 ## Themes
 
-`src/ui/src/themes/` has `light.css`, `harbour.css` and `ink.css`, made from `../design/tokens/`. They are picked in Settings, where the user's CSS is too (`06-ui.md`).
+`themes/` has `light.css`, `harbour.css` and `ink.css`, made from `../design/tokens/`. They are picked in Settings, where the user's CSS is too (`06-ui.md`).

@@ -1,6 +1,7 @@
 import type { PageDefinition, WidgetDefinition } from '@cove/sdk/client';
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
+import { ASSETS_ADDRESS } from '#protocol/address.ts';
 import type { ServiceInfo, WidgetInfo } from '#protocol/browser.ts';
 import { OWN_WIDGETS, PICTURE_WIDGET } from '#protocol/widgets.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
@@ -53,7 +54,7 @@ function findPluginFile<T>(plugin: string, path: string) {
   const found = findPlugin(plugin);
   if (!found || describePluginProblem(plugin)) return null;
   // With its version and Cove, or an open page would keep the file from before an update
-  const address = `/assets/plugins/${plugin}/ui/${path}.js?v=${found.version}-${found.cove}`;
+  const address = `${ASSETS_ADDRESS}/plugins/${plugin}/ui/${path}.js?v=${found.version}-${found.cove}`;
   if (!requested.has(address)) {
     requested.add(address);
     void loadFile(address);

@@ -16,5 +16,5 @@
 </script>
 
 {#if cove.loaded && !first}
-  <Empty title="Cove has no pages yet" action={{ label: 'Add a page', path: '/settings/pages/new' }} />
+  <Empty title="Cove has no pages yet" action={{ label: 'Add a page', path: '/cove/settings/pages/new' }} />
 {/if}

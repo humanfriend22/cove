@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { COVE_BUILD_DIR, COVE_MINOR_VERSION } from '#core/env.ts';
-import type { Manifest } from '#core/manifest.ts';
+import type { Manifest } from '#core/plugin.ts';
 import type { StoreEntry } from '#core/store.ts';
 
 const { GITHUB_ACTIONS, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;

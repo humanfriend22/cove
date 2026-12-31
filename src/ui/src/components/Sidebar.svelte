@@ -100,10 +100,10 @@
       </Tooltip.Root>
     </Tooltip.Provider>
   {/if}
-  {@render link('/collections', 'Collections', 'database')}
+  {@render link('/cove/collections', 'Collections', 'database')}
   {const hasUpdates = $derived(listUpdates().length > 0)}
   {@render link(
-    '/settings',
+    '/cove/settings',
     hasUpdates ? 'Settings, plugins can be updated' : 'Settings',
     'sliders-horizontal',
     false,

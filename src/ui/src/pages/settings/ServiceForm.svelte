@@ -1,6 +1,6 @@
 <script lang="ts" module>
   export const BACK = {
-    path: '/settings/services',
+    path: '/cove/settings/services',
     label: 'Add a service',
     phoneLabel: 'Services',
   } as const;

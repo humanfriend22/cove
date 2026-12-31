@@ -1,3 +1,4 @@
+import { API_ADDRESS } from '#protocol/address.ts';
 import type {
   AppState,
   ClientToCore,
@@ -103,7 +104,7 @@ export function follow(topic: Topic) {
 }
 
 export function connect(collectionHandlers: CollectionHandlers) {
-  const socket = new WebSocket('/api/socket');
+  const socket = new WebSocket(`${API_ADDRESS}/socket`);
   const connection: Connection = {
     get connected() {
       return socket.readyState === WebSocket.OPEN;

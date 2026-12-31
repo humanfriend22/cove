@@ -1,23 +1,22 @@
 import { isDeepStrictEqual } from 'node:util';
 import { and, asc, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { getTableConfig, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { Field, SavedCollection, Shape } from '#sdk/builders/index.ts';
-import type { CollectionRecord } from '#protocol/browser.ts';
+import type { SavedCollection, Shape } from '#sdk/builders/index.ts';
+import type { CollectionRecord, FieldValues } from '#protocol/browser.ts';
+import type { RecordData } from '#protocol/plugin.ts';
 import { db, type Database } from './db.ts';
 import { collections, type StoredField } from './schema.ts';
-import { CoveError } from './errors.ts';
+import { assertLabel, CoveError, createChangeEvent, createId } from './utils.ts';
 import { normalizeValue, convertValue, type Value } from './values.ts';
-import { createChangeEvent, createId, dedupe } from './utils.ts';
 
-function buildStoredField(name: string, { kind, label = name, choices }: Field): StoredField {
+function buildStoredField({ label, kind, choices }: FieldValues): StoredField {
   const id = createId('f');
-  return { id, column: id, label, kind, ...(choices && { choices }) };
+  return { id, column: id, label, kind, choices };
 }
 
-// The most one query returns
 const BATCH = 200;
 
-const COLUMNS = {
+const COLUMN_TYPES = {
   text: (name: string) => text(name),
   number: (name: string) => real(name),
   boolean: (name: string) => integer(name, { mode: 'boolean' }),
@@ -40,7 +39,7 @@ function describeTable(id: string, fields: StoredField[], externalIdColumn?: str
     deletedBy: text(),
     ...(externalIdColumn && { externalId: text(externalIdColumn) }),
     // turns into Record<id, ReturnType<Columns[kind]>>
-    ...Object.fromEntries(fields.map(field => [field.id, COLUMNS[field.kind](field.column)])),
+    ...Object.fromEntries(fields.map(field => [field.id, COLUMN_TYPES[field.kind](field.column)])),
   });
 }
 
@@ -57,7 +56,7 @@ const buildArrayIncludeCondition = (table: ReturnType<typeof describeTable>, ids
   sql`${table.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`;
 
 // Values by field id. externalId is the service's own id for the record
-export type PartialRecord = { id?: number; externalId?: string } & Record<string, unknown>;
+type PartialRecord = { id?: number; externalId?: string } & Record<string, unknown>;
 
 // excludes externalId from comparison
 const looksSame = (before: object, after: object) =>
@@ -66,8 +65,9 @@ const looksSame = (before: object, after: object) =>
 // Records as the listener's viewer sees them, deleted ones included. By is who changed them
 type ChangeListener = (records: CollectionRecord[], by: string) => void;
 
-// When any collection is modified, with its id
-const [onDefinitionChange, announceCollectionChange] = createChangeEvent<string>();
+// When any collection is added, changed or deleted, but not for its records.
+// It affects services when a field that they use may have changed or gone
+const [onDefinitionChange, announceDefinitionChange] = createChangeEvent<{ id: string; affectsServices: boolean }>();
 export { onDefinitionChange };
 
 // The collections that saved settings point at
@@ -77,22 +77,18 @@ const findReferencedCollections = (settings: Record<string, unknown>) =>
   );
 
 /**
- *
  * @param settings settings to look through for collection references
  * @param collection only find fields that are in this collection
  * @returns field ids in a given Collection referenced in a given Settings
  */
 export function findReferencedFields(settings: Record<string, unknown>, collection: string) {
   const saved = findReferencedCollections(settings).filter(({ id }) => id === collection);
-  if (saved.length) return dedupe(saved.flatMap(({ fieldMap }) => Object.values(fieldMap)));
+  if (saved.length) return [...new Set(saved.flatMap(({ fieldMap }) => Object.values(fieldMap)))];
 }
 
-function assertLabel(label: string) {
-  if (!label.trim()) throw new CoveError('A name is needed');
-}
-function assertField({ label = '', kind, choices }: Field) {
+function assertField({ label, kind, choices }: FieldValues) {
   assertLabel(label);
-  if (!Object.hasOwn(COLUMNS, kind)) throw new CoveError(`There is no field type ${kind}`);
+  if (!Object.hasOwn(COLUMN_TYPES, kind)) throw new CoveError(`There is no field type ${kind}`);
   if (kind === 'select' && !choices?.length) throw new CoveError('A select field needs at least one choice');
 }
 
@@ -109,16 +105,18 @@ export class Collection {
 
   static create(label: string, shape: Shape): SavedCollection {
     assertLabel(label);
-    for (const [name, field] of Object.entries(shape)) assertField({ label: name, ...field });
     const id = createId('c');
-    const entries = Object.entries(shape).map(([name, field]) => [name, buildStoredField(name, field)] as const);
+    const entries = Object.entries(shape).map(
+      ([name, field]) => [name, buildStoredField({ label: name, ...field })] as const,
+    );
     const fields = entries.map(([, field]) => field);
+    for (const field of fields) assertField(field);
 
     db.transaction(tx => {
       createTable(tx, describeTable(id, fields));
       tx.insert(collections).values({ id, label, fields }).run();
     });
-    announceCollectionChange(id);
+    announceDefinitionChange({ id, affectsServices: false });
 
     return { id, fieldMap: Object.fromEntries(entries.map(([name, field]) => [name, field.id])) };
   }
@@ -149,7 +147,7 @@ export class Collection {
       tx.run(sql`DROP TABLE ${sql.identifier(id)}`);
     });
     Collection.#opened.delete(id);
-    announceCollectionChange(id);
+    announceDefinitionChange({ id, affectsServices: true });
   }
 
   private constructor(id: string, fields: StoredField[]) {
@@ -281,41 +279,37 @@ export class Collection {
   rename(label: string) {
     assertLabel(label);
     db.update(collections).set({ label }).where(eq(collections.id, this.id)).run();
-    announceCollectionChange(this.id);
+    announceDefinitionChange({ id: this.id, affectsServices: false });
   }
 
   /// Field CRUD
 
-  addField(label: string, field: Field) {
-    assertField({ label, ...field });
-    const added = buildStoredField(label, field);
+  addField(values: FieldValues) {
+    assertField(values);
+    const added = buildStoredField(values);
     const fields = [...this.#fields, added];
     db.transaction(tx => {
       this.#addColumn(tx, added);
       this.#saveFields(tx, fields);
     });
-    this.#applyDefinition(fields);
+    this.#applyDefinition(fields, false);
     return added;
   }
 
   // Returns how many values did not fit and are now empty. They are still in the old column.
   // The timezone decides which day a moment falls on
-  updateField(fieldId: string, changes: Field, timezone: string) {
-    assertField(changes);
-    const { label, kind, choices } = changes;
+  updateField(fieldId: string, values: FieldValues, timezone: string) {
+    assertField(values);
+    const { label, kind, choices } = values;
     const { oldColumns = [], ...before } = this.#fieldFor(fieldId);
     const fits = kind === before.kind && (before.choices ?? []).every(choice => choices?.includes(choice));
-    const old = {
-      column: before.column,
-      kind: before.kind,
-      ...(before.choices && { choices: before.choices }),
-    };
+    const old = { column: before.column, kind: before.kind, choices: before.choices };
     const changed: StoredField = {
       id: fieldId,
       column: fits ? before.column : `${fieldId}_${oldColumns.length + 2}`,
-      label: label!,
+      label,
       kind,
-      ...(choices && { choices }),
+      choices,
       oldColumns: fits ? oldColumns : [...oldColumns, old],
     };
     const fields = this.#fields.map(field => (field.id === fieldId ? changed : field));
@@ -325,7 +319,7 @@ export class Collection {
       this.#saveFields(tx, fields);
       return lost;
     });
-    this.#applyDefinition(fields);
+    this.#applyDefinition(fields, true);
     return lost;
   }
 
@@ -334,7 +328,7 @@ export class Collection {
     this.#fieldFor(fieldId);
     const fields = this.#fields.filter(({ id }) => id !== fieldId);
     this.#saveFields(db, fields);
-    this.#applyDefinition(fields);
+    this.#applyDefinition(fields, true);
   }
 
   // Fills the field's new column from its current one. Returns how many values did not fit
@@ -404,11 +398,71 @@ export class Collection {
     tx.update(collections).set({ fields }).where(eq(collections.id, this.id)).run();
   }
 
-  #applyDefinition(fields: StoredField[]) {
+  #applyDefinition(fields: StoredField[], affectsServices: boolean) {
     this.#fields = fields;
     for (const by of this.#tables.keys()) {
       this.#tables.set(by, describeTable(this.id, fields, by === 'user' ? undefined : by));
     }
-    announceCollectionChange(this.id);
+    announceDefinitionChange({ id: this.id, affectsServices });
+  }
+}
+
+// A collection as the services of one type see it, with their own field names and record ids
+export class LinkedCollection {
+  readonly #collection: Collection;
+  readonly #serviceType: string;
+  // The service's field names, with the id of the field chosen for each.
+  // One that was not chosen is null: it reads empty and is not saved
+  readonly #fieldMap: Record<string, string | null>;
+
+  constructor(collection: Collection, serviceType: string, fieldMap: Record<string, string | null>) {
+    collection.linkServiceType(serviceType);
+    this.#collection = collection;
+    this.#serviceType = serviceType;
+    this.#fieldMap = fieldMap;
+  }
+
+  get(id: number) {
+    const record = this.#collection.get(id, this.#serviceType);
+    return record && this.#toNames(record);
+  }
+
+  query(after?: number) {
+    const { records } = this.#collection.query(this.#serviceType, { after });
+    return records.map(record => this.#toNames(record));
+  }
+
+  save(records: RecordData[]) {
+    const changes = records.map(record => this.#toFieldIds(record));
+    return this.#collection.save(changes, this.#serviceType).map(record => this.#toNames(record));
+  }
+
+  delete(ids: number[]) {
+    this.#collection.delete(ids, this.#serviceType);
+  }
+
+  // Not called for what services of this type changed themselves
+  onChange(listener: (records: RecordData[]) => void) {
+    return this.#collection.onRecordsChange(this.#serviceType, (records, by) => {
+      if (by === this.#serviceType) return;
+      listener(records.map(record => ({ ...this.#toNames(record), deleted: record.deletedBy !== null })));
+    });
+  }
+
+  #toFieldIds({ id, externalId, ...values }: RecordData) {
+    const record: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(values)) {
+      if (!Object.hasOwn(this.#fieldMap, name)) throw new Error(`There is no field ${name}`);
+      const field = this.#fieldMap[name];
+      if (field) record[field] = value;
+    }
+    if (id !== undefined) record.id = id;
+    if (externalId !== undefined) record.externalId = externalId;
+    return record as PartialRecord;
+  }
+
+  #toNames(record: RecordData): RecordData {
+    const values = Object.entries(this.#fieldMap).map(([name, field]) => [name, field && record[field]]);
+    return { id: record.id, externalId: record.externalId, ...Object.fromEntries(values) };
   }
 }

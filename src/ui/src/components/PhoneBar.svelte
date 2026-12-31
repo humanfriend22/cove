@@ -16,11 +16,11 @@
 
   // The first one that the address is in counts. Settings starts with its services
   const SECTIONS = [
-    { path: '/collections', title: 'Collections' },
-    { path: '/settings/pages', title: 'Pages' },
-    { path: '/settings/theme', title: 'Theme' },
-    { path: '/settings/plugins', title: 'Plugins' },
-    { path: '/settings', title: 'Services' },
+    { path: '/cove/collections', title: 'Collections' },
+    { path: '/cove/settings/pages', title: 'Pages' },
+    { path: '/cove/settings/theme', title: 'Theme' },
+    { path: '/cove/settings/plugins', title: 'Plugins' },
+    { path: '/cove/settings', title: 'Services' },
   ];
   const section = $derived(SECTIONS.find(({ path }) => `${pathname}/`.startsWith(`${path}/`)));
   const page = $derived(cove.pages.find(({ path }) => path === pathname));

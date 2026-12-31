@@ -4,7 +4,7 @@
   import { cove, request } from '../../data/cove.svelte.ts';
   import PageForm, { BACK } from './PageForm.svelte';
 
-  const { route }: RouteProps<'/settings/pages/:id'> = $props();
+  const { route }: RouteProps<'/cove/settings/pages/:id'> = $props();
   const id = $derived(route.params.id);
   const page = $derived(cove.pages.find(page => page.id === id));
 

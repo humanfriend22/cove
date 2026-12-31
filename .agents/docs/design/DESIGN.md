@@ -116,10 +116,10 @@ The values are in `tokens/cove-dark.css`. Names are shadcn's, plus `--success`, 
 | What | Address |
 |---|---|
 | `/` | goes to the first page in the sidebar, without adding a step to Back. With none there, to the first other page. With no pages at all, it shows "Cove has no pages yet" |
-| a category in Settings | `/settings/services` |
-| an open service, page or plugin | `/settings/services/s_ab12` |
-| adding a service | `/settings/services/new/canvas/account` |
-| a collection | `/collections/c_ab12` |
+| a category in Settings | `/cove/settings/services` |
+| an open service, page or plugin | `/cove/settings/services/s_ab12` |
+| adding a service | `/cove/settings/services/new/canvas/account` |
+| a collection | `/cove/collections/c_ab12` |
 | a dashboard or document being edited | `/school?edit` |
 
 In memory only: the selected widget, the open field, search text, and changes that are not saved yet. Leaving edit mode with unsaved changes asks first.
@@ -506,7 +506,7 @@ Checked in the source of version 2.24.3.
 
 - [Owner] Icons and their search words both come from `lucide-static` (1.96.0: 2,212 icons). The server draws the icons from its `icon-nodes.json`.
 - The search words are in the icon picker, built on 2026-12-28: only `tags.json` (626 kB, 82 kB compressed), taken when Cove is built. The whole package is 78 MB, so it stays out of the Docker image: the server build includes only `icon-nodes.json`. Load the words only when the picker opens.
-- An icon is drawn with `<svg viewBox="0 0 24 24"><use href="/assets/icons/house#icon" /></svg>`, so it takes the colour of the text around it. For this, `renderIcon` in `src/api/icons.ts` has to give its `<svg>` the id `icon`, and use the thinner line. Both are done, and it works in Chrome; Safari is not tried yet.
+- An icon is drawn with `<svg viewBox="0 0 24 24"><use href="/cove/assets/icons/house#icon" /></svg>`, so it takes the colour of the text around it. For this, `renderIcon` in `src/api/icons.ts` has to give its `<svg>` the id `icon`, and use the thinner line. Both are done, and it works in Chrome; Safari is not tried yet.
 - Some icons were renamed: `triangle-alert` is now `triangle-exclamation-point`, `trash-2` is `trash`. `renderIcon` only knows the current names, so if Lucide renames an icon, a page that uses it shows no icon until another is chosen.
 - Icons in the design: `panel-left`, `house`, `database`, `sliders-horizontal`, `triangle-exclamation-point`, `loader-circle`, `circle-x`, `pencil`, `plus`, `x`, `trash`, `plug`, `grip-vertical`, `columns-3-cog`, `chevron-down`, `menu`, `arrow-up`, `arrow-down`, `check`; types: `type`, `hash`, `square-check`, `calendar`, `calendar-clock`, `list`; documents: `heading-1`, `heading-2`, `list-ordered`, `list-checks`, `quote`, `minus`, `bold`, `italic`, `link`.
 

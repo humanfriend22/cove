@@ -1,12 +1,10 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { Layouts } from '#protocol/browser.ts';
-import type { Field } from '#sdk/builders/index.ts';
+import type { FieldInfo, Layouts } from '#protocol/browser.ts';
 
 type Settings = Record<string, unknown>;
 
 export const plugins = sqliteTable('plugins', {
   id: text().primaryKey(),
-  version: text().notNull(),
   enabled: integer({ mode: 'boolean' }).notNull().default(true),
 });
 
@@ -20,11 +18,9 @@ export const services = sqliteTable('services', {
   settings: text({ mode: 'json' }).$type<Settings>().notNull(),
 });
 
-// A field description stored in the "fields" table; no external ids
-export interface StoredField extends Pick<Field, 'kind' | 'choices'> {
-  id: string;
+// A field as it is stored in its collection's row
+export interface StoredField extends FieldInfo {
   column: string;
-  label: string;
   // Left by type changes, oldest first, so a change can be undone
   oldColumns?: Pick<StoredField, 'column' | 'kind' | 'choices'>[];
 }
@@ -33,8 +29,6 @@ export const collections = sqliteTable('collections', {
   id: text().primaryKey(),
   label: text().notNull(),
   fields: text({ mode: 'json' }).$type<StoredField[]>().notNull(),
-  // Ids of the fields that decide whether two records are shown as one
-  dedupeBy: text({ mode: 'json' }).$type<string[]>().notNull().default([]),
 });
 
 // A page the user built has no plugin or type
@@ -65,15 +59,6 @@ export const widgets = sqliteTable('widgets', {
   // Null when the author's is used
   label: text(),
   settings: text({ mode: 'json' }).$type<Settings>().notNull().default({}),
-});
-
-export const automations = sqliteTable('automations', {
-  id: text().primaryKey(),
-  label: text().notNull(),
-  enabled: integer({ mode: 'boolean' }).notNull().default(true),
-  trigger: text({ mode: 'json' }).$type<unknown>().notNull(),
-  condition: text({ mode: 'json' }).$type<unknown>(),
-  actions: text({ mode: 'json' }).$type<unknown[]>().notNull(),
 });
 
 export const config = sqliteTable('config', {

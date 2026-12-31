@@ -4,7 +4,7 @@
   import { cove, request } from '../../data/cove.svelte.ts';
   import PageForm, { BACK } from './PageForm.svelte';
 
-  const { route }: RouteProps<'/settings/pages/new/:plugin/:type'> = $props();
+  const { route }: RouteProps<'/cove/settings/pages/new/:plugin/:type'> = $props();
   const { plugin, type } = $derived(route.params);
 </script>
 

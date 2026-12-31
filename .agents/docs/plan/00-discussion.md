@@ -102,7 +102,7 @@ What replaced it (the owner's idea, agreed):
 
 ## Addresses and page slugs
 
-- **`/api` for data and pages at `/`** was the owner's idea. Files moved under `/assets`, so that a page can be called `plugins`.
+- **`/api` for data and pages at `/`** was the owner's idea. Files moved under `/assets`, so that a page can be called `plugins`. On 2026-12-31 both moved under `/cove`, and so did Settings and Collections, also the owner's idea, so that pages can use every other address.
 - **A stored slug that survives renaming** was suggested. The owner first preferred making it from a label with limited characters, then a label with an optional slug, which also lets the label be any text.
 - **WebSockets** were looked at again. They would keep answers and updates in order, and avoid the limit of about 6 connections without HTTPS. SSE with ordinary requests stayed: a request already has an answer, the browser reconnects by itself, and Node needs no library.
 - **WebSockets were chosen after all**, on 2026-12-27. The owner found the code for a page's stream too complicated. It was, because the 6-connection limit meant packing everything a page needs into one stream. With one WebSocket the browser asks for each thing by itself. HTTP is easier to debug and for other programs to use, but those would need a separate, stable API anyway.
@@ -187,6 +187,8 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 **After releasing (2026-12-30):** the scripts and workflows are written (`07-distribution.md`); the owner still has to enable Pages (source: GitHub Actions) and push. Next, the owner wants to clean up, finish the SDK and write a proper test plugin.
 
 **Done on 2026-12-30:** plugin pages, with a weather plugin that has one (`22-pages.md`, `23-pages-build.md`). `useStream` and `usePlace` are put off. Next is not chosen. `tests/` and `plugins/demo` are deleted, so `mise run seed` and what is said below about the seed and the tests no longer hold.
+
+**Done on 2026-12-31:** `src/core/` was reviewed and cleaned up by Claude, on the owner's request: 15 files became 11, with the new classes `LinkedCollection`, `Page` and `Release` (`12-core.md`). The unused `automations` table, `dedupeBy` and `plugins.version` were dropped. What the browser sends and gets did not change.
 
 ### What works now
 

@@ -11,7 +11,7 @@
 
   const { children, route }: LayoutProps = $props();
 
-  const PATH = '/settings/pages';
+  const PATH = '/cove/settings/pages';
   const shown = $derived(cove.pages.filter(({ inSidebar }) => inSidebar));
   const hidden = $derived(cove.pages.filter(({ inSidebar }) => !inSidebar));
 

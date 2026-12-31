@@ -1,10 +1,11 @@
 import { join } from 'node:path';
 import { defineConfig, type ProxyOptions } from 'vite-plus';
 import { COVE_BUILD_DIR } from '#core/env.ts';
+import { ASSETS_ADDRESS } from '#protocol/address.ts';
 import { buildImportMapPlugin, SHARED } from '../../tools/build/shared.ts';
 import { sveltePlugin } from '../../tools/build/svelte.ts';
 
-const BASE = '/assets/cove/';
+const BASE = `${ASSETS_ADDRESS}/cove/`;
 
 // When Cove stops, Vite would leave streams open or answer 500, and the browser would never reconnect.
 // Closing the connection is what the browser sees without Vite
@@ -22,7 +23,7 @@ const proxy: ProxyOptions = {
 export default defineConfig(({ command }) => ({
   plugins: [sveltePlugin(), buildImportMapPlugin(BASE)],
   base: command === 'build' ? BASE : '/',
-  server: { proxy: { '^/(api|assets)/': proxy } },
+  server: { proxy: { '^/cove/(api|assets)/': proxy } },
   optimizeDeps: { include: SHARED.filter(name => !name.startsWith('@cove/')) },
   build: {
     outDir: join(COVE_BUILD_DIR, 'cove'),
