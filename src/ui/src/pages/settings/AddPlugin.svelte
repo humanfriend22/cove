@@ -6,14 +6,12 @@
 
   let search = $state('');
   const available = $derived(cove.plugins?.available ?? []);
-  const found = $derived(
-    available.filter(({ label, description }) => matches(`${label} ${description}`, search)),
-  );
+  const found = $derived(available.filter(({ label, description }) => matches(`${label} ${description}`, search)));
 
   const task = new Task();
-  const check = () => task.run(() => request('plugin.check', null));
+  const checkStore = () => task.run(() => request('plugin.check', null));
   $effect(() => {
-    if (cove.connected) void check();
+    if (cove.connected) void checkStore();
   });
 </script>
 
@@ -25,17 +23,13 @@
   {#if cove.plugins?.problem}
     <p>{cove.plugins.problem}</p>
     <div class="try-again">
-      <button type="button" onclick={check} disabled={task.isBusy}>Try again</button>
+      <button type="button" onclick={checkStore} disabled={task.isBusy}>Try again</button>
     </div>
   {/if}
   {#if found.length}
     <h3 class="subheading">Available</h3>
     {#each found as { id, label, description, needsCove } (id)}
-      <AddItem
-        path="/settings/plugins/new/{id}"
-        {label}
-        text={needsCove ? `Needs Cove ${needsCove}` : description}
-      />
+      <AddItem path="/settings/plugins/{id}" {label} text={needsCove ? `Needs Cove ${needsCove}` : description} />
     {/each}
   {:else if available.length}
     <p>No plugin has this in its name.</p>

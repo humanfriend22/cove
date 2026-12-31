@@ -10,8 +10,8 @@ export const {
   COVE_ROOT = join(import.meta.dirname, '../..'),
   COVE_BUILD_DIR = join(COVE_ROOT, 'build'),
   COVE_DATA_DIR = join(COVE_ROOT, 'data'),
-  COVE_PLUGINS_DIR = join(COVE_DATA_DIR, 'plugins'),
+  COVE_PLUGINS_DIR = join(COVE_BUILD_DIR, 'plugins'),
   COVE_PLUGINS_INDEX = process.env.NODE_ENV === 'production'
     ? 'https://humanfriend22.github.io/cove/plugins.json'
-    : join(COVE_ROOT, 'plugins/plugins.json'),
+    : join(COVE_BUILD_DIR, 'pages/plugins.json'),
 } = process.env;

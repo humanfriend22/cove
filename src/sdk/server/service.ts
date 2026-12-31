@@ -15,11 +15,7 @@ type Methods = Record<string, (...args: any[]) => Promise<unknown>>;
 type Internal = Record<string, unknown>;
 
 // Fields, secrets and choices. What a service or collection becomes differs between a service and a widget
-export type PlainValueOf<S> = S extends SecretSetting
-  ? string
-  : S extends Field<infer T>
-    ? T
-    : never;
+export type PlainValueOf<S> = S extends SecretSetting ? string : S extends Field<infer T> ? T : never;
 
 export type UndefinedIfOptional<S> = S extends { optional?: true } ? undefined : never;
 
@@ -32,9 +28,7 @@ type ValueOf<S> =
 
 // Collections are left out: a service reaches them through data
 export type SettingsOf<S extends Settings> = {
-  readonly [K in keyof S as S[K] extends CollectionSetting ? never : K]:
-    | ValueOf<S[K]>
-    | UndefinedIfOptional<S[K]>;
+  readonly [K in keyof S as S[K] extends CollectionSetting ? never : K]: ValueOf<S[K]> | UndefinedIfOptional<S[K]>;
 };
 
 // externalId is null when this service does not know the record
@@ -46,16 +40,11 @@ export interface ServiceCollection<S extends Shape> {
   query(options?: { after?: number | undefined }): Promise<ServiceRecord<S>[]>;
   save(records: (Partial<RecordOf<S>> & { externalId?: string })[]): Promise<ServiceRecord<S>[]>;
   delete(ids: number[]): Promise<void>;
-  on(
-    event: 'change',
-    handler: (records: (ServiceRecord<S> & { deleted: boolean })[]) => unknown,
-  ): void;
+  on(event: 'change', handler: (records: (ServiceRecord<S> & { deleted: boolean })[]) => unknown): void;
 }
 
 export type DataOf<S extends Settings> = {
-  readonly [
-    K in keyof S as S[K] extends CollectionSetting ? K : never
-  ]: S[K] extends CollectionSetting<infer C>
+  readonly [K in keyof S as S[K] extends CollectionSetting ? K : never]: S[K] extends CollectionSetting<infer C>
     ? ServiceCollection<C> | UndefinedIfOptional<S[K]>
     : never;
 };

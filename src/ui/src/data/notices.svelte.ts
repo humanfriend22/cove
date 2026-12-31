@@ -28,3 +28,14 @@ export function showError(text: string) {
   dismiss();
   notices.current = { text, isError: true };
 }
+
+// For what has no form of its own that can show an error. Says whether it worked
+export async function tryOrShowError(work: () => Promise<unknown>) {
+  try {
+    await work();
+    return true;
+  } catch (error) {
+    showError((error as Error).message);
+    return false;
+  }
+}

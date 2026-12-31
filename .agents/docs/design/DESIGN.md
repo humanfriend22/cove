@@ -129,7 +129,7 @@ In memory only: the selected widget, the open field, search text, and changes th
 **Files:** every desktop screen; `dashboard-icon-menu`.
 
 - A 56px bar on the left with a line on its right. 8px padding, 40x40 buttons, 4px apart, 18px icons with a 1.75 stroke.
-- From the top: a button that expands it, one icon per page, then empty space, then running jobs (only while there are any), a warning icon (only while a service has a problem), Collections, Settings.
+- From the top: a button that expands it, with the connection to Cove on or beside it (`../plan/06-ui.md`), one icon per page, then empty space, then running jobs (only while there are any), a warning icon (only while a service has a problem), Collections, Settings.
 - The current page has the `--accent` background and `--accent-foreground` icon.
 - Hovering an icon shows nothing [Owner], except the warning icon, whose tooltip says what is wrong [Owner]. The names show when the sidebar is widened, and in the right-click menu.
 - Expanding shows the names and pushes the page aside, as in the plan. It was only drawn in the rejected direction B (`history/direction-b-home.png`): 216px wide, same order.
@@ -144,7 +144,6 @@ In memory only: the selected widget, the open field, search text, and changes th
 | Page | Items |
 |---|---|
 | dashboard | Edit layout; Name, icon and address |
-| document | Edit (or "Done editing"); Name, icon and address |
 | plugin page | Name, icon and address |
 
 - "Edit layout" is a link to the page's address with `?edit`, so it also works from another page.
@@ -309,7 +308,7 @@ A page of text with widgets between paragraphs.
 
 ### Layout
 
-- The list of collections on the left (200px): a search box, the collections, then "New collection". No record counts beside them for now (agreed on 2026-12-28).
+- The list of collections on the left (256px): the actions, a line, a search box, then the collections. No record counts beside them for now (agreed on 2026-12-28).
 - The table fills the rest. The right sidebar is closed until it is needed.
 - [Owner] **The page never scrolls.** A long table scrolls inside its own box, and a short one ends where its rows end.
 - [Owner] **The toolbar is its own box** at the bottom of the screen, 12px below the table's space: New record, Edit fields, and at the right end Show deleted.
@@ -317,8 +316,8 @@ A page of text with widgets between paragraphs.
 ### Table
 
 - Rows and header 44px high, 14px side padding, lines between columns too. The header stays in view.
-- Widths: yes/no 88, number 100, date 124, date and time 164, choice 140. Text shares the rest, at least 190. When it does not fit, the table scrolls sideways.
-- Numbers are on the right. Dates are shown as saved (`2027-01-12`).
+- Every column is 144px, which fits a date and its edit button [Owner]. When they do not fit, the table scrolls sideways.
+- Everything is at the left [Owner]. Dates are shown as saved (`2027-01-12`).
 - A column filled by a service has a plug icon. Hovering says which service, and that changes may be overwritten.
 - The last column (48px) holds the delete icon, shown when hovering the row. It stays in view when scrolling sideways.
 - [Owner] No sorting for now. Clicking a column header does nothing, so that the click is free for sorting later. [Design]
@@ -339,7 +338,7 @@ A page of text with widgets between paragraphs.
 ### Fields
 
 - [Owner] In the right sidebar. The toolbar button is highlighted while it is open.
-- **Edit collection:** its name, the fields (icon for the type, plug icon if a service fills it; no reordering for now, agreed on 2026-12-28), and "Add a field" with the six types: Text, Number, Yes or no, Date, Date and time, Choice.
+- **Edit collection:** its name, the fields (icon for the type, plug icon if a service fills it; no reordering for now, agreed on 2026-12-28), and "Add a field" with the six types: Text, Number, Yes or no, Date, Datetime, Choice.
 - **One field:** click it in that list. Its name, type, and for Choice the list of choices. If a service fills it, that is said here.
 - **Changing a type:** values that do not fit show as empty, and the form says how many. Changing it back brings them back.
 - A field that becomes a Choice starts with the different values it already has, up to 20. [Design]
@@ -377,11 +376,11 @@ A page of text with widgets between paragraphs.
 
 - Two lists: "In the sidebar" (drag, or arrow keys, to reorder; the icons in the sidebar move along) and "Not in the sidebar".
 - Rows 48px high: icon, name, address.
-- [Owner asked for a better way to show the type] Dashboards have no label. Others have a small outlined tag: "Document", or the plugin's name for a plugin page. [Design]
-- The form: name, icon, address, "Show in the sidebar", and for documents "Open ready to edit".
+- [Owner asked for a better way to show the type] Dashboards have no label. A plugin page has a small outlined tag with the plugin's name. [Design]
+- The form: name, icon, address, "Show in the sidebar", and the settings of a plugin page.
 - The address input is empty and shows the one made from the name.
 - **Icon:** a search box and a grid of six per row. The current icon is first. Without a search it shows 18, with one up to 30. Searching also looks at Lucide's tags, so "dog" finds the paw print.
-- Adding: Dashboard and Document, each with a line of explanation, then plugin pages by plugin.
+- Adding: a search box, Dashboard, then plugin pages by plugin, each with a line of explanation.
 
 ### Plugins
 
@@ -405,7 +404,7 @@ A page of text with widgets between paragraphs.
 
 | What happened | What shows |
 |---|---|
-| Cove cannot be reached | a `--warning` bar across the top, with the time of the data and "Try now". The saved page stays, and every input and button is disabled. It goes away by itself |
+| Cove cannot be reached | the connection's icon in the sidebar turns red. The page stays as it was, and a save fails with a message. It tries again every second |
 | something that can be undone | a message with Undo, 5 seconds |
 | saving takes over 1 second | "Saving..." in the same place |
 | a change was not saved | the input goes back, and a message with a `--destructive` border stays until closed |

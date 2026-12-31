@@ -16,12 +16,10 @@
         title={info?.label ?? details.label}
         subtitle={info && `${info.plugin.label} ${info.type.label}`}
         plugin={details.plugin}
+        type={details.type}
         definition={details.definition}
         saved={{ id, ...details }}
         state={info?.state}
-        onsave={values =>
-          request('service.save', { id, plugin: details.plugin, type: details.type, ...values })
-        }
       />
     {:catch error}
       <ServiceMessage text={error.message} />

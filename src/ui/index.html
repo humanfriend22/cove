@@ -14,8 +14,7 @@
     <link id="chosen-theme" rel="stylesheet" href="/assets/theme.css" vite-ignore />
     <script>
       // In case the user's CSS hides what is needed to change it
-      if (new URLSearchParams(location.search).has('safe-theme'))
-        document.getElementById('chosen-theme').remove();
+      if (new URLSearchParams(location.search).has('safe-theme')) document.getElementById('chosen-theme').remove();
     </script>
     <script type="module" src="/src/main.ts"></script>
   </head>

@@ -1,16 +1,13 @@
 import { svelte, type Options } from '@sveltejs/vite-plugin-svelte';
-import { normalizePath } from 'vite-plus';
 import { COVE_ROOT } from '#core/env.ts';
 
-const isPackage = (filename: string) => normalizePath(filename).split('/').includes('node_modules');
-
-// Without runes, Svelte compiles a component that uses none of them in its old mode.
-// Without rootDir, two plugins with a widget file of the same name could get the same class names, so their styles clash
 export const sveltePlugin = (options: Partial<Options> = {}) =>
   svelte({
     configFile: false,
     compilerOptions: {
-      runes: ({ filename }) => (isPackage(filename) ? undefined : true),
+      // Without this, Svelte compiles a component that uses no runes in its old mode. Packages may still need that mode
+      runes: ({ filename }) => (filename.includes('/node_modules/') ? undefined : true),
+      // Without this, widgets of two plugins with the same file name could get the same class names, so their styles clash
       rootDir: COVE_ROOT,
     },
     ...options,

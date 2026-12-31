@@ -1,10 +1,10 @@
 # Documents
 
+**Removed from Cove on 2026-12-30**, by the owner's decision: the screen, the editor, the Document and Recent documents widgets, pinning, and everything for them in core and the protocol. The code is in the owner's backup branch. This file is kept for when documents come back. Nothing in it is built now, except two parts that work without documents: the Picture widget ("Uploads") and "fill the page".
+
 Discussed on 2026-12-29. **Agreed** is what the owner said or approved. **Proposed** is Claude's, not yet confirmed.
 
 This replaces the document page type in `06-ui.md` ("Pages") and, where they differ, section 7 of `../design/DESIGN.md`.
-
-**The owner may take documents out of Cove later and make them a plugin** (said on 2026-12-30). They do not matter much to Cove as a whole, so keep new work on them small, and nothing else should depend on them.
 
 ## Why
 

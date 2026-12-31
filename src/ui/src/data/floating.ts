@@ -1,5 +1,6 @@
 // Windows that float over the page. Rule for all of Cove: two of them never overlap
 import type { Attachment } from 'svelte/attachments';
+import { NARROW_SCREEN } from './narrowScreen.ts';
 import { type Box, findPlace, type Point, type Size } from './place.ts';
 
 interface Options {
@@ -7,12 +8,10 @@ interface Options {
   start: (size: Size, screen: Size) => Point;
   // What it is dragged by. Without it, it cannot be dragged
   handle?: string;
-  // To open where it was left, also after a reload
-  name?: string;
   // Whether its lower part can be dragged off the screen, to see what is behind a high window
   canHang?: boolean;
-  // On a phone it can keep the place it has from CSS, or cover the screen and be no window
-  onPhone?: 'float' | 'docked' | 'cover';
+  // On a phone it can cover the screen, and then it is no window
+  onPhone?: 'float' | 'cover';
 }
 
 interface Window {
@@ -21,7 +20,7 @@ interface Window {
 }
 const windows: Window[] = [];
 
-const phone = matchMedia('(max-width: 48rem)');
+const phone = matchMedia(NARROW_SCREEN);
 // What stays on the screen of one that hangs
 const TITLE_HEIGHT = 64;
 
@@ -39,11 +38,11 @@ function placeAll() {
   }
 }
 
-export function floating({ start, handle, name, canHang, onPhone = 'float' }: Options): Attachment {
+export function floating({ start, handle, canHang, onPhone = 'float' }: Options): Attachment {
   return element => {
     const node = element as HTMLElement;
-    const key = name && `floating:${name}`;
-    let wanted = key && (JSON.parse(localStorage.getItem(key) ?? 'null') as Point | null);
+    // Where it was dragged to
+    let wanted: Point | undefined;
 
     function place() {
       const isFree = !phone.matches || onPhone === 'float';
@@ -56,13 +55,8 @@ export function floating({ start, handle, name, canHang, onPhone = 'float' }: Op
       const size = { width: node.offsetWidth, height: node.offsetHeight };
       const screen = { width: innerWidth, height: innerHeight };
       const others = windows.filter(other => other.node !== node).map(other => boxOf(other.node));
-      const want = { ...(wanted || start(size, screen)), ...size };
-      const { left, top } = findPlace(
-        want,
-        others,
-        screen,
-        canHang && wanted ? TITLE_HEIGHT : size.height,
-      );
+      const want = { ...(wanted ?? start(size, screen)), ...size };
+      const { left, top } = findPlace(want, others, screen, canHang && wanted ? TITLE_HEIGHT : size.height);
       node.style.left = `${left}px`;
       node.style.top = `${top}px`;
     }
@@ -82,7 +76,6 @@ export function floating({ start, handle, name, canHang, onPhone = 'float' }: Op
         node.onpointermove = node.onlostpointercapture = null;
         // Where it is, and not where the pointer went
         wanted = { left: parseFloat(node.style.left), top: parseFloat(node.style.top) };
-        if (key) localStorage.setItem(key, JSON.stringify(wanted));
       };
     }
 

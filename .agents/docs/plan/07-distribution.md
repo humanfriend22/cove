@@ -6,7 +6,7 @@
 - The build writes the widget and page definitions from the `.svelte` files into `manifest.json`, like a codegen step. Core reads only the manifest and never runs widget code. Authors do not edit that part by hand.
 
 - A plugin is installed when its folder is in `data/plugins/`. At startup Cove adds a row for a new one to the `plugins` table, which only remembers the version and whether it is enabled. The store will download into that folder.
-- In development, `COVE_PLUGINS_DIR=build/plugins` makes Cove use the locally built plugins, so nothing has to be copied. `mise run server` sets it.
+- `COVE_PLUGINS_DIR` is `build/plugins` unless it is set, so Cove uses the locally built plugins and nothing has to be copied. It must never be `plugins/`: that has the source, without a `manifest.json`, and removing a plugin deletes its folder. An installed Cove will need `data/plugins`.
 
 Agreed on 2026-12-30:
 
@@ -16,31 +16,32 @@ Agreed on 2026-12-30:
 
 ### Releasing
 
-Agreed on 2026-12-30. Built the same day by Claude, and not yet run on GitHub: `.github/workflows/`, `tools/release/`, and the tasks `release:plugins` and `bump <version>`. The scripts were tried with a fake `gh`.
+Agreed on 2026-12-30. Built the same day by Claude, and not yet run on GitHub: `.github/workflows/`, `tools/release/`, and the task `release:plugins`. The script was tried with a fake `gh`.
 
 - A release's tag is `plugin-<id>-v<version>`, without Cove's version.
 - The index is called `plugins.json`, not `index.json`, and is at `https://humanfriend22.github.io/cove/plugins.json`.
-- The demo plugin is not released. Claude's choice for how: `"release": false` in its `package.json`. The owner will write a proper test plugin first.
+- Every plugin in `plugins/` is released. The demo, which was not, is gone, and so is the `"release": false` that kept it out.
 - An entry keeps `cove`, and the rule below stays: only the same first two numbers. A `minimumCoveVersion` was considered, but an older plugin would then load after a breaking change to Svelte, Bits UI or the SDK.
-- So when those two numbers change, every plugin's version is raised, by one task, with Cove's. A separate number for the plugin API was considered. Look again at 1.0.
+- So when those two numbers change, every plugin's version has to be raised too. **Versions are only changed by hand**, since a new one should be intentional: the `bump` task was removed on 2026-12-30. Releasing stops with an error when a plugin was forgotten. A separate number for the plugin API was considered. Look again at 1.0.
 
 
 Agreed on 2026-12-30. Core and the Plugins screen were built the same day by Claude.
 
-- **A plugin runs only when the first two numbers of its Cove are the same as this one's**, such as 0.3. Svelte, Bits UI and the SDK may only change when those do. `src/core/version.ts` has them, from the root's `package.json`, and a plugin's build writes them in its manifest as `cove`.
+- **A plugin runs only when the first two numbers of its Cove are the same as this one's**, such as 0.3. Svelte, Bits UI and the SDK may only change when those do. `src/core/env.ts` has them, from the root's `package.json`, and a plugin's build writes them in its manifest as `cove`.
   - After Cove goes from 0.3 to 0.4, plugins stay stopped until the user updates them, with "Update all".
   - A plugin for a newer Cove is listed and cannot be installed.
-- An entry in `plugins/plugins.json`, by the plugin's id, has `version`, `cove`, `label`, `description`, `url` and `sha256`. `version` is three numbers, such as 1.2.0: a prerelease is refused by the build and left out of the list. CI writes it. `COVE_PLUGINS_INDEX` is its address: the one on GitHub Pages when `NODE_ENV` is `production`, and otherwise the local file, which may be missing. In a local one, `url` can be a path.
+- An entry in `plugins.json`, by the plugin's id, has `version`, `cove`, `label`, `description`, `url` and `sha256`. `version` is three numbers, such as 1.2.0: a prerelease is refused by the build and left out of the list. CI writes it. `COVE_PLUGINS_INDEX` is its address: the one on GitHub Pages when `NODE_ENV` is `production`, and otherwise `build/pages/plugins.json`, which may be missing. In a local one, `url` can be a path.
+- **To try the list in development (2026-12-30):** `mise run release:plugins` outside GitHub Actions releases nothing. It writes the archives and `plugins.json` to `build/pages/`. Every plugin is installed already, since `mise run dev` builds into the folder that Cove runs them from, so remove one first to install it from the list.
 - Cove reads the index when it starts and once a day, and when the Plugins screen asks for it.
 - Installing downloads the archive, checks its hash, unpacks it with the system's `tar` beside the plugin's folder, and checks its manifest. Only then is the old version stopped and its folder replaced. If something fails before that, the old one goes on. What Cove did not finish is put right when it starts.
 - Changes to one plugin wait for each other.
 - Removing deletes its services. Collections, and its widgets on pages, stay. `widgets.plugin` and `pages.plugin` are therefore not references in the database.
-- `COVE_PLUGINS_DIR` is `data/plugins`, and the tasks in `mise.toml` set it to the local builds. A plugin removed there comes back with the next build.
+- `COVE_PLUGINS_DIR` is the local builds for now, by its default in `src/core/env.ts`. A plugin removed there comes back with the next build.
 - Not now: default plugins on the first start, going back to an older version, showing what an update breaks.
 
 Files: `src/core/store.ts` (the index and downloads), `src/core/plugin.ts` (the rest), `tests/core/plugins.test.ts`. The browser gets the `plugins` topic and `plugin.check`, `install`, `enable` and `remove`.
 
-The screen is `src/ui/src/pages/settings/Plugins.svelte`, with `AddPlugin`, `NewPlugin` and `EditPlugin` for its panel, and `src/ui/src/data/plugins.svelte.ts`. Claude's choices, not confirmed by the owner:
+The screen is `src/ui/src/pages/settings/Plugins.svelte`, with `AddPlugin` and `Plugin` (one that is installed or can be) for its panel, and `src/ui/src/data/plugins.svelte.ts`. Claude's choices, not confirmed by the owner:
 
 - A plugin in the list to install opens first, and has an Install button there, since it is someone else's code.
 - "Update all" shows when there are two or more updates.

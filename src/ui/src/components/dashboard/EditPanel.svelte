@@ -31,8 +31,8 @@
     // The id of the chosen card
     selected: string | undefined;
     // The layout on the screen, and the one that belongs to this window
-    name: LayoutName;
-    fitting: LayoutName;
+    layoutName: LayoutName;
+    realLayoutName: LayoutName;
     isArranging: boolean;
     // Whether the panel fills the screen
     isCovering: boolean;
@@ -43,16 +43,16 @@
     path,
     draft = $bindable(),
     selected = $bindable(),
-    name = $bindable(),
-    fitting,
+    layoutName = $bindable(),
+    realLayoutName,
     isArranging,
     isCovering,
     onremove,
   }: Props = $props();
 
-  const start = untrack(() => JSON.stringify(draft));
-  const isChanged = $derived(JSON.stringify(draft) !== start);
-  const layout = $derived(readLayout(draft, name));
+  const saved = untrack(() => JSON.stringify(draft));
+  const isChanged = $derived(JSON.stringify(draft) !== saved);
+  const layout = $derived(readLayout(draft, layoutName));
   const cards = $derived(listCards(draft, layout));
   const chosen = $derived(cards.find(({ id }) => id === selected));
   const isLost = $derived(!draft.widgets.some(({ id }) => id === selected));
@@ -65,9 +65,9 @@
   const LABELS = { desktop: 'Computer', tablet: 'Tablet', phone: 'Phone' };
   // Those of this window and smaller ones, since a larger one would not fit
   const choices = $derived(
-    (Object.keys(LABELS) as LayoutName[]).filter(name => COLUMNS[name] <= COLUMNS[fitting]),
+    (Object.keys(LABELS) as LayoutName[]).filter(name => COLUMNS[name] <= COLUMNS[realLayoutName]),
   );
-  const isAutomatic = $derived(!draft.layouts[name]);
+  const isAutomatic = $derived(!draft.layouts[layoutName]);
 
   // What the user arranged before turning Automatic on, so turning it off brings that back
   const arranged: Partial<Record<LayoutName, Layout>> = {};
@@ -75,18 +75,18 @@
   // Not in the automatic phone layout, where a card is as high as its content
   const sizeText = $derived.by(() => {
     const place = chosen && layout[chosen.id];
-    if (!place || isCovering || isFilled || (name === 'phone' && isAutomatic)) return;
-    const min = minimumOf(chosen, name);
+    if (!place || isCovering || isFilled || (layoutName === 'phone' && isAutomatic)) return;
+    const min = minimumOf(chosen, layoutName);
     const needs = min.w > 1 || min.h > 1 ? `, at least ${min.w} × ${min.h}` : '';
     return `${place.w} × ${place.h} cells${needs}`;
   });
 
   function setAutomatic(isAutomatic: boolean) {
-    const { [name]: current, ...others } = draft.layouts;
-    if (isAutomatic && current) arranged[name] = current;
+    const { [layoutName]: current, ...others } = draft.layouts;
+    if (isAutomatic && current) arranged[layoutName] = current;
     // Without the cards that were removed meanwhile
-    const kept = Object.entries(arranged[name] ?? layout).filter(([id]) => id in layout);
-    const layouts = isAutomatic ? others : { ...others, [name]: Object.fromEntries(kept) };
+    const kept = Object.entries(arranged[layoutName] ?? layout).filter(([id]) => id in layout);
+    const layouts = isAutomatic ? others : { ...others, [layoutName]: Object.fromEntries(kept) };
     draft = { ...draft, layouts: { desktop: draft.layouts.desktop, ...layouts } };
   }
 
@@ -108,12 +108,12 @@
     });
   });
 
-  function change(id: string, changes: Partial<WidgetInfo>) {
+  function changeWidget(id: string, changes: Partial<WidgetInfo>) {
     const widgets = draft.widgets.map(info => (info.id === id ? { ...info, ...changes } : info));
     draft = { ...draft, widgets };
   }
 
-  function add(plugin: string | null, widget: WidgetTypes['widgets'][number]) {
+  function addWidget(plugin: string | null, widget: WidgetTypes['widgets'][number]) {
     const info = createWidget(plugin, widget);
     const { id } = info;
     const desktop = readLayout(draft, 'desktop');
@@ -126,39 +126,43 @@
     selected = id;
   }
 
-  function setHidden(id: string, isHidden: boolean) {
-    const { hidden: _, ...place } = layout[id]!;
-    const changed: WidgetPlacement = isHidden ? { ...place, hidden: true } : place;
-    draft = { ...draft, layouts: { ...draft.layouts, [name]: { ...layout, [id]: changed } } };
-    selected = isHidden ? undefined : id;
+  // One that is off is left out
+  function setPlacementOption(id: string, option: 'hidden' | 'fill', isOn: boolean) {
+    const { [option]: _, ...place } = layout[id]!;
+    const changed: WidgetPlacement = isOn ? { ...place, [option]: true } : place;
+    draft = { ...draft, layouts: { ...draft.layouts, [layoutName]: { ...layout, [id]: changed } } };
   }
 
-  function setFill(id: string, isFilled: boolean) {
-    const { fill: _, ...place } = layout[id]!;
-    const changed: WidgetPlacement = isFilled ? { ...place, fill: true } : place;
-    draft = { ...draft, layouts: { ...draft.layouts, [name]: { ...layout, [id]: changed } } };
+  function hideCard(id: string) {
+    setPlacementOption(id, 'hidden', true);
+    selected = undefined;
   }
 
-  const place = floating({
+  function showCard(id: string) {
+    setPlacementOption(id, 'hidden', false);
+    selected = id;
+  }
+
+  const placePanel = floating({
     handle: 'header',
     canHang: true,
     onPhone: 'cover',
     start: ({ width }, screen) => ({ left: screen.width - width - 16, top: 16 }),
   });
 
-  async function leave() {
+  async function leaveEditMode() {
     isLeaving = true;
     await router.navigate('/:page', { params: { page: path.slice(1) }, replace: true });
   }
 
-  const save = () =>
+  const saveLayout = () =>
     task.run(async () => {
       if (isChanged) await request('page.arrange', { id: page, ...draft });
-      await leave();
+      await leaveEditMode();
     });
 </script>
 
-{#snippet about()}
+{#snippet layoutHelp()}
   <p class="muted">
     {#if isCovering}
       Moving cards needs a wider window.
@@ -170,7 +174,7 @@
       Click a card to set it up. Drag it to move it, or its corner to resize it.
     {/if}
   </p>
-  {#if name !== 'desktop' && !isCovering}
+  {#if layoutName !== 'desktop' && !isCovering}
     <SwitchField label="Automatic" bind:checked={() => isAutomatic, setAutomatic} />
   {/if}
 {/snippet}
@@ -178,12 +182,12 @@
 {#snippet footer()}
   {#if task.error}<p class="error" role="alert">{task.error}</p>{/if}
   <div class="actions stretch">
-    <button type="button" onclick={leave}>Cancel</button>
-    <button type="submit" onclick={save} disabled={task.isBusy}>Done</button>
+    <button type="button" onclick={leaveEditMode}>Cancel</button>
+    <button type="submit" onclick={saveLayout} disabled={task.isBusy}>Done</button>
   </div>
 {/snippet}
 
-<div class="floating" {@attach place}>
+<div class="floating" {@attach placePanel}>
   <RightSidebar
     title={chosen ? nameOf(chosen) : 'Add a widget'}
     {...chosen && { back: BACK }}
@@ -194,49 +198,44 @@
       <div class="panel-body" style:--from={chosen ? '1rem' : '-1rem'}>
         {#if chosen}
           {#if !isLost}
-            <CardSettings info={chosen} onchange={changes => change(chosen.id, changes)} />
+            <CardSettings info={chosen} onchange={changes => changeWidget(chosen.id, changes)} />
           {/if}
           {#if !isAutomatic && !isLost && isAlone}
             <SwitchField
               label="Fill the page"
-              bind:checked={() => isFilled, checked => setFill(chosen.id, checked)}
+              bind:checked={() => isFilled, isOn => setPlacementOption(chosen.id, 'fill', isOn)}
             />
           {/if}
           {#if !isAutomatic && !isLost}
-            <button type="button" onclick={() => setHidden(chosen.id, true)}>
-              Hide {name === 'desktop' ? 'card' : `on ${LABELS[name].toLowerCase()}`}
+            <button type="button" onclick={() => hideCard(chosen.id)}>
+              Hide {layoutName === 'desktop' ? 'card' : `on ${LABELS[layoutName].toLowerCase()}`}
             </button>
           {/if}
-          <button type="button" class="danger" onclick={() => onremove(chosen.id)}>
-            Remove card
-          </button>
+          <button type="button" class="danger" onclick={() => onremove(chosen.id)}>Remove card</button>
         {:else}
           {#if choices.length > 1 && !isCovering}
-            <Tabs.Root bind:value={() => name, value => (name = value as LayoutName)}>
-              <Tabs.List
-                aria-label="Layout"
-                style="--count: {choices.length}; --index: {choices.indexOf(name)}"
-              >
+            <Tabs.Root bind:value={() => layoutName, value => (layoutName = value as LayoutName)}>
+              <Tabs.List aria-label="Layout" style="--count: {choices.length}; --index: {choices.indexOf(layoutName)}">
                 {#each choices as choice (choice)}
                   <Tabs.Trigger value={choice}>{LABELS[choice]}</Tabs.Trigger>
                 {/each}
               </Tabs.List>
               {#each choices as choice (choice)}
                 <Tabs.Content value={choice}>
-                  {#if choice === name}{@render about()}{/if}
+                  {#if choice === layoutName}{@render layoutHelp()}{/if}
                 </Tabs.Content>
               {/each}
             </Tabs.Root>
           {:else}
-            {@render about()}
+            {@render layoutHelp()}
           {/if}
-          <AddWidget onadd={add} />
+          <AddWidget onadd={addWidget} />
           {#if hidden.length && !isAutomatic}
             <h3 class="subheading">Hidden</h3>
             {#each hidden as info (info.id)}
               <div class="hidden">
                 {nameOf(info)}
-                <button type="button" onclick={() => setHidden(info.id, false)}>Show</button>
+                <button type="button" onclick={() => showCard(info.id)}>Show</button>
               </div>
             {/each}
           {/if}

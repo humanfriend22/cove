@@ -1,7 +1,6 @@
 <script lang="ts" module>
   // Whether what can be added is what was searched for
-  export const matches = (text: string, search: string) =>
-    text.toLowerCase().includes(search.trim().toLowerCase());
+  export const matches = (text: string, search: string) => text.toLowerCase().includes(search.trim().toLowerCase());
 </script>
 
 <script lang="ts">

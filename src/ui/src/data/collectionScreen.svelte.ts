@@ -2,7 +2,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import type { CollectionInfo, FieldInfo } from '#protocol/browser.ts';
 import { request } from './cove.svelte.ts';
-import { notices, showError, showNotice } from './notices.svelte.ts';
+import { notices, showNotice, tryOrShowError } from './notices.svelte.ts';
 
 export const screen = $state({
   showDeleted: false,
@@ -28,11 +28,8 @@ export function resetScreen() {
 let deleted: number[] = [];
 
 export async function deleteRecords(id: string, records: number[]) {
-  try {
-    await request('records.delete', { collection: id, records });
-  } catch (error) {
-    return showError((error as Error).message);
-  }
+  const isDeleted = await tryOrShowError(() => request('records.delete', { collection: id, records }));
+  if (!isDeleted) return;
   for (const record of records) selected.delete(record);
   deleted = notices.current?.action?.label === 'Undo' ? [...deleted, ...records] : records;
   const undone = deleted;
@@ -42,26 +39,21 @@ export async function deleteRecords(id: string, records: number[]) {
   });
 }
 
-export async function restoreRecords(id: string, records: number[]) {
-  try {
-    await request('records.restore', { collection: id, records });
-  } catch (error) {
-    showError((error as Error).message);
-  }
-}
+export const restoreRecords = (id: string, records: number[]) =>
+  tryOrShowError(() => request('records.restore', { collection: id, records }));
 
-export const countRecords = (records: number[]) =>
-  records.length === 1 ? 'record' : `${records.length} records`;
+export const countRecords = (records: number[]) => (records.length === 1 ? 'record' : `${records.length} records`);
 
 export const KINDS: Record<FieldInfo['kind'], string> = {
   text: 'Text',
   number: 'Number',
   boolean: 'Yes or no',
   date: 'Date',
-  datetime: 'Date and time',
+  datetime: 'Datetime',
   select: 'Choice',
 };
 
 // What a field or a collection is used by, one sentence each
+const USERS = { service: 'The service', widget: 'The card', page: 'The page' };
 export const describeUses = (uses: CollectionInfo['uses']) =>
-  uses.map(({ by, label }) => `${by === 'service' ? 'The service' : 'The card'} ${label} uses it.`);
+  uses.map(({ by, label }) => `${USERS[by]} ${label} uses it.`);

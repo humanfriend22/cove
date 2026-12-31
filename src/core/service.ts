@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -12,6 +11,7 @@ import { CoveError } from './errors.ts';
 import { Plugin } from './plugin.ts';
 import { services } from './schema.ts';
 import { secrets } from './secrets.ts';
+import { createChangeEvent, createId } from './utils.ts';
 import { problemWith, fieldIdsToNames } from './values.ts';
 
 const RETRY_WAITS_MS = [1_000, 10_000, 60_000, 300_000];
@@ -37,15 +37,8 @@ type ServiceInput = Omit<ServiceRecord, 'id'> & {
 };
 
 // Setup is when any service is added, saved or deleted, and state is whether and how it runs
-type ServiceChange = 'setup' | 'state';
-const listeners = new Set<(change: ServiceChange) => void>();
-export function onServicesChange(listener: (change: ServiceChange) => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-function announceServiceChange(change: ServiceChange) {
-  for (const listener of listeners) listener(change);
-}
+const [onServicesChange, announceServiceChange] = createChangeEvent<'setup' | 'state'>();
+export { onServicesChange };
 
 // Whether one service is the other, or needs it, directly or through others
 const leadsTo = (from: string, to: string): boolean =>
@@ -95,7 +88,7 @@ export class Service {
   }
 
   static create(input: ServiceInput) {
-    const id = 's_' + randomBytes(4).toString('hex');
+    const id = createId('s');
     const { plugin, type, label } = input;
     const service = new Service({ id, plugin, type, label, settings: {} });
     service.#write(input);
@@ -123,6 +116,12 @@ export class Service {
 
   get definition() {
     return this.plugin?.manifest.services.find(({ id }) => id === this.record.type);
+  }
+
+  // What collections know it by. Services of one type share it, so one that is added again
+  // finds the records of one that was deleted
+  get fullType() {
+    return `${this.record.plugin}.${this.record.type}`;
   }
 
   get needs() {
@@ -169,10 +168,7 @@ export class Service {
     const { plugin, record } = this;
     if (!plugin) {
       const isThere = existsSync(join(Plugin.folder, record.plugin));
-      return this.#setState(
-        'off',
-        `Its plugin ${isThere ? 'could not be loaded' : 'is not installed'}`,
-      );
+      return this.#setState('off', `Its plugin ${isThere ? 'could not be loaded' : 'is not installed'}`);
     }
     if (!plugin.enabled) return this.#setState('off', 'Its plugin is turned off');
     if (!plugin.isCompatible) return this.#setState('off', 'Its plugin needs an update');
@@ -211,11 +207,7 @@ export class Service {
     this.#closed = Promise.all([this.#closed, ...dependentsClosed])
       .then(() => this.plugin!.request('service.stop', { service: id }))
       // Fails only when the process is gone, and then the service has stopped too
-      .catch(() => {})
-      .then(() => {
-        const collections = this.#current?.collections.values() ?? [];
-        for (const { collection } of collections) collection.unlinkService(id);
-      });
+      .catch(() => {});
     return this.#closed;
   }
 
@@ -257,13 +249,14 @@ export class Service {
     await this.#closed;
     if (signal.aborted) return;
 
+    const { fullType } = this;
     const { id, type } = this.record;
     this.#current = { signal, collections };
     for (const [name, mapped] of collections) {
-      mapped.collection.linkService(id);
+      mapped.collection.linkServiceType(fullType);
       // Before start() has finished, so it misses no change made after it read its records
-      const stopListening = mapped.collection.onRecordsChange(id, (rows, by) => {
-        if (by === id) return;
+      const stopListening = mapped.collection.onRecordsChange(fullType, (rows, by) => {
+        if (by === fullType) return;
         const records = rows.map(row => ({
           ...fieldIdsToNames(mapped, row),
           deleted: row.deletedBy !== null,
@@ -396,8 +389,7 @@ export class Service {
   }
 
   #handleError(error: unknown) {
-    if (error instanceof SettingError)
-      return this.#setState('needsSetup', error.message, error.options);
+    if (error instanceof SettingError) return this.#setState('needsSetup', error.message, error.options);
     console.error(error);
     this.#setState('failing', 'Something went wrong');
   }

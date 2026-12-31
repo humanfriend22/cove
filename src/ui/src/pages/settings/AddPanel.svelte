@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { MediaQuery } from 'svelte/reactivity';
   import RightSidebar from '../../components/RightSidebar.svelte';
+  import { narrowScreen } from '../../data/narrowScreen.ts';
 
   interface Props {
     title: string;
@@ -11,16 +11,14 @@
     children: Snippet;
   }
   const { title, path, header, children }: Props = $props();
-
-  // Beside the list there is nothing to cancel
-  const phone = new MediaQuery('max-width: 48rem');
 </script>
 
 {#snippet cancel()}
   <a class="button" href={path}>Cancel</a>
 {/snippet}
 
-<RightSidebar {title} {...header ? { header } : {}} footer={phone.current ? cancel : undefined}>
+<!-- Beside the list there is nothing to cancel -->
+<RightSidebar {title} {...header ? { header } : {}} footer={narrowScreen.current ? cancel : undefined}>
   <div class="add-panel">{@render children()}</div>
 </RightSidebar>
 

@@ -3,6 +3,7 @@
   import { cove } from '../data/cove.svelte.ts';
   import Dashboard from '../components/dashboard/Dashboard.svelte';
   import PageContextMenu from '../components/page/PageContextMenu.svelte';
+  import PluginPage from '../components/page/PluginPage.svelte';
   import NotFound from './NotFound.svelte';
 
   const { route }: RouteProps<'/:page'> = $props();
@@ -20,18 +21,22 @@
 
 {#if page}
   {#key page.id}
-    <PageContextMenu {page}>
-      {#snippet children(props)}
-        <div
-          {...{ ...props, tabindex: undefined }}
-          class="space"
-          oncontextmenu={beside(props.oncontextmenu)}
-          onpointerdown={beside(props.onpointerdown)}
-        >
-          <Dashboard page={page.id} path={page.path} {isEditing} />
-        </div>
-      {/snippet}
-    </PageContextMenu>
+    {#if page.plugin !== null && page.type !== null}
+      <PluginPage id={page.id} plugin={page.plugin} type={page.type} settings={page.settings} />
+    {:else}
+      <PageContextMenu {page}>
+        {#snippet children(props)}
+          <div
+            {...{ ...props, tabindex: undefined }}
+            class="space"
+            oncontextmenu={beside(props.oncontextmenu)}
+            onpointerdown={beside(props.onpointerdown)}
+          >
+            <Dashboard page={page.id} path={page.path} {isEditing} />
+          </div>
+        {/snippet}
+      </PageContextMenu>
+    {/if}
   {/key}
 {:else if cove.loaded}
   <NotFound {route} />

@@ -25,10 +25,10 @@ async function get<T>(url: string, query: Record<string, string>) {
 // The search only takes a name, so what follows a comma picks among the places with that name
 export async function findCity(city: string) {
   const [name = '', ...rest] = city.split(',').map(part => part.trim());
-  const { results = [] } = await get<{ results?: City[] }>(
-    'https://geocoding-api.open-meteo.com/v1/search',
-    { name, count: '100' },
-  );
+  const { results = [] } = await get<{ results?: City[] }>('https://geocoding-api.open-meteo.com/v1/search', {
+    name,
+    count: '100',
+  });
   const found = results.find(({ admin1, country, country_code }) => {
     const places = [admin1, country, country_code].map(place => place?.toLowerCase());
     return rest.every(part => places.includes(part.toLowerCase()));

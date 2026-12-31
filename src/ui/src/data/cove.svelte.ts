@@ -4,7 +4,6 @@ import type {
   CollectionInfo,
   CoreToClient,
   Dashboard,
-  DocumentInfo,
   PageInfo,
   ServiceInfo,
   ThemeInfo,
@@ -19,14 +18,13 @@ const PING_TIMEOUT_MS = 5_000;
 
 // What Cove last sent. Kept while reconnecting, so the page does not go empty
 export const cove = $state({
-  connected: false,
+  // Undefined until the first try has ended
+  connected: undefined as boolean | undefined,
   // Whether the pages, plugins and theme have arrived
   loaded: false,
   pages: [] as PageInfo[],
   services: [] as ServiceInfo[],
   // Undefined until something followed them
-  documents: undefined as DocumentInfo[] | undefined,
-  folders: [] as string[],
   collections: undefined as CollectionInfo[] | undefined,
   theme: undefined as ThemeInfo | undefined,
   plugins: undefined as AppState['plugins'] | undefined,
@@ -34,15 +32,7 @@ export const cove = $state({
   dashboards: {} as Record<string, Dashboard>,
 });
 
-type CoveHandlers = Pick<
-  CoreToClient,
-  | 'app.data'
-  | 'services.data'
-  | 'documents.data'
-  | 'documents.changed'
-  | 'collections.data'
-  | 'page.data'
->;
+type CoveHandlers = Pick<CoreToClient, 'app.data' | 'services.data' | 'collections.data' | 'page.data'>;
 type CollectionHandlers = Pick<CoreToClient, 'collection.data' | 'collection.changed'>;
 
 function showPlugins(plugins: AppState['plugins']) {
@@ -56,7 +46,7 @@ function showPlugins(plugins: AppState['plugins']) {
 
 function showTheme(theme: ThemeInfo) {
   // The first one is what the page was loaded with
-  const isNew = cove.theme && (cove.theme.name !== theme.name || cove.theme.css !== theme.css);
+  const isNew = cove.theme && JSON.stringify(cove.theme) !== JSON.stringify(theme);
   cove.theme = theme;
   if (isNew) reloadStyles();
 }
@@ -71,15 +61,6 @@ const coveHandlers: CoveHandlers = {
   'services.data'({ services }) {
     cove.services = services;
   },
-  'documents.data'({ folders, documents }) {
-    cove.folders = folders;
-    cove.documents = documents;
-  },
-  'documents.changed'({ document }) {
-    const others = (cove.documents ?? []).filter(({ id }) => id !== document.id);
-    // Newest first, as core sends them
-    cove.documents = [document, ...others].sort((a, b) => b.updatedAt - a.updatedAt);
-  },
   'collections.data'({ collections }) {
     cove.collections = collections;
   },
@@ -89,19 +70,17 @@ const coveHandlers: CoveHandlers = {
 };
 
 // Subscribed to again after every reconnect, and before what a page needs:
-// a card would otherwise say that its plugin is missing or its service was deleted
+// a card would otherwise say that its plugin is missing or its service was deleted.
+// Services come first, since a plugin page shows as soon as the list of pages is there
 const followed = new Map<string, { topic: Topic; followers: number }>();
-for (const topic of ['app', 'services'] as const) {
+for (const topic of ['services', 'app'] as const) {
   followed.set(JSON.stringify({ topic }), { topic: { topic }, followers: 1 });
 }
 
 let core: Channel<CoveHandlers & CollectionHandlers, ClientToCore> | undefined;
 
 // Fails at once while Cove cannot be reached
-export async function request<K extends keyof ClientToCore>(
-  method: K,
-  input: InputOf<ClientToCore, K>,
-) {
+export async function request<K extends keyof ClientToCore>(method: K, input: InputOf<ClientToCore, K>) {
   if (!core) throw new Error('Cove is not connected yet');
   return core.request(method, input);
 }
@@ -164,7 +143,6 @@ export function connect(collectionHandlers: CollectionHandlers) {
   socket.addEventListener('open', () => {
     cove.connected = true;
     pings = window.setInterval(ping, PING_INTERVAL_MS);
-    for (const { topic } of followed.values())
-      channel.request('subscribe', topic).catch(console.error);
+    for (const { topic } of followed.values()) channel.request('subscribe', topic).catch(console.error);
   });
 }

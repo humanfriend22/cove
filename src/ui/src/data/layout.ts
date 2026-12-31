@@ -1,6 +1,5 @@
 import type { WidgetDefinition } from '@cove/sdk/client';
 import { GridStackEngine } from 'gridstack';
-import { getContext, setContext } from 'svelte';
 import {
   COLUMNS,
   type Dashboard,
@@ -17,22 +16,12 @@ const GAP_REM = 0.75;
 export const PAGE_REM = { desktop: 75, tablet: 48, phone: 24 };
 const cellOf = (name: LayoutName) => PAGE_REM[name] / COLUMNS[name];
 
-// Which layout a widget is shown in, also when that of a phone is looked at on a computer
-const LAYOUT = Symbol('layout');
-export const shareLayout = (name: () => LayoutName) => setContext(LAYOUT, name);
-export const useLayout = () => getContext<() => LayoutName>(LAYOUT);
-
 type Size = Pick<WidgetPlacement, 'w' | 'h'>;
 
 // A widget's size in columns and rows
-export function countCells(size: WidgetDefinition['size']['min'], cellRem: number): Size {
-  const [w, h] = size.map(length => Math.ceil((parseFloat(length) + GAP_REM) / cellRem));
-  return { w: w!, h: h! };
-}
-
 export function toCells(size: WidgetDefinition['size']['min'], name: LayoutName): Size {
-  const { w, h } = countCells(size, cellOf(name));
-  return { w: Math.min(w, COLUMNS[name]), h };
+  const [w, h] = size.map(length => Math.ceil((parseFloat(length) + GAP_REM) / cellOf(name)));
+  return { w: Math.min(w!, COLUMNS[name]), h: h! };
 }
 
 // The smallest size at which a widget works. One cell while its file is loading
@@ -53,8 +42,7 @@ export function findFreePlace(size: Size, layout: Layout, name: LayoutName): Wid
   return { x: place.x, y: place.y, ...size };
 }
 
-const endOf = (layout: Layout) =>
-  Math.max(0, ...Object.values(layout).map(({ y, h, hidden }) => (hidden ? 0 : y + h)));
+const endOf = (layout: Layout) => Math.max(0, ...Object.values(layout).map(({ y, h, hidden }) => (hidden ? 0 : y + h)));
 
 // Two cards next to each other on a tablet, and one on a phone. One that takes more than half of
 // the desktop layout, does not work in half a row, or has no neighbour, gets a row of its own

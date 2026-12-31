@@ -6,8 +6,7 @@ const MAX_DURATION_MS = 2 ** 31;
 function toMilliseconds(interval: Interval) {
   const ms = Temporal.Duration.from(interval).total('milliseconds');
   // Node runs a timer longer than this right away
-  if (ms <= 0 || ms >= MAX_DURATION_MS)
-    throw new Error('An interval must be more than 0 and less than 25 days');
+  if (ms <= 0 || ms >= MAX_DURATION_MS) throw new Error('An interval must be more than 0 and less than 25 days');
   return ms;
 }
 

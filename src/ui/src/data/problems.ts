@@ -15,8 +15,7 @@ const STATUSES: Record<ServiceStatus, { tag: string; color: string }> = {
 const ORDER = Object.keys(STATUSES);
 const rank = ({ state }: ServiceInfo) => ORDER.indexOf(state.status);
 
-export const sortByProblem = (services: ServiceInfo[]) =>
-  services.toSorted((a, b) => rank(a) - rank(b));
+export const sortByProblem = (services: ServiceInfo[]) => services.toSorted((a, b) => rank(a) - rank(b));
 
 export function describeState({ status, message }: ServiceState) {
   // Its message says it all, such as "Waiting for Personal"
@@ -25,8 +24,7 @@ export function describeState({ status, message }: ServiceState) {
 }
 
 // The user has to know about these right away
-export const hasProblem = ({ state }: ServiceInfo) =>
-  ['needsSetup', 'crashed', 'failing'].includes(state.status);
+export const hasProblem = ({ state }: ServiceInfo) => ['needsSetup', 'crashed', 'failing'].includes(state.status);
 
 // Waiting is only a problem for a card: the sidebar already shows the service that is waited for
 export function findWorstProblem(services: ServiceInfo[], includeWaiting = false) {

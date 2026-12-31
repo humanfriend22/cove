@@ -2,7 +2,8 @@
   interface Props {
     title: string;
     text?: string;
-    action?: { label: string; path: string };
+    // With one of the last two
+    action?: { label: string; path?: string; run?: () => unknown };
   }
   const { title, text, action }: Props = $props();
 </script>
@@ -10,7 +11,11 @@
 <div class="empty">
   <h1>{title}</h1>
   {#if text}<p>{text}</p>{/if}
-  {#if action}<a class="button primary" href={action.path}>{action.label}</a>{/if}
+  {#if action?.path}
+    <a class="button primary" href={action.path}>{action.label}</a>
+  {:else if action}
+    <button type="button" class="primary" onclick={action.run}>{action.label}</button>
+  {/if}
 </div>
 
 <style>

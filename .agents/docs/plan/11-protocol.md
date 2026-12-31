@@ -73,7 +73,7 @@ Agreed on 2026-12-27. Built so far: subscribing to every topic, saving records, 
 - An error that is not a `CoveError` reaches the browser as "Something went wrong", and the real one is logged.
 - The browser reconnects by itself, then subscribes to everything again. This is our own code, so it is tested by stopping and starting Cove while a page is open.
 - In development, every message is logged in one place.
-- The browser can subscribe to six topics. Each sends its current data at once, then every change as the same kind of message, so a first load, a change and a reconnect need the same code. Only `app`, `documents` and a collection send partial changes.
+- The browser can subscribe to five topics. Each sends its current data at once, then every change as the same kind of message, so a first load, a change and a reconnect need the same code. Only `app` and a collection send partial changes.
 - **`app` holds what rarely changes** (agreed and built on 2026-12-30). `app.data` is a `Partial<AppState>`: everything at first, then only the parts that changed, each whole. There is no general diff protocol. Services stay apart, because their state changes at any time.
 - Every open page follows `app` and `services` until it is closed or reloaded, and the others only while a screen needs them. `app` and `services` are subscribed to first, in that order, also after a reconnect: a card would otherwise say that its service was deleted.
 
@@ -82,7 +82,6 @@ Agreed on 2026-12-27. Built so far: subscribing to every topic, saving records, 
 | `{ topic: 'app' }` | the list of pages, the plugins (installed, available, and why the list could not be read), and the theme |
 | `{ topic: 'services' }` | the services with their status |
 | `{ topic: 'collections' }` | the collections with their fields and what uses them, without records. Not sent again when only a service's state changes |
-| `{ topic: 'documents' }` | every folder and document, without their content (`documents.data`), then only the document that is new or changed (`documents.changed`). After a deletion or a change to a folder, `documents.data` is sent again |
 | `{ topic: 'page', id }` | the page's widgets |
 | `{ topic: 'collection', id }` | its fields and all its records (`collection.data`), then only the records that changed (`collection.changed`). `collection.data` is sent again when a field changes, and has `data: null` when the collection does not exist |
 
@@ -98,7 +97,7 @@ HTTP
 ```
 
 - Requests use internal ids, so an open page keeps working when its address changes. How an address is made: `06-ui.md`, "Page addresses".
-- **An `update` has only the properties that change. A `save` has all of them, and overwrites what has the `id`, or makes a new one without it** (agreed on 2026-12-30). `create` is only for what starts with defaults, such as a document. `plugin.enable` keeps its name.
+- **An `update` has only the properties that change. A `save` has all of them, and overwrites what has the `id`, or makes a new one without it** (agreed on 2026-12-30). `create` is only for what starts with defaults, such as a collection. `plugin.enable` keeps its name.
   - `records.save` is an exception: it has only the changed fields, so that it does not undo what a service just wrote to another one.
   - So are the secrets in `service.save`: a saved one never reaches the browser, so only changed ones are sent.
 - What is done to records is `records.query`, `save`, `delete` and `restore`, with the collection's id as `collection`.

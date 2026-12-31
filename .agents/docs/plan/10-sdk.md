@@ -4,7 +4,7 @@ Shaped by sketching a Canvas plugin as pretend code. The code here shows the des
 
 ## Agreed
 
-The design with `defineService`, and settings as props, is from 2026-12-27. Built: `defineService`, methods, `internal`, settings as props, and `useStatus`. Not built yet: `definePage`, `useStream`, and files, bytes and streams in methods.
+The design with `defineService`, and settings as props, is from 2026-12-27. Built: `defineService`, methods, `internal`, settings as props, `useStatus` and `definePage`. Not built yet: `usePlace` (put off), `useStream`, and files, bytes and streams in methods.
 
 There are four defines: `definePlugin`, `defineService`, `defineWidget` and `definePage`. Actions and automations are put off (see Later).
 
@@ -90,8 +90,11 @@ export const docker = defineService({
 
 - `id` is always Cove's id, everywhere.
 - `externalId` is the service's own id for a record (Canvas's 512). It exists only inside that service, and is null if the service does not know the record. Widgets and pages use only `id`.
-- Each service that uses a collection has its own hidden column for this, so one record can be known to several services.
-- Cove adds that column the first time a service is linked to the collection (`linkService` in `collection.ts`). It stays when the service is pointed elsewhere, so choosing the collection again finds the same records.
+- **Changed on 2026-12-30:** each *type* of service has one hidden column for this in a collection, named after its plugin and type, such as `weather.weather`. Before, each service had its own, so a service that was deleted and added again knew none of its records and saved all of them twice.
+- One record can still be known to services of different types.
+- Two services of one type in the same collection share their ids, and neither is told of the other's changes. An author who wants to support that puts the account in the id, such as `berlin 2026-12-30`.
+- Cove adds the column the first time a service of that type is linked to the collection (`linkServiceType` in `collection.ts`), and never removes it.
+- `deletedBy` has the same name in it, so a record that was deleted by a service comes back when one of its type saves it again.
 - `save` depends on what it is given:
 
 | Given | Does |
@@ -147,7 +150,7 @@ export const docker = defineService({
   It takes a function, so the status follows the data by itself, and nothing has to be cleared. `false` or `null` shows nothing. `level` is `success`, `warning` or `error`, and can be left out. Cove picks the colour, so it means the same in every plugin. A status is only text, never a button.
 - **Agreed on 2026-12-28:** a card's size depends on the window, so Cove tells a widget how much space it has, in CSS:
   - `var(--row)` is a row height with which whole rows fill the card, at least 2.75rem. A list with `li { height: var(--row) }` never ends in half a row. Text needs one line, cut off with `text-overflow: ellipsis`. With `scroll-snap-align: start`, a longer list also stops on whole rows.
-  - `var(--inset)` is the space to leave at the left and right of what is in the card, as its title bar does: 1rem, or 0 for a widget in a document without its border. With `padding: 0 var(--inset)` it then lines up with the document's text. A widget that fills the card to its edges does not need it.
+  - `var(--inset)` is the space to leave at the left and right of what is in the card, as its title bar does: 1rem. With `padding: 0 var(--inset)` it then lines up with the title. A widget that fills the card to its edges does not need it.
   - `100cqw` and `100cqh` are the space below the title bar, for a chart for example. In the automatic Phone layout a card is as high as its content, so there `--row` is 2.75rem and `cqh` must not be used.
 - **Agreed on 2026-12-28:** a widget never sees cells. Sizes are in rem, and breakpoints are ordinary container queries on the space inside the card:
 
@@ -192,6 +195,7 @@ const logs = useStream(
 <script module lang="ts">
   export const page = definePage({
     label: 'Docker',
+    description: 'Your containers and how they are doing',
     settings: { docker: service<typeof docker>('docker') },
   })
 </script>
@@ -214,15 +218,11 @@ const logs = useStream(
 
 ### Where a widget is
 
-Agreed on 2026-12-30, not built.
+**Put off on 2026-12-30** until a widget needs it: `usePlace()`, which would return `'dashboard' | 'plugin'`.
 
-```ts
-const place = usePlace()   // 'dashboard' | 'document' | 'page'
-```
-
-- Cove sets one Svelte context around a card, a widget in a document and a plugin page, with the place and what `useStatus` writes to. A widget inside a page gets the page's.
 - In a plugin page `useStatus` does nothing, `--row` is 2.75rem and `--inset` is 0. For `100cqw` and `100cqh`, the author puts the widget in a box with `container-type: size`.
-- The value does not change while a copy of the widget exists. Narrow or wide is a matter for container queries.
+- Cove adds no box to a page, so a widget's `@container` queries only apply there when the author gives it one, with `container-type: inline-size`.
+- Narrow or wide is a matter for container queries.
 
 ### Changes
 
@@ -239,7 +239,7 @@ const place = usePlace()   // 'dashboard' | 'document' | 'page'
 
 ### Documents
 
-Agreed on 2026-12-30, not built. It is for services such as a backup to Google Drive or a sync with Obsidian.
+Put off: documents were removed from Cove on 2026-12-30 (`21-documents.md`). What was agreed before that: It is for services such as a backup to Google Drive or a sync with Obsidian.
 
 ```ts
 settings: { notes: documents({ label: 'Documents to back up' }) },

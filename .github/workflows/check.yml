@@ -15,5 +15,4 @@ jobs:
       - uses: jdx/mise-action@v5
       - run: pnpm install --frozen-lockfile
       - run: mise run check
-      - run: mise exec -- vp test run
-      - run: mise run build:plugins
+      - run: mise run build

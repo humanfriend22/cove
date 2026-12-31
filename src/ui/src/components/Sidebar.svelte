@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
+  import ConnectionStatus from './ConnectionStatus.svelte';
   import Icon from './Icon.svelte';
   import PageContextMenu from './page/PageContextMenu.svelte';
   import { cove } from '../data/cove.svelte.ts';
-  import { lastDocument } from '../data/lastDocument.svelte.ts';
   import { listUpdates } from '../data/plugins.svelte.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
@@ -21,7 +21,7 @@
   const problem = $derived(findWorstProblem(cove.services));
 
   const isCurrent = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-  function toggle() {
+  function toggleExpanded() {
     expanded = !expanded;
     localStorage.setItem(STORAGE_KEY, String(expanded));
   }
@@ -65,9 +65,17 @@
   onclickcapture={keepMenuOpen}
 >
   {#if !inMenu}
-    <button onclick={toggle} aria-label={expanded ? 'Hide page names' : 'Show page names'}>
-      <span class="icon"><Icon name="panel-left" /></span>
-    </button>
+    <header>
+      <button onclick={toggleExpanded} aria-label={expanded ? 'Hide page names' : 'Show page names'}>
+        <span class="icon">
+          <Icon name="panel-left" />
+          {#if !expanded && cove.connected !== undefined}
+            <span class={['dot', cove.connected ? 'connected' : 'lost']}></span>
+          {/if}
+        </span>
+      </button>
+      <ConnectionStatus />
+    </header>
   {/if}
   <div>
     {#each pages as page (page.id)}
@@ -92,11 +100,6 @@
       </Tooltip.Root>
     </Tooltip.Provider>
   {/if}
-  {@render link(
-    lastDocument.id ? `/documents/${lastDocument.id}` : '/documents',
-    'Documents',
-    'file-text',
-  )}
   {@render link('/collections', 'Collections', 'database')}
   {const hasUpdates = $derived(listUpdates().length > 0)}
   {@render link(
@@ -147,7 +150,15 @@
     -webkit-touch-callout: none;
   }
 
-  .sidebar > button {
+  /* Cuts off the connection's status until there is room for it */
+  header {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .sidebar header button {
     width: 2.5rem;
   }
 
@@ -165,6 +176,12 @@
     right: 0.5rem;
     width: 0.4375rem;
     height: 0.4375rem;
+  }
+
+  /* On the corner of the button's icon */
+  header .dot {
+    top: -0.0625rem;
+    right: 0.625rem;
   }
 
   .label {

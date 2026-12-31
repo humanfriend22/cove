@@ -35,7 +35,7 @@ Record ids, batches and the messages, without any screen. Claude wrote it when a
 - `query(by, { after, withDeleted })` returns `{ records, hasMore }`: at most 200, with ids below `after`, highest first. A service's `query({ after })` returns only the records.
 - The `collection` topic takes `withDeleted` and sends the first batch with `hasMore`. `records.query` returns a batch: the first one, or the one after `after`.
 - `records.save` also takes records without an id, and answers with the ids.
-- `collection.create`, `update`, `delete`, `saveField` and `removeField`, and `records.delete` and `restore`.
+- `collection.create`, `update`, `delete`, `saveField` and `removeField`, and `records.delete` and `restore`. Since 2026-12-30 `create` also takes a shape, and answers with `{ id, fieldMap }`.
 - Services that use a collection restart after a field is changed or removed, and after it is deleted.
 - In the browser, a changed record older than what is loaded is ignored.
 - When a field changes, `collection.data` is sent again with only the first batch, so a screen that had loaded more has to ask again.
@@ -45,7 +45,7 @@ Part 1 of the screen, also written by Claude: the list, new, rename and delete, 
 
 Parts 2 to 4, also written by Claude: cells are edited, "New record", "Edit fields", deleting with Undo, "Show deleted", and columns of fixed widths. Claude's choices, not confirmed:
 
-- Columns have a fixed width by their type and start at the left. The table takes the whole width, and the space after the last column shows greyed-out columns. Dragging them was built and dropped (agreed on 2026-12-28).
+- Every column has the same width, which fits a date and its edit button, and everything in it is at the left. Longer values are cut off, and a datetime's input is wider than its column while it is open (the owner's, 2026-12-30). The table takes the whole width, and the space after the last column shows greyed-out columns. Dragging them was built and dropped (agreed on 2026-12-28).
 - A new field is called after its type, such as "Number", and renamed afterwards.
 - A field's type change that loses values is not warned about beforehand, and cannot be undone yet.
 - Messages ("Record deleted", a refused save) are at the bottom centre. A refused save stays until closed.
@@ -57,7 +57,7 @@ Parts 2 to 4, also written by Claude: cells are edited, "New record", "Edit fiel
 - The greyed-out columns share what is left, so none is cut off.
 
 - One "Edit fields" action opens a drawer from the right with all the fields, where they are renamed, retyped, added and deleted. Clicking a column's header does nothing. Nothing changes until Save; Cancel, Esc and clicking outside drop it. A field without a name is not saved (agreed on 2026-12-28).
-- The actions have the lower half of the list's column.
+- The actions are at the top of the list's column, above a line, then the search box and the list, which scrolls by itself (the owner's, 2026-12-30). "Delete records" is always there and is off while nothing is selected, so nothing moves (Claude's choice).
 
 ## Proposed
 
@@ -66,7 +66,7 @@ Parts 2 to 4, also written by Claude: cells are edited, "New record", "Edit fiel
 Agreed on 2026-12-28, and different from `DESIGN.md`, section 8:
 
 - A collection is renamed or deleted from its row in the list: right-click, or its three-dot button.
-- The actions (new record, new field, "Show deleted") are at the bottom of the list's column, not in a bar under the table, so the table has the full height. A phone keeps its bar.
+- The actions (new record, new field, "Show deleted") are in the list's column, not in a bar under the table, so the table has the full height.
 
 - "New collection" makes one at once, called "Untitled" ("Untitled 2" and so on), and selects it. It is renamed from its menu.
 - Deleting asks in a card at the bottom centre of the screen, with Keep and Delete. It is not a dialog: nothing behind it is blocked or dimmed. Messages should never block the UI.

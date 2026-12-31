@@ -2,6 +2,7 @@
   import { Select } from 'bits-ui';
   import { untrack } from 'svelte';
   import type { FieldInfo } from '#protocol/browser.ts';
+  import { fromDateTimeInput, toDateTimeInput } from '../data/dates.ts';
 
   interface Props {
     field: FieldInfo;
@@ -16,20 +17,14 @@
   }
   const { field, value, pick = false, onsave, onclose }: Props = $props();
 
-  // In the user's own time zone. This locale writes it as 2027-01-12 09:00
-  const toLocal = (moment: unknown) =>
-    new Date(moment as string)
-      .toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })
-      .replace(' ', 'T');
-
   function toText(value: unknown) {
     if (value === null || value === undefined) return '';
-    return field.kind === 'datetime' ? toLocal(value) : String(value);
+    return field.kind === 'datetime' ? toDateTimeInput(value as string) : String(value);
   }
 
   function fromText(text: string) {
     if (text === '') return null;
-    if (field.kind === 'datetime') return new Date(text).toISOString();
+    if (field.kind === 'datetime') return fromDateTimeInput(text);
     // Core says what is wrong with one that is not a number
     if (field.kind === 'number' && Number.isFinite(Number(text))) return Number(text);
     return text;
@@ -42,10 +37,10 @@
   let isClosed = false;
   let isTyped = false;
 
-  function close(keep: boolean, step?: 1 | -1) {
+  function close(isKept: boolean, step?: 1 | -1) {
     if (isClosed) return;
     isClosed = true;
-    if (keep && text !== start) onsave(fromText(text));
+    if (isKept && text !== start) onsave(fromText(text));
     onclose(step);
   }
 
@@ -66,7 +61,7 @@
     if (field.kind === 'date' && !isTyped) close(true);
   }
 
-  function enter(node: HTMLInputElement) {
+  function focusInput(node: HTMLInputElement) {
     node.focus();
     node.select();
     if (!pick || (field.kind !== 'date' && field.kind !== 'datetime')) return;
@@ -110,7 +105,7 @@
     {onkeydown}
     {onchange}
     onblur={() => close(true)}
-    {@attach node => untrack(() => enter(node))}
+    {@attach node => untrack(() => focusInput(node))}
   />
   {#if changedMeanwhile}
     <p role="status">Changed meanwhile to “{toText(value)}”. Enter keeps yours, Esc that one.</p>
@@ -122,9 +117,16 @@
     width: 100%;
   }
 
+  /* Wider than its column, so it covers the next cell while it is open */
+  input[type='datetime-local'] {
+    position: relative;
+    z-index: 1;
+    min-width: max-content;
+  }
+
   p {
     position: absolute;
-    z-index: 2;
+    z-index: 1;
     top: 100%;
     left: 0;
     white-space: normal;

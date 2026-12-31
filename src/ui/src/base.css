@@ -7,6 +7,12 @@
     box-sizing: border-box;
   }
 
+  /* For widgets inside a plugin page. A card sets its own */
+  :root {
+    --row: 2.75rem;
+    --inset: 0px;
+  }
+
   body {
     margin: 0;
   }

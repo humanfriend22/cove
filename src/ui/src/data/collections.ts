@@ -1,11 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
-import type {
-  CollectionData,
-  CollectionRecord,
-  CoreToClient,
-  FieldInfo,
-} from '#protocol/browser.ts';
-import { follow, request } from './cove.svelte.ts';
+import type { CollectionData, CollectionRecord, CoreToClient, FieldInfo } from '#protocol/browser.ts';
+import { cove, follow, request } from './cove.svelte.ts';
 import { showError } from './notices.svelte.ts';
 
 const SAVE_DELAY_MS = 300;
@@ -152,6 +147,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const keyOf = (id: string, withDeleted = false) => (withDeleted ? `${id} withDeleted` : id);
+
+// The first of "Books", "Books 2" and so on that no collection has
+export function findFreeLabel(wanted: string) {
+  const taken = new Set(cove.collections?.map(({ label }) => label));
+  let label = wanted;
+  for (let number = 2; taken.has(label); number++) label = `${wanted} ${number}`;
+  return label;
+}
 
 export function findCollection(id: string, withDeleted = false) {
   const key = keyOf(id, withDeleted);

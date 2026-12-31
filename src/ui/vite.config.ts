@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { defineConfig, type ProxyOptions } from 'vite-plus';
 import { COVE_BUILD_DIR } from '#core/env.ts';
-import { importMap, SHARED } from '../../tools/build/shared.ts';
+import { buildImportMapPlugin, SHARED } from '../../tools/build/shared.ts';
 import { sveltePlugin } from '../../tools/build/svelte.ts';
 
 const BASE = '/assets/cove/';
@@ -20,7 +20,7 @@ const proxy: ProxyOptions = {
 };
 
 export default defineConfig(({ command }) => ({
-  plugins: [sveltePlugin(), importMap(BASE)],
+  plugins: [sveltePlugin(), buildImportMapPlugin(BASE)],
   base: command === 'build' ? BASE : '/',
   server: { proxy: { '^/(api|assets)/': proxy } },
   optimizeDeps: { include: SHARED.filter(name => !name.startsWith('@cove/')) },

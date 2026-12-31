@@ -15,19 +15,16 @@
 </script>
 
 <script lang="ts">
+  import { degrees, findToday, sortDays } from '../days.ts';
+
   const { weather }: Props<typeof widget> = $props();
 
-  const days = $derived(
-    [...weather.data.forecast!].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')),
-  );
-  // Days that have passed keep their temperature, so the last one that has it is today
-  const today = $derived(days.findLast(day => day.now !== null));
+  const days = $derived(sortDays(weather.data.forecast!));
+  const today = $derived(findToday(days));
   const coming = $derived(today ? days.filter(day => day.date! >= today.date!) : []);
 
-  const degrees = (value: number | null) => (value === null ? '–' : `${Math.round(value)}°`);
   // Without a time, the date would be read as UTC and could show the day before
-  const nameOf = (date: string) =>
-    date === today?.date ? 'Today' : weekday.format(new Date(`${date}T00:00`));
+  const nameOf = (date: string) => (date === today?.date ? 'Today' : weekday.format(new Date(`${date}T00:00`)));
 
   useStatus(() => today && { text: `${degrees(today.now)} now` });
 </script>
@@ -43,11 +40,6 @@
       </li>
     {/each}
   </ul>
-  <p class="small muted">
-    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-      Weather data by Open-Meteo.com
-    </a>
-  </p>
 {:else}
   <p class="muted">No forecast yet</p>
 {/if}

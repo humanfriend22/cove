@@ -22,14 +22,14 @@
     title: string;
     subtitle?: string | undefined;
     plugin: string;
+    type: string;
     // Null when its plugin is not installed, and then it can only be deleted
     definition: ServiceDetails['definition'];
     // Left out for a new service
     saved?: ServiceDetails & { id: string };
     state?: ServiceState | undefined;
-    onsave: (values: ServiceValues) => Promise<void>;
   }
-  const { title, subtitle, plugin, definition, saved, state: status, onsave }: Props = $props();
+  const { title, subtitle, plugin, type, definition, saved, state: status }: Props = $props();
 
   const formId = $props.id();
   const definitions = $derived(definition?.settings ?? {});
@@ -43,20 +43,28 @@
   const triesAgain = $derived(status && ['failing', 'crashed'].includes(status.status));
 
   // Waiting and off are not coloured, since nothing is wrong with this service itself
-  const colorOf = ({ status }: ServiceState) =>
+  const resolveColor = ({ status }: ServiceState) =>
     status === 'warning' ? 'warning' : ['waiting', 'off'].includes(status) ? '' : 'error';
 
-  const save = () => onsave({ label, settings: dropEmpty($state.snapshot(values)), secrets });
+  const saveService = () =>
+    request('service.save', {
+      ...(saved && { id: saved.id }),
+      plugin,
+      type,
+      label,
+      settings: dropEmpty($state.snapshot(values)),
+      secrets,
+    });
 
-  async function remove(id: string) {
+  async function deleteService(id: string) {
     await request('service.delete', { id });
     await router.navigate(BACK.path);
   }
 </script>
 
-<PanelForm {title} {subtitle} back={BACK} disabled={!definition} onsave={save}>
+<PanelForm {title} {subtitle} back={BACK} disabled={!definition} onsave={saveService}>
   {#if status && needsAttention}
-    <div class="box {colorOf(status)}" role="status">
+    <div class="box {resolveColor(status)}" role="status">
       {#if status.message}<p>{status.message}</p>{/if}
       {#if status.details}<p>{status.details}</p>{/if}
       {#if triesAgain}<p>Cove tries again by itself, so there may be nothing to fix.</p>{/if}
@@ -73,6 +81,7 @@
       bind:secrets
       savedSecrets={saved?.savedSecrets ?? []}
       service={saved?.id}
+      canCreate
       invalid={status?.setting}
     />
   {/if}
@@ -82,11 +91,10 @@
       name={saved.label}
       effects={[
         ...saved.dependents.map(name => `${name} stops working`),
-        ...saved.widgets.map(name => `${name} uses it`),
-        'Widgets in documents may use it too',
+        ...saved.uses.map(({ by, label }) => `${by === 'page' ? `The page ${label}` : label} uses it`),
       ]}
       kept="Records it saved stay in your collections."
-      ondelete={() => remove(saved.id)}
+      ondelete={() => deleteService(saved.id)}
     />
   {/if}
 </PanelForm>

@@ -1,6 +1,6 @@
 import type {
   CollectionSetting,
-  DocumentSetting,
+  PictureSetting,
   RecordOf,
   SecretSetting,
   ServiceSettingOf,
@@ -9,7 +9,7 @@ import type {
 import type { PlainValueOf, Service, UndefinedIfOptional } from '../server/service.ts';
 
 // No secrets: they never leave the server
-export type WidgetSettings = Record<string, Exclude<Setting, SecretSetting> | DocumentSetting>;
+export type WidgetSettings = Record<string, Exclude<Setting, SecretSetting> | PictureSetting>;
 
 type Size = [width: `${number}rem`, height: `${number}rem`];
 
@@ -23,11 +23,23 @@ export interface WidgetDefinition<S extends WidgetSettings = WidgetSettings> {
   settings: S;
 }
 
+export interface PageDefinition<S extends WidgetSettings = WidgetSettings> {
+  // The file's name when left out. Pages save it, so a renamed file needs its old name here
+  id?: string;
+  // The label and icon fill in the form of a new page
+  label: string;
+  // Shown where a page is added
+  description: string;
+  // Name of a Lucide icon
+  icon?: string;
+  settings: S;
+}
+
 // Assigning to a field of a record saves it
 type LiveDataOf<S> = {
-  readonly [
-    K in keyof S as S[K] extends CollectionSetting ? K : never
-  ]: S[K] extends CollectionSetting<infer C> ? RecordOf<C>[] | UndefinedIfOptional<S[K]> : never;
+  readonly [K in keyof S as S[K] extends CollectionSetting ? K : never]: S[K] extends CollectionSetting<infer C>
+    ? RecordOf<C>[] | UndefinedIfOptional<S[K]>
+    : never;
 };
 
 type LiveServiceOf<T> =
@@ -43,9 +55,9 @@ type PropOf<S> =
       : PlainValueOf<S>;
 
 export type Props<W extends { settings: WidgetSettings }> = {
-  readonly [K in keyof W['settings']]:
-    | PropOf<W['settings'][K]>
-    | UndefinedIfOptional<W['settings'][K]>;
+  readonly [K in keyof W['settings']]: PropOf<W['settings'][K]> | UndefinedIfOptional<W['settings'][K]>;
 };
 
 export const defineWidget = <S extends WidgetSettings>(widget: WidgetDefinition<S>) => widget;
+
+export const definePage = <S extends WidgetSettings>(page: PageDefinition<S>) => page;

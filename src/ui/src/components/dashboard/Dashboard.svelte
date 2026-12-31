@@ -12,7 +12,8 @@
     type WidgetInfo,
   } from '#protocol/browser.ts';
   import { cove, follow } from '../../data/cove.svelte.ts';
-  import { listCards, minimumOf, PAGE_REM, readLayout, shareLayout } from '../../data/layout.ts';
+  import { narrowScreen } from '../../data/narrowScreen.ts';
+  import { listCards, minimumOf, PAGE_REM, readLayout } from '../../data/layout.ts';
   import Card from './Card.svelte';
   import EditPanel from './EditPanel.svelte';
   import Empty from '../Empty.svelte';
@@ -31,24 +32,18 @@
   });
 
   const saved = $derived(cove.dashboards[page]);
-  let draft = $derived(
-    isEditing && saved ? untrack(() => $state.snapshot(saved) as DashboardData) : undefined,
-  );
+  let draft = $derived(isEditing && saved ? untrack(() => $state.snapshot(saved) as DashboardData) : undefined);
   let selected = $state<string>();
 
   const phone = new MediaQuery('max-width: 39.99rem');
   const tablet = new MediaQuery('max-width: 64rem');
-  const realLayoutName = $derived<LayoutName>(
-    phone.current ? 'phone' : tablet.current ? 'tablet' : 'desktop',
-  );
+  const realLayoutName = $derived<LayoutName>(phone.current ? 'phone' : tablet.current ? 'tablet' : 'desktop');
   let chosenLayoutName = $state<LayoutName>();
   const layoutName = $derived(
     draft && chosenLayoutName && COLUMNS[chosenLayoutName] < COLUMNS[realLayoutName]
       ? chosenLayoutName
       : realLayoutName,
   );
-
-  shareLayout(() => layoutName);
 
   const dashboard = $derived(draft ?? saved);
   const layout = $derived(dashboard && readLayout(dashboard, layoutName));
@@ -70,7 +65,7 @@
   // Whether to include the 4 classes that determine widget layout
   const isFilled = $derived(visibleWidgets.length === 1 && !!visibleWidgets[0]!.place.fill);
   const isStacked = $derived(!isFilled && layoutName === 'phone' && !dashboard?.layouts.phone);
-  const isFits = $derived(layoutName === 'desktop' && !isFilled);
+  const isFitted = $derived(layoutName === 'desktop' && !isFilled);
   const isFramed = $derived(layoutName !== realLayoutName);
 
   const columns = $derived(isStacked ? 1 : COLUMNS[layoutName]);
@@ -78,9 +73,8 @@
   // The desktop layout is as many rows as it needs, and its cells shrink until all of them fit
   const rows = $derived(Math.max(1, ...visibleWidgets.map(({ place }) => place.y + place.h)));
 
-  // Below this, the edit panel covers the page
-  const narrow = new MediaQuery('max-width: 48rem');
-  const isArranging = $derived(!!draft?.layouts[layoutName] && !narrow.current && !isFilled);
+  // On a narrow screen, the edit panel covers the page
+  const isArranging = $derived(!!draft?.layouts[layoutName] && !narrowScreen.current && !isFilled);
 
   const cells: Record<string, HTMLElement> = {};
   let grid = $state.raw<GridStack>();
@@ -143,7 +137,7 @@
     if (isMoved) draft = { ...draft, layouts: { ...draft.layouts, [layoutName]: moved } };
   }
 
-  function remove(id: string) {
+  function removeWidget(id: string) {
     if (!draft) return;
     draft = {
       widgets: draft.widgets.filter(info => info.id !== id),
@@ -159,12 +153,10 @@
   let clickStartLocation: EventTarget | null = null;
   // The browser also reports a click after a card was moved or resized, which does not select it
   let isDrag = false;
-  const isBeside = (target: EventTarget | null) =>
-    target instanceof Element &&
-    !!target.closest('main') &&
-    !target.closest('.grid-stack-item, .floating');
+  const isBesideCards = (target: EventTarget | null) =>
+    target instanceof Element && !!target.closest('main') && !target.closest('.grid-stack-item, .floating');
 
-  function useKey(event: KeyboardEvent, id: string, { x, y, w, h }: WidgetPlacement) {
+  function handleCardKey(event: KeyboardEvent, id: string, { x, y, w, h }: WidgetPlacement) {
     const changes: Record<string, Partial<WidgetPlacement>> = event.shiftKey
       ? {
           ArrowLeft: { w: w - 1 },
@@ -181,7 +173,7 @@
     const change = changes[event.key];
     if (change && isArranging) grid?.update(cells[id]!, change);
     else if (event.key === 'Enter' || event.key === ' ') selected = id;
-    else if (event.key === 'Delete' || event.key === 'Backspace') remove(id);
+    else if (event.key === 'Delete' || event.key === 'Backspace') removeWidget(id);
     else if (event.key === 'Escape') selected = undefined;
     else return;
     event.preventDefault();
@@ -213,7 +205,7 @@
     isDrag = false;
   }}
   onclick={({ target }) => {
-    if (isBeside(clickStartLocation) && isBeside(target)) selected = undefined;
+    if (isBesideCards(clickStartLocation) && isBesideCards(target)) selected = undefined;
   }}
 />
 
@@ -225,7 +217,7 @@
       class={[
         'dashboard',
         {
-          fits: isFits,
+          fits: isFitted,
           stacked: isStacked,
           filled: isFilled,
           framed: isFramed,
@@ -236,10 +228,7 @@
       style:--rows={rows}
     >
       <!-- GridStack adds grid-stack-animate itself, but Svelte removes it when another class changes -->
-      <div
-        class={['grid-stack grid-stack-animate', { editing: draft, arranging: isArranging }]}
-        {@attach createGrid}
-      >
+      <div class={['grid-stack grid-stack-animate', { editing: draft, arranging: isArranging }]} {@attach createGrid}>
         {#each visibleWidgets as { info, place } (info.id)}
           <div
             class="grid-stack-item"
@@ -255,7 +244,7 @@
                   // GridStack keeps the browser from doing it, and the arrow keys need it
                   cells[info.id]?.focus();
                 },
-                onkeydown: (event: KeyboardEvent) => useKey(event, info.id, place),
+                onkeydown: (event: KeyboardEvent) => handleCardKey(event, info.id, place),
               }
             }
           >
@@ -272,11 +261,11 @@
         {path}
         bind:draft
         bind:selected
-        bind:name={() => layoutName, value => (chosenLayoutName = value)}
-        fitting={realLayoutName}
+        bind:layoutName={() => layoutName, value => (chosenLayoutName = value)}
+        {realLayoutName}
         {isArranging}
-        isCovering={narrow.current}
-        onremove={remove}
+        isCovering={narrowScreen.current}
+        onremove={removeWidget}
       />
     {/if}
   </Tooltip.Provider>

@@ -9,10 +9,7 @@ import { makeThemeSheet, readTheme } from '#core/theme.ts';
 
 export const assets = new Hono();
 
-assets.get(
-  '/cove/*',
-  serveStatic({ root: COVE_BUILD_DIR, rewriteRequestPath: path => path.replace('/assets', '') }),
-);
+assets.get('/cove/*', serveStatic({ root: COVE_BUILD_DIR, rewriteRequestPath: path => path.replace('/assets', '') }));
 
 assets.get('/icons/:name', c => {
   const icon = renderIcon(c.req.param('name'));

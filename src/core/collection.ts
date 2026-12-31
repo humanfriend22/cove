@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { and, asc, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { getTableConfig, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -8,10 +7,10 @@ import { db, type Database } from './db.ts';
 import { collections, type StoredField } from './schema.ts';
 import { CoveError } from './errors.ts';
 import { normalizeValue, convertValue, type Value } from './values.ts';
-import { dedupe } from './utils.ts';
+import { createChangeEvent, createId, dedupe } from './utils.ts';
 
 function buildStoredField(name: string, { kind, label = name, choices }: Field): StoredField {
-  const id = 'f_' + randomBytes(4).toString('hex');
+  const id = createId('f');
   return { id, column: id, label, kind, ...(choices && { choices }) };
 }
 
@@ -67,18 +66,12 @@ const looksSame = (before: object, after: object) =>
 // Records as the listener's viewer sees them, deleted ones included. By is who changed them
 type ChangeListener = (records: CollectionRecord[], by: string) => void;
 
-// When any collection is modified
-const listeners = new Set<(id: string) => void>();
-export function onDefinitionChange(listener: (id: string) => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-function announceCollectionChange(id: string) {
-  for (const listener of listeners) listener(id);
-}
+// When any collection is modified, with its id
+const [onDefinitionChange, announceCollectionChange] = createChangeEvent<string>();
+export { onDefinitionChange };
 
 // The collections that saved settings point at
-export const findReferencedCollections = (settings: Record<string, unknown>) =>
+const findReferencedCollections = (settings: Record<string, unknown>) =>
   (Object.values(settings) as (Partial<SavedCollection> | null)[]).filter(
     (value): value is SavedCollection => value?.id !== undefined && value.fieldMap !== undefined,
   );
@@ -100,8 +93,7 @@ function assertLabel(label: string) {
 function assertField({ label = '', kind, choices }: Field) {
   assertLabel(label);
   if (!Object.hasOwn(COLUMNS, kind)) throw new CoveError(`There is no field type ${kind}`);
-  if (kind === 'select' && !choices?.length)
-    throw new CoveError('A select field needs at least one choice');
+  if (kind === 'select' && !choices?.length) throw new CoveError('A select field needs at least one choice');
 }
 
 export class Collection {
@@ -109,7 +101,7 @@ export class Collection {
 
   readonly id: string;
   #fields: StoredField[];
-  // The table as the user and each linked service see it, with only their own externalId
+  // The table as the user and each linked type of service see it, with only their own externalId
   readonly #tables = new Map<string, ReturnType<typeof describeTable>>();
   readonly #listeners = new Set<{ viewer: string; listener: ChangeListener }>();
 
@@ -118,10 +110,8 @@ export class Collection {
   static create(label: string, shape: Shape): SavedCollection {
     assertLabel(label);
     for (const [name, field] of Object.entries(shape)) assertField({ label: name, ...field });
-    const id = 'c_' + randomBytes(4).toString('hex');
-    const entries = Object.entries(shape).map(
-      ([name, field]) => [name, buildStoredField(name, field)] as const,
-    );
+    const id = createId('c');
+    const entries = Object.entries(shape).map(([name, field]) => [name, buildStoredField(name, field)] as const);
     const fields = entries.map(([, field]) => field);
 
     db.transaction(tx => {
@@ -172,22 +162,19 @@ export class Collection {
     return this.#fields;
   }
 
-  linkService(service: string) {
-    const exists = db.get(sql`SELECT 1 FROM pragma_table_info(${this.id}) WHERE name = ${service}`);
+  // Adds the column for the ids that services of this type give to records
+  linkServiceType(type: string) {
+    const exists = db.get(sql`SELECT 1 FROM pragma_table_info(${this.id}) WHERE name = ${type}`);
     if (!exists) {
       const table = sql.identifier(this.id);
-      const column = sql.identifier(service);
-      const index = sql.identifier(`${this.id}_${service}`);
+      const column = sql.identifier(type);
+      const index = sql.identifier(`${this.id}_${type}`);
       db.transaction(tx => {
         tx.run(sql`ALTER TABLE ${table} ADD COLUMN ${column} text`);
         tx.run(sql`CREATE UNIQUE INDEX ${index} ON ${table} (${column})`);
       });
     }
-    this.#tables.set(service, describeTable(this.id, this.#fields, service));
-  }
-
-  unlinkService(service: string) {
-    this.#tables.delete(service);
+    this.#tables.set(type, describeTable(this.id, this.#fields, type));
   }
 
   onRecordsChange(viewer: string, listener: ChangeListener) {
@@ -210,20 +197,14 @@ export class Collection {
   // Newest first. after is the id of the last record of the batch before
   query(
     by = 'user',
-    {
-      after,
-      withDeleted = false,
-    }: { after?: number | undefined; withDeleted?: boolean | undefined } = {},
+    { after, withDeleted = false }: { after?: number | undefined; withDeleted?: boolean | undefined } = {},
   ) {
     const table = this.#tableAs(by);
     const rows = db
       .select()
       .from(table)
       .where(
-        and(
-          withDeleted ? undefined : isNull(table.deletedBy),
-          after === undefined ? undefined : lt(table.id, after),
-        ),
+        and(withDeleted ? undefined : isNull(table.deletedBy), after === undefined ? undefined : lt(table.id, after)),
       )
       .orderBy(desc(table.id))
       // One more than is returned, which tells whether there are more
@@ -323,8 +304,7 @@ export class Collection {
     assertField(changes);
     const { label, kind, choices } = changes;
     const { oldColumns = [], ...before } = this.#fieldFor(fieldId);
-    const fits =
-      kind === before.kind && (before.choices ?? []).every(choice => choices?.includes(choice));
+    const fits = kind === before.kind && (before.choices ?? []).every(choice => choices?.includes(choice));
     const old = {
       column: before.column,
       kind: before.kind,
@@ -409,9 +389,7 @@ export class Collection {
       if (typeof externalId !== 'string') throw new Error('externalId must be text');
     }
     const checked = Object.entries(record).map(([key, value]) =>
-      key === 'id' || key === 'externalId'
-        ? [key, value]
-        : [key, normalizeValue(this.#fieldFor(key), value)],
+      key === 'id' || key === 'externalId' ? [key, value] : [key, normalizeValue(this.#fieldFor(key), value)],
     );
     return Object.fromEntries(checked);
   }
@@ -419,9 +397,7 @@ export class Collection {
   #addColumn(tx: Database, field: StoredField) {
     const { columns } = getTableConfig(describeTable(this.id, [field]));
     const type = columns.find(column => column.name === field.column)!.getSQLType();
-    tx.run(
-      sql`ALTER TABLE ${sql.identifier(this.id)} ADD COLUMN ${sql.identifier(field.column)} ${sql.raw(type)}`,
-    );
+    tx.run(sql`ALTER TABLE ${sql.identifier(this.id)} ADD COLUMN ${sql.identifier(field.column)} ${sql.raw(type)}`);
   }
 
   #saveFields(tx: Database, fields: StoredField[]) {

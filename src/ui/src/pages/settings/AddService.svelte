@@ -14,9 +14,7 @@
   {#if cove.loaded}
     {#await request('service.types', null) then plugins}
       {#each plugins as { id, label, services } (id)}
-        {const found = $derived(
-          services.filter(service => matches(`${label} ${service.label}`, search)),
-        )}
+        {const found = $derived(services.filter(service => matches(`${label} ${service.label}`, search)))}
         {#if found.length}
           <h3 class="subheading">{label}</h3>
           {#each found as service (service.id)}

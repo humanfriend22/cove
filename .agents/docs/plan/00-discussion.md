@@ -72,7 +72,7 @@ What replaced it (the owner's idea, agreed):
 
 ## SDK sketch: services
 
-- **Record ids:** one `key` per record was suggested. The owner brought back the column per service from the second attempt, which lets several services know the same record.
+- **Record ids:** one `key` per record was suggested. The owner brought back the column per service from the second attempt, which lets several services know the same record. On 2026-12-30 it became one column per type of service, since a service that was added again saved everything twice. Hidden fields starting with `_`, which authors would handle themselves, were considered: `save` would still have to match on them, and two plugins could use the same name.
 - **Sending changes out:** `unlinked()` was suggested, then replaced by the owner's change handler, where the service's id is null for a record it does not know.
 - **`id` meaning the service's own id inside a service** was suggested, with `idIn()` and `link()` to translate. The owner's version is simpler: `id` is always Cove's, and the service's id is a separate field, `externalId`.
 - **Sync direction setting** and **Cove replaying missed changes** were suggested and dropped: direction is the plugin's business, and checking on startup covers missed changes.
@@ -172,9 +172,11 @@ The owner asked to start the UI from the beginning, ignoring the docs. `06-ui.md
 
 ## Where to pick up
 
-As of 2026-12-29. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
+As of 2026-12-30. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
 
-**Next: Documents** (`21-documents.md`), chosen on 2026-12-29. Its design was settled further the same day. Steps 1 to 3 of its "Build order", the try-out, the text editor and grid blocks, are done, and so are its two modes, Docs and Markdown; and so is the Document widget of step 4 (2026-12-30), with "fill the page" and "pin to sidebar"; the Recent documents widget was built the same day, so step 4 is done, and so was a Picture widget with uploads. The owner may later take documents out of Cove and make them a plugin, so the owner chose the Plugins screen next. Core and the screen are done (`07-distribution.md`); next is releasing plugins from GitHub. The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. Text waits for Documents.
+**Documents were built, then removed on 2026-12-30** (`21-documents.md`). The owner decided this after a review: they were half of the UI's code, and matter little to Cove as a whole. The Picture widget and "fill the page" stayed.
+
+The rest of the UI was simplified on the same day: shared helpers in `core/utils.ts` and `ui/src/data/`, fewer files for Settings, and clearer names. Next: releasing plugins from GitHub (`07-distribution.md`; core and the Plugins screen are done). The List and Table widgets were dropped on 2026-12-29: plugins can provide them. Collections is built (`19-collections.md`), but the owner has not confirmed Claude's choices in it. The trial on the Pi is still to be done. The Text widget waited for the documents' editor, so it needs a new decision.
 
 On 2026-12-29 the UI was cleaned up and the look split into `theme.css` (`20-ui-cleanup.md`). On 2026-12-30 Settings got its Theme category: four themes, a few options and the user's CSS (`06-ui.md`, "Themes").
 
@@ -184,7 +186,7 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 
 **After releasing (2026-12-30):** the scripts and workflows are written (`07-distribution.md`); the owner still has to enable Pages (source: GitHub Actions) and push. Next, the owner wants to clean up, finish the SDK and write a proper test plugin.
 
-**Next (2026-12-30):** plugin pages, with a weather plugin to try them (`22-pages.md`). Step 1, the weather plugin without its page, is done; `definePage` and `usePlace` are next. `useStream` is put off. `tests/` and `plugins/demo` are deleted, so `mise run seed` and what is said below about the seed and the tests no longer hold.
+**Done on 2026-12-30:** plugin pages, with a weather plugin that has one (`22-pages.md`, `23-pages-build.md`). `useStream` and `usePlace` are put off. Next is not chosen. `tests/` and `plugins/demo` are deleted, so `mise run seed` and what is said below about the seed and the tests no longer hold.
 
 ### What works now
 
@@ -192,7 +194,7 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 |---|---|
 | Core (`src/core/`) | services, collections, fields, pages and layouts can all be read and changed. `Plugin` and `Service` are classes, with a status for each service |
 | Plugin processes (`src/runtime/`) | start, stop, retry and restart after a crash. Widgets can call a service's methods |
-| SDK (`src/sdk/`) | `@cove/sdk/builders`, `@cove/sdk/server` (`definePlugin`, `defineService`, `SettingError`) and `@cove/sdk/client` (`defineWidget`, `Props`, `useStatus`) |
+| SDK (`src/sdk/`) | `@cove/sdk/builders`, `@cove/sdk/server` (`definePlugin`, `defineService`, `SettingError`) and `@cove/sdk/client` (`defineWidget`, `definePage`, `Props`, `useStatus`) |
 | WebSocket (`src/api/`) | `ping`, `subscribe` and `unsubscribe`, `collection.create`, `update`, `delete`, `saveField` and `removeField`, `records.query`, `save`, `delete` and `restore`, `service.call`, `types`, `read`, `save` and `delete`, `theme.update`, and `page.save`, `order`, `arrange` and `delete` |
 | UI (`src/ui/src/`) | the frame: router, dark theme (`theme.css`), icons, and the sidebar with the live list of pages and a warning icon for a broken service. `/` goes to the first page. A dashboard with its cards, title bars and live data. Settings: Services and Pages, to add, change and delete them, and to reorder pages, and Theme. Right-clicking a page's icon opens a menu. The Collections screen, and messages at the bottom centre |
 | Builds | `mise run build:ui` and `mise run build:plugins`, with `manifest.json` |
@@ -203,12 +205,11 @@ To look at it: `mise run seed` once, then `mise run dev`, and open `http://local
 
 ### Not built yet
 
-- **SDK:** `definePage`, `useStream`, and files, bytes and streams in methods.
+- **SDK:** `useStream`, and files, bytes and streams in methods.
 - **Sidebar:** running jobs, and the phone version behind a menu button.
 - **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved cannot be removed, only replaced.
-- **Settings: Pages:** documents and plugin pages, and so the tag with a page's type and the search box in "Add a page".
-- **UI:** nothing shows that the connection to Cove is lost.
-- **Plugin build:** the check for a missing `Portal` (`06-ui.md`), and the required SDK, Svelte and Bits UI versions in the manifest. `pages/` is ignored.
+- **UI:** offline use. The sidebar shows that the connection to Cove is lost, and an open page keeps its last data, but Cove cannot be opened or reloaded without its server, nor can a screen that was not opened before.
+- **Plugin build:** the check for a missing `Portal` (`06-ui.md`), and the required SDK, Svelte and Bits UI versions in the manifest.
 - **Docker:** the owner deleted the Docker setup for now (noted on 2026-12-28). It was never fully built or tried, since Docker is not installed on the owner's Mac.
 - **Step 1:** undoing a type change (the old columns are kept for it). Linked cells are still proposed in `04-storage.md`, for after step 6.
 - **Login:** skipped for now, so the server only listens on `127.0.0.1` (agreed). It cannot be opened from another device or from outside a Docker container.

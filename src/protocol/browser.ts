@@ -1,7 +1,8 @@
 import type { ServiceState } from './plugin.ts';
-import type { Field, SavedCollection } from '#sdk/builders/index.ts';
+import type { ThemeOptions } from './themeOptions.ts';
+import type { Field, SavedCollection, Shape } from '#sdk/builders/index.ts';
 import type { ServiceDefinition } from '#sdk/server/service.ts';
-import type { WidgetDefinition } from '#sdk/client/define.ts';
+import type { PageDefinition, WidgetDefinition } from '#sdk/client/define.ts';
 
 // Of each layout a dashboard can have
 export const COLUMNS = { desktop: 24, tablet: 12, phone: 4 };
@@ -53,12 +54,15 @@ export interface PageInfo {
   icon: string | null;
   path: string;
   inSidebar: boolean;
-  // The document that fills it, for a page that was made by pinning one
-  document: string | null;
+  // Both are null for a dashboard
+  plugin: string | null;
+  type: string | null;
+  // Of a plugin page
+  settings: Record<string, unknown>;
 }
 
 // What the user filled in for a page
-export type PageValues = Pick<PageInfo, 'label' | 'slug' | 'icon' | 'inSidebar'>;
+export type PageValues = Omit<PageInfo, 'id' | 'path'>;
 
 // A plugin that is installed, as Settings shows it
 export interface PluginInfo {
@@ -76,6 +80,7 @@ export interface PluginInfo {
   // What it offers, by label
   services: string[];
   widgets: string[];
+  pages: string[];
 }
 
 // A plugin that can be installed
@@ -94,6 +99,13 @@ export interface WidgetTypes {
   id: string | null;
   label: string;
   widgets: (WidgetDefinition & { id: string })[];
+}
+
+// The pages that one plugin offers
+export interface PageTypes {
+  id: string;
+  label: string;
+  pages: (PageDefinition & { id: string })[];
 }
 
 // One of the user's services, as Settings shows it
@@ -129,8 +141,8 @@ export interface ServiceDetails {
   savedSecrets: string[];
   // Labels of the services that depend on it
   dependents: string[];
-  // The widgets that use it, such as "Containers on Home"
-  widgets: string[];
+  // The widgets and pages that use it
+  uses: { by: 'widget' | 'page'; label: string }[];
 }
 
 // What the user filled in for a service
@@ -146,9 +158,10 @@ export type FieldValues = Pick<Field, 'kind' | 'choices'> & { label: string };
 
 export type FieldInfo = FieldValues & { id: string };
 
-// A service or widget whose settings point at a collection
+// What has settings that point at a collection
 export interface CollectionReference {
-  by: 'service' | 'widget';
+  by: 'service' | 'widget' | 'page';
+  // Of a widget, such as "Containers on Home"
   label: string;
   // Field ids
   fields: string[];
@@ -159,35 +172,6 @@ export interface CollectionInfo {
   label: string;
   fields: readonly FieldInfo[];
   uses: CollectionReference[];
-}
-
-export interface DocumentInfo {
-  id: string;
-  title: string;
-  // Path from the top, such as 'Notes/School'. Null when in no folder
-  folder: string | null;
-  updatedAt: number;
-}
-
-// How its text is edited. It is saved as Markdown in both
-export const DOCUMENT_MODES = ['docs', 'markdown'] as const;
-export type DocumentMode = (typeof DOCUMENT_MODES)[number];
-
-export interface DocumentOptions {
-  mode: DocumentMode;
-  openInEdit: boolean;
-  // How wide it is
-  columns: number;
-  // Null for Cove's own
-  font: string | null;
-  // Whether a widget that is dropped on text goes inside it, and not above or below
-  breakText: boolean;
-}
-
-export interface DocumentData extends DocumentInfo, DocumentOptions {
-  version: number;
-  // The editor's JSON
-  content: Record<string, unknown>;
 }
 
 // By the name of its file
@@ -201,11 +185,10 @@ export const DEFAULT_THEME = 'dark';
 
 export interface ThemeInfo {
   name: string;
-  // The user's own, on top of the theme
+  // Both are the user's own. The options go on top of the theme, and the CSS on top of those
+  options: ThemeOptions;
   css: string;
 }
-
-export const STALE_DOCUMENT = 'This document was changed somewhere else';
 
 // Newest first
 export interface RecordBatch {
@@ -228,7 +211,7 @@ export interface AppState {
 
 // What the browser can subscribe to
 export type Topic =
-  | { topic: 'app' | 'services' | 'collections' | 'documents' }
+  | { topic: 'app' | 'services' | 'collections' }
   | { topic: 'page'; id: string }
   | { topic: 'collection'; id: string; withDeleted?: boolean | undefined };
 
@@ -240,15 +223,16 @@ export interface ClientToCore {
   subscribe(input: Topic): void;
   unsubscribe(input: Topic): void;
 
-  // Its answer is the new collection's id
-  'collection.create'(input: { label: string }): string;
+  // With one text field, unless it gets a shape. Its answer is what a setting saves for it
+  'collection.create'(input: { label: string; shape?: Shape }): SavedCollection;
   'collection.update'(input: { id: string; label?: string }): void;
   'collection.delete'(input: { id: string }): void;
   // Its answer has the field's id, and how many values did not fit its new type.
   // The timezone is the browser's
-  'collection.saveField'(
-    input: { id: string; field?: string | undefined; timezone: string } & FieldValues,
-  ): { field: string; lost: number };
+  'collection.saveField'(input: { id: string; field?: string | undefined; timezone: string } & FieldValues): {
+    field: string;
+    lost: number;
+  };
   'collection.removeField'(input: { id: string; field: string }): void;
   // The batch after the record with the id in after, or the first one without it
   'records.query'(input: {
@@ -258,30 +242,11 @@ export interface ClientToCore {
   }): RecordBatch;
   // Unlike other saves, only the fields that changed, by field id: a service may have just changed
   // another one. Its answer is the ids of the records, in the same order
-  'records.save'(input: {
-    collection: string;
-    records: ({ id?: number } & Record<string, unknown>)[];
-  }): number[];
+  'records.save'(input: { collection: string; records: ({ id?: number } & Record<string, unknown>)[] }): number[];
   'records.delete'(input: { collection: string; records: number[] }): void;
   'records.restore'(input: { collection: string; records: number[] }): void;
-  'document.read'(input: { id: string }): DocumentData;
-  // Its answer is the new document's id
-  'document.create'(input: { folder: string | null }): string;
-  // Its answer is the new version. The version sent is the one that was changed
-  'document.save'(input: { id: string; version: number; content: DocumentData['content'] }): number;
-  'document.update'(
-    input: { id: string; title?: string; folder?: string | null } & Partial<DocumentOptions>,
-  ): void;
-  'document.delete'(input: { id: string }): void;
-  // Puts a page in the sidebar that it fills
-  'document.pin'(input: { id: string }): void;
-  // The widgets on pages that show it, such as "Document on Home"
-  'document.widgets'(input: { id: string }): string[];
-  'folder.create'(input: { parent: string | null; name: string }): void;
-  'folder.update'(input: { path: string; name?: string; parent?: string | null }): void;
-  // Only an empty one
-  'folder.delete'(input: { path: string }): void;
   'theme.update'(input: Partial<ThemeInfo>): void;
+  // The plugin and type of one that exists cannot change
   'page.save'(input: { id?: string } & PageValues): void;
   // Every page in the sidebar. Those left out leave it
   'page.order'(input: { ids: string[] }): void;
@@ -297,6 +262,7 @@ export interface ClientToCore {
   'plugin.remove'(input: { id: string }): void;
   // Only of plugins that are turned on
   'widget.types'(input: null): WidgetTypes[];
+  'page.types'(input: null): PageTypes[];
   'service.types'(input: null): ServiceTypes[];
   'service.read'(input: { id: string }): ServiceDetails;
   // The plugin and type of one that exists cannot change
@@ -314,17 +280,9 @@ export interface CoreToClient {
   'services.data'(input: { services: ServiceInfo[] }): void;
   // All of them, without their records
   'collections.data'(input: { collections: CollectionInfo[] }): void;
-  // Every folder's path and every document, without their content
-  'documents.data'(input: { folders: string[]; documents: DocumentInfo[] }): void;
-  // One that is new or changed. After anything else, all of them are sent again
-  'documents.changed'(input: { document: DocumentInfo }): void;
   'page.data'(input: { id: string } & Dashboard): void;
   // Everything in it. Null when the collection does not exist any more
-  'collection.data'(input: {
-    id: string;
-    withDeleted?: boolean | undefined;
-    data: CollectionData | null;
-  }): void;
+  'collection.data'(input: { id: string; withDeleted?: boolean | undefined; data: CollectionData | null }): void;
   // Only the records that changed, each with all its values. Deleted ones have deletedBy set
   'collection.changed'(input: { id: string; records: CollectionRecord[] }): void;
 }

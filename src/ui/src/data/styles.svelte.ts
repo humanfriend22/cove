@@ -8,18 +8,18 @@ const findLink = () => document.querySelector<HTMLLinkElement>('#chosen-theme');
 // False with ?safe-theme in the address
 export const hasTheme = () => findLink() !== null;
 
-const tried = new Set<string>();
+const previewed = new Set<string>();
 
-function endTryOut() {
-  for (const name of tried) document.documentElement.style.removeProperty(name);
-  tried.clear();
+function endPreview() {
+  for (const name of previewed) document.documentElement.style.removeProperty(name);
+  previewed.clear();
 }
 
 // Shows a change before it is saved. It stays until the stylesheet has it
-export function tryOut(properties: Record<string, string>) {
+export function previewVariables(properties: Record<string, string>) {
   for (const [name, value] of Object.entries(properties)) {
     document.documentElement.style.setProperty(name, value);
-    tried.add(name);
+    previewed.add(name);
   }
 }
 
@@ -38,14 +38,14 @@ export function reloadPluginStyles() {
 
 export function reloadStyles() {
   const old = findLink();
-  if (!old) return endTryOut();
+  if (!old) return endPreview();
   const link = old.cloneNode() as HTMLLinkElement;
   link.href = `/assets/theme.css?${Date.now()}`;
   old.removeAttribute('id');
   const finish = () => {
     // Not before, or the page would show without a theme for a moment
     old.remove();
-    endTryOut();
+    endPreview();
     styles.version++;
   };
   link.addEventListener('load', finish);

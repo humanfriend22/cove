@@ -4,29 +4,19 @@
   import type { WidgetInfo } from '#protocol/browser.ts';
   import { setStatusSetter, type Status } from '#sdk/client/status.svelte.ts';
   import { afterPaint } from '../../data/after-paint.ts';
-  import { follow } from '../../data/cove.svelte.ts';
   import { describePluginProblem } from '../../data/plugins.svelte.ts';
   import { findWorstProblem } from '../../data/problems.ts';
-  import {
-    buildProps,
-    checkSettings,
-    findServicesOf,
-    findWidget,
-    nameOf,
-    usesDocuments,
-  } from '../../data/widgets.svelte.ts';
+  import { buildProps, checkSettings, findServicesOf, findWidget, nameOf } from '../../data/widgets.svelte.ts';
   import Icon from '../Icon.svelte';
 
   interface Props {
     info: WidgetInfo;
     // While the page is edited, so nothing inside can be pressed
     inert?: boolean;
-    // Looks like part of what is around it
-    borderless?: boolean | undefined;
     // What to say instead of showing the widget
     tooSmall?: string | undefined;
   }
-  const { info, inert = false, borderless = false, tooSmall }: Props = $props();
+  const { info, inert = false, tooSmall }: Props = $props();
 
   // Of the width of the card, as in the design
   const BARS = [78, 54, 66, 47, 72, 60, 50, 69];
@@ -40,22 +30,13 @@
 
   const file = $derived(findWidget(info));
   const Widget = $derived(file?.default);
-  const pluginProblem = $derived(
-    info.plugin === null ? undefined : describePluginProblem(info.plugin),
-  );
+  const pluginProblem = $derived(info.plugin === null ? undefined : describePluginProblem(info.plugin));
   const title = $derived(nameOf(info));
   const widgetProps = $derived(file && buildProps(file.widget, () => info.settings));
-  $effect(() => {
-    if (file && usesDocuments(file.widget.settings)) return follow({ topic: 'documents' });
-  });
   const { isLoading, missing } = $derived(
-    file
-      ? checkSettings(file.widget, info.settings)
-      : { isLoading: file === undefined, missing: undefined },
+    file ? checkSettings(file.widget, info.settings) : { isLoading: file === undefined, missing: undefined },
   );
-  const problem = $derived(
-    file && findWorstProblem(findServicesOf(file.widget, info.settings), true),
-  );
+  const problem = $derived(file && findWorstProblem(findServicesOf(file.widget, info.settings), true));
 
   // The card shows first, since a widget with much data takes a moment to draw
   let isPainted = $state(false);
@@ -103,7 +84,7 @@
   </Tooltip.Root>
 {/snippet}
 
-<section class={['card', { borderless }]} aria-label={title} aria-busy={isLoading} {inert}>
+<section class="card" aria-label={title} aria-busy={isLoading} {inert}>
   {#if isLoading}
     <div class="card-loading">
       {#each BARS as width (width)}
@@ -157,12 +138,6 @@
     overflow: hidden;
   }
 
-  /* Starts and ends where the text around it does */
-  .borderless {
-    --inset: 0rem;
-    border-inline-width: 0;
-  }
-
   header {
     flex: none;
     display: flex;
@@ -206,12 +181,6 @@
   :global(.stacked) .content {
     container-type: inline-size;
     --row: 2.75rem;
-  }
-
-  /* A document keeps its layout in such a card, and so the heights of what is in it */
-  :global(.grid-block:not(.stacked)) .content {
-    container-type: size;
-    --row: var(--fitting-row, 2.75rem);
   }
 
   .card-notice {

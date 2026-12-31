@@ -21,11 +21,7 @@ export interface PluginMethods {
 
 export interface CoreMethods {
   'data.get'(input: { service: string; collection: string; id: number }): RecordData | undefined;
-  'data.query'(input: {
-    service: string;
-    collection: string;
-    after?: number | undefined;
-  }): RecordData[];
+  'data.query'(input: { service: string; collection: string; after?: number | undefined }): RecordData[];
   'data.save'(input: { service: string; collection: string; records: RecordData[] }): RecordData[];
   'data.delete'(input: { service: string; collection: string; ids: number[] }): void;
   'service.state'(input: { service: string; state: ServiceState }): void;

@@ -7,43 +7,35 @@
   const { children, route }: LayoutProps = $props();
 
   const problems = $derived(cove.services.filter(hasProblem).length);
-  const problemText = $derived(countOf(problems, 'problem'));
   const updates = $derived(listUpdates().length);
-  const updateText = $derived(countOf(updates, 'update'));
 
-  const isCurrent = (path: string) => (route.pathname.startsWith(path) ? 'page' : undefined);
+  const links = $derived([
+    {
+      path: '/settings/services',
+      label: 'Services',
+      badge: problems && { text: countOf(problems, 'problem'), color: 'warning' },
+    },
+    { path: '/settings/pages', label: 'Pages' },
+    {
+      path: '/settings/plugins',
+      label: 'Plugins',
+      badge: updates && { text: countOf(updates, 'update'), color: 'updates' },
+    },
+    { path: '/settings/theme', label: 'Theme' },
+  ]);
 </script>
 
 <div class="settings">
   <nav aria-label="Settings">
-    <a
-      href="/settings/services"
-      data-preload="viewport"
-      aria-current={isCurrent('/settings/services')}
-    >
-      Services
-      {#if problems}
-        <span class="count warning small">{problemText}</span>
-        <span class="dot" role="img" aria-label={problemText}></span>
-      {/if}
-    </a>
-    <a href="/settings/pages" data-preload="viewport" aria-current={isCurrent('/settings/pages')}>
-      Pages
-    </a>
-    <a
-      href="/settings/plugins"
-      data-preload="viewport"
-      aria-current={isCurrent('/settings/plugins')}
-    >
-      Plugins
-      {#if updates}
-        <span class="count updates small">{updateText}</span>
-        <span class="dot updates" role="img" aria-label={updateText}></span>
-      {/if}
-    </a>
-    <a href="/settings/theme" data-preload="viewport" aria-current={isCurrent('/settings/theme')}>
-      Theme
-    </a>
+    {#each links as { path, label, badge } (path)}
+      <a href={path} data-preload="viewport" aria-current={route.pathname.startsWith(path) ? 'page' : undefined}>
+        {label}
+        {#if badge}
+          <span class="count {badge.color} small">{badge.text}</span>
+          <span class="dot {badge.color}" role="img" aria-label={badge.text}></span>
+        {/if}
+      </a>
+    {/each}
   </nav>
   {@render children()}
 </div>

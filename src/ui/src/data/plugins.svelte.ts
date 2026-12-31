@@ -1,7 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import type { PluginInfo } from '#protocol/browser.ts';
 import { cove, request } from './cove.svelte.ts';
-import { showError } from './notices.svelte.ts';
+import { tryOrShowError } from './notices.svelte.ts';
 
 export const findPlugin = (id: string) => cove.plugins?.installed.find(plugin => plugin.id === id);
 export const findInStore = (id: string) => cove.plugins?.available.find(plugin => plugin.id === id);
@@ -16,28 +16,16 @@ export const describeUpdate = ({ version, update }: PluginInfo) =>
 // Kept here, since the same one can be started from several places
 export const installing = new SvelteSet<string>();
 
-// Also updates one. Says whether it worked
+// Also updates one
 export async function install(id: string) {
-  if (installing.has(id)) return false;
+  if (installing.has(id)) return;
   installing.add(id);
-  try {
-    await request('plugin.install', { id });
-    return true;
-  } catch (reason) {
-    showError((reason as Error).message);
-    return false;
-  } finally {
-    installing.delete(id);
-  }
+  await tryOrShowError(() => request('plugin.install', { id }));
+  installing.delete(id);
 }
 
-export async function setEnabled(id: string, isEnabled: boolean) {
-  try {
-    await request('plugin.enable', { id, isEnabled });
-  } catch (reason) {
-    showError((reason as Error).message);
-  }
-}
+export const setEnabled = (id: string, isEnabled: boolean) =>
+  tryOrShowError(() => request('plugin.enable', { id, isEnabled }));
 
 interface PluginProblem {
   text: string;

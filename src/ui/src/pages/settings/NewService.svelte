@@ -14,13 +14,7 @@
     {const definition = $derived(found?.services.find(({ id }) => id === type))}
     {#if found && definition}
       {#key definition}
-        <ServiceForm
-          title={definition.label}
-          subtitle={found.label}
-          {plugin}
-          {definition}
-          onsave={values => request('service.save', { plugin, type, ...values })}
-        />
+        <ServiceForm title={definition.label} subtitle={found.label} {plugin} {type} {definition} />
       {/key}
     {:else}
       <ServiceMessage text="There is no such service to add." />

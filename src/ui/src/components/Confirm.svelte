@@ -15,15 +15,7 @@
     onkeep: () => void;
     ondelete: () => Promise<unknown>;
   }
-  const {
-    question,
-    action = 'Delete',
-    effects,
-    kept,
-    floating = false,
-    onkeep,
-    ondelete,
-  }: Props = $props();
+  const { question, action = 'Delete', effects, kept, floating = false, onkeep, ondelete }: Props = $props();
 
   const task = new Task();
   // Only that it is over the page is chosen by who asks
@@ -52,12 +44,7 @@
   {#if task.error}<p class="error">{task.error}</p>{/if}
   <div class="actions">
     <button type="button" onclick={onkeep} {@attach node => node.focus()}>Keep</button>
-    <button
-      type="button"
-      class="danger filled"
-      onclick={() => task.run(ondelete)}
-      disabled={task.isBusy}
-    >
+    <button type="button" class="danger filled" onclick={() => task.run(ondelete)} disabled={task.isBusy}>
       {action}
     </button>
   </div>

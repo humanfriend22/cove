@@ -1,5 +1,6 @@
 import type { Plugin } from 'vite-plus';
 
+// What Cove provides in the browser, so that widgets and the UI use the same copy
 export const SHARED = [
   '@cove/sdk/client',
   'bits-ui',
@@ -24,13 +25,17 @@ export const SHARED = [
   'svelte/internal/flags/legacy',
   'svelte/internal/flags/tracing',
 ];
+
+// Or a plugin would get a copy of its own
 export const refuseUnsharedPlugin: Plugin = {
   name: 'cove:refuse-unshared',
   enforce: 'pre',
   applyToEnvironment: environment => environment.name === 'client',
   resolveId(name, importer) {
-    const isShared = SHARED.some(shared => `${name}/`.startsWith(`${shared}/`));
-    if (isShared && !SHARED.includes(name)) this.error(`${importer} imports ${name}, which Cove does not provide`);
+    const isPartOfShared = SHARED.some(shared => name.startsWith(`${shared}/`));
+    if (isPartOfShared && !SHARED.includes(name)) {
+      this.error(`${importer} imports ${name}, which Cove does not provide`);
+    }
   },
 };
 
@@ -40,14 +45,14 @@ export const buildImportMapPlugin = (base: string): Plugin => ({
   transformIndexHtml: {
     order: 'post',
     async handler(_html, { server, bundle }) {
-      const chunks = Object.values(bundle ?? {}).filter(f => f.type === 'chunk');
-      async function address(name: string) {
+      const chunks = Object.values(bundle ?? {}).filter(file => file.type === 'chunk');
+      async function findAddress(name: string) {
         if (!server) return base + chunks.find(chunk => chunk.isEntry && chunk.name === name)!.fileName;
         // The shared packages are all outside src/ui, and Vite serves such files from /@fs
         const file = await server.environments.client.pluginContainer.resolveId(name);
         return `/@fs${file!.id}`;
       }
-      const imports = Object.fromEntries(await Promise.all(SHARED.map(async name => [name, await address(name)])));
+      const imports = Object.fromEntries(await Promise.all(SHARED.map(async name => [name, await findAddress(name)])));
       return [
         {
           tag: 'script',

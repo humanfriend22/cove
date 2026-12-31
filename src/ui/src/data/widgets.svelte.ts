@@ -1,17 +1,12 @@
-import type { WidgetDefinition } from '@cove/sdk/client';
+import type { PageDefinition, WidgetDefinition } from '@cove/sdk/client';
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ServiceInfo, WidgetInfo } from '#protocol/browser.ts';
-import {
-  DOCUMENT_WIDGET,
-  OWN_WIDGETS,
-  PICTURE_WIDGET,
-  RECENT_DOCUMENTS_WIDGET,
-} from '#protocol/widgets.ts';
+import { OWN_WIDGETS, PICTURE_WIDGET } from '#protocol/widgets.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
 import { cove, request } from './cove.svelte.ts';
 import { describePluginProblem, findPlugin } from './plugins.svelte.ts';
-import type { SettingDefinitions } from './settings.ts';
+import Picture from '../widgets/Picture.svelte';
 
 type SavedCollection = ServiceInfo['collections'][string];
 type Settings = Record<string, unknown>;
@@ -22,29 +17,30 @@ interface WidgetFile {
   widget: WidgetDefinition;
 }
 
-// By address. Null when it could not be loaded
-const files = new SvelteMap<string, WidgetFile | null>();
-const requested = new Set<string>();
-
-// Loaded only when one is shown, since a document brings the whole editor
-const OWN_FILES: Record<string, () => Promise<Pick<WidgetFile, 'default'>>> = {
-  [DOCUMENT_WIDGET]: async () =>
-    (await import('../widgets/Document.svelte')) as unknown as WidgetFile,
-  [RECENT_DOCUMENTS_WIDGET]: async () =>
-    (await import('../widgets/RecentDocuments.svelte')) as unknown as WidgetFile,
-  [PICTURE_WIDGET]: async () =>
-    (await import('../widgets/Picture.svelte')) as unknown as WidgetFile,
-};
-
-async function loadOwn(type: string): Promise<WidgetFile | null> {
-  const widget = OWN_WIDGETS.find(({ id }) => id === type);
-  const load = OWN_FILES[type];
-  return widget && load ? { default: (await load()).default, widget } : null;
+// The same in its pages folder
+interface PageFile {
+  default: WidgetFile['default'];
+  page: PageDefinition;
 }
 
-async function loadFile(address: string, load: () => Promise<WidgetFile | null>) {
+// What the functions below need to know of a widget or page
+type Definition = Pick<WidgetDefinition, 'settings'>;
+
+// Files of plugins, by address. Null when one could not be loaded
+const files = new SvelteMap<string, unknown>();
+const requested = new Set<string>();
+
+// Cove's own widgets, by type
+const OWN_FILES: Record<string, WidgetFile> = {
+  [PICTURE_WIDGET]: {
+    default: Picture as unknown as WidgetFile['default'],
+    widget: OWN_WIDGETS.find(({ id }) => id === PICTURE_WIDGET)!,
+  },
+};
+
+async function loadFile(address: string) {
   try {
-    files.set(address, await load());
+    files.set(address, await import(/* @vite-ignore */ address));
   } catch (error) {
     console.error(error);
     files.set(address, null);
@@ -52,42 +48,30 @@ async function loadFile(address: string, load: () => Promise<WidgetFile | null>)
 }
 
 // Undefined while it is loading, and null when it could not be loaded
-export function findWidget({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>) {
-  if (plugin !== null) {
-    if (!cove.plugins) return;
-    if (describePluginProblem(plugin)) return null;
-  }
-  const found = plugin === null ? undefined : findPlugin(plugin);
+function findPluginFile<T>(plugin: string, path: string) {
+  if (!cove.plugins) return;
+  const found = findPlugin(plugin);
+  if (!found || describePluginProblem(plugin)) return null;
   // With its version and Cove, or an open page would keep the file from before an update
-  const address = found
-    ? `/assets/plugins/${plugin}/ui/${type}.js?v=${found.version}-${found.cove}`
-    : type;
+  const address = `/assets/plugins/${plugin}/ui/${path}.js?v=${found.version}-${found.cove}`;
   if (!requested.has(address)) {
     requested.add(address);
-    void loadFile(address, () =>
-      plugin === null ? loadOwn(type) : import(/* @vite-ignore */ address),
-    );
+    void loadFile(address);
   }
-  return files.get(address);
+  return files.get(address) as T | null | undefined;
 }
 
-export const usesDocuments = (settings: SettingDefinitions) =>
-  Object.values(settings).some(({ kind }) => kind === 'document' || kind === 'folder');
+export const findWidget = ({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>) =>
+  plugin === null ? (OWN_FILES[type] ?? null) : findPluginFile<WidgetFile>(plugin, `widgets/${type}`);
 
-// Its label, or else that of the document it shows, or else the author's
-export function nameOf(info: WidgetInfo) {
-  if (info.label) return info.label;
-  const widget = findWidget(info)?.widget;
-  const setting = Object.entries(widget?.settings ?? {}).find(
-    ([, { kind }]) => kind === 'document',
-  );
-  const shown = setting && cove.documents?.find(({ id }) => id === info.settings[setting[0]]);
-  return shown?.title ?? widget?.label ?? info.type;
-}
+export const findPluginPage = (plugin: string, type: string) => findPluginFile<PageFile>(plugin, `pages/${type}`);
 
-// Whether data is still on its way, or else what the user has to do before the widget can be shown
-export function checkSettings(widget: WidgetDefinition, settings: Settings) {
-  let isLoading = usesDocuments(widget.settings) && !cove.documents;
+// Its label, or else the author's
+export const nameOf = (info: WidgetInfo) => info.label ?? findWidget(info)?.widget.label ?? info.type;
+
+// Whether data is still on its way, or else what the user has to do before the widget or page can be shown
+export function checkSettings(definition: Definition, settings: Settings) {
+  let isLoading = false;
   let missing: string | undefined;
   const need = (collection: SavedCollection) => {
     const found = findCollection(collection.id);
@@ -95,45 +79,36 @@ export function checkSettings(widget: WidgetDefinition, settings: Settings) {
     return found;
   };
 
-  for (const [name, setting] of Object.entries(widget.settings)) {
+  for (const [name, setting] of Object.entries(definition.settings)) {
     const { kind, label = name, optional } = setting;
     const value = settings[name] ?? ('default' in setting ? setting.default : undefined);
     if (value === undefined) {
       if (optional) continue;
-      const isReference = ['collection', 'service', 'document', 'picture'].includes(kind);
+      const isReference = ['collection', 'service', 'picture'].includes(kind);
       missing ??= isReference ? `Choose a ${kind}` : `${label} is empty`;
     } else if (kind === 'collection') {
       if (need(value as SavedCollection).isDeleted) missing ??= 'Its collection was deleted';
     } else if (kind === 'service') {
-      // The services always arrive before the widgets of a page
+      // The services always arrive before the pages and their widgets
       const service = cove.services.find(({ id }) => id === value);
       if (!service) missing ??= 'Its service was deleted';
       else Object.values(service.collections).forEach(need);
-    } else if (kind === 'document') {
-      if (cove.documents && !cove.documents.some(({ id }) => id === value)) {
-        missing ??= 'This document was deleted';
-      }
-    } else if (kind === 'folder') {
-      if (cove.documents && !cove.folders.includes(value as string)) {
-        missing ??= 'This folder was renamed, moved or deleted';
-      }
     }
   }
   return { isLoading: isLoading && !missing, missing };
 }
 
-// The services a widget uses, and those that fill its collections
-export function findServicesOf(widget: WidgetDefinition, settings: Settings) {
+// The services a widget or page uses, and those that fill its collections
+export function findServicesOf(definition: Definition, settings: Settings) {
   const chosen = (kind: 'service' | 'collection') =>
-    Object.entries(widget.settings)
+    Object.entries(definition.settings)
       .filter(([name, setting]) => setting.kind === kind && settings[name])
       .map(([name]) => settings[name]);
   const services = chosen('service');
   const collections = (chosen('collection') as SavedCollection[]).map(({ id }) => id);
   return cove.services.filter(
     service =>
-      services.includes(service.id) ||
-      Object.values(service.collections).some(({ id }) => collections.includes(id)),
+      services.includes(service.id) || Object.values(service.collections).some(({ id }) => collections.includes(id)),
   );
 }
 
@@ -168,9 +143,7 @@ function readItems({ id, fieldMap }: SavedCollection) {
 function openService(id: string) {
   const info = $derived(cove.services.find(service => service.id === id));
   const data = $derived(
-    Object.fromEntries(
-      Object.entries(info?.collections ?? {}).map(([name, saved]) => [name, readItems(saved)]),
-    ),
+    Object.fromEntries(Object.entries(info?.collections ?? {}).map(([name, saved]) => [name, readItems(saved)])),
   );
 
   return new Proxy(
@@ -187,11 +160,11 @@ function openService(id: string) {
   );
 }
 
-// Turns a card's saved settings into its widget's props, which follow every change.
+// Turns the saved settings of a card or page into props, which follow every change.
 // Settings are a function for the same reason
-export function buildProps(widget: WidgetDefinition, settings: () => Settings) {
+export function buildProps(definition: Definition, settings: () => Settings) {
   const props: Record<string, unknown> = {};
-  for (const [name, setting] of Object.entries(widget.settings)) {
+  for (const [name, setting] of Object.entries(definition.settings)) {
     const saved = $derived(settings()[name]);
     const prop = $derived.by(() => {
       const value = saved ?? ('default' in setting ? setting.default : undefined);
@@ -200,7 +173,7 @@ export function buildProps(widget: WidgetDefinition, settings: () => Settings) {
       if (setting.kind === 'service') return openService(value as string);
       return value;
     });
-    // A getter, so a widget that reads it is redrawn when it changes
+    // A getter, so what reads it is redrawn when it changes
     Object.defineProperty(props, name, { get: () => prop, enumerable: true });
   }
   return props;

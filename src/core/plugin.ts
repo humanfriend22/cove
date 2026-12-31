@@ -6,11 +6,11 @@ import { Channel, type InputOf } from '#protocol/channel.ts';
 import type { CoreMethods, PluginMethods } from '#protocol/plugin.ts';
 import { db } from './db.ts';
 import type { Manifest } from './manifest.ts';
-import { COVE_ROOT } from './env.ts';
+import { COVE_MINOR_VERSION, COVE_ROOT } from './env.ts';
 import { plugins } from './schema.ts';
 import { resolveRetryWaitDuration, Service } from './service.ts';
+import { createChangeEvent } from './utils.ts';
 import { fieldNamesToIds, fieldIdsToNames } from './values.ts';
-import { COVE_MAJOR_VERSION } from './version.ts';
 
 // Run from the source, or from the build in build/server
 const ENTRY = import.meta.filename.endsWith('.ts')
@@ -27,14 +27,8 @@ const NEW = '.new-';
 const OLD = '.old-';
 
 // When one is installed, updated, removed, or turned on or off
-const listeners = new Set<() => void>();
-export function onPluginsChange(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-function announcePluginChange() {
-  for (const listener of listeners) listener();
-}
+const [onPluginsChange, announcePluginChange] = createChangeEvent();
+export { onPluginsChange };
 
 export class Plugin {
   static folder: string;
@@ -179,7 +173,7 @@ export class Plugin {
   }
 
   get isCompatible() {
-    return this.manifest.cove === COVE_MAJOR_VERSION;
+    return this.manifest.cove === COVE_MINOR_VERSION;
   }
 
   get isUsable() {
@@ -264,25 +258,31 @@ export class Plugin {
     return service;
   }
 
+  #resolveCollection(service: string, setting: string) {
+    const found = this.#resolveService(service);
+    return { mapped: found.resolveCollection(setting), fullType: found.fullType };
+  }
+
   #buildMessageHandlers(): CoreMethods {
     return {
       'data.get': ({ service, collection, id }) => {
-        const mapped = this.#resolveService(service).resolveCollection(collection);
-        const row = mapped.collection.get(id, service);
+        const { mapped, fullType } = this.#resolveCollection(service, collection);
+        const row = mapped.collection.get(id, fullType);
         return row && fieldIdsToNames(mapped, row);
       },
       'data.query': ({ service, collection, after }) => {
-        const mapped = this.#resolveService(service).resolveCollection(collection);
-        const { records } = mapped.collection.query(service, { after });
+        const { mapped, fullType } = this.#resolveCollection(service, collection);
+        const { records } = mapped.collection.query(fullType, { after });
         return records.map(row => fieldIdsToNames(mapped, row));
       },
       'data.save': ({ service, collection, records }) => {
-        const mapped = this.#resolveService(service).resolveCollection(collection);
+        const { mapped, fullType } = this.#resolveCollection(service, collection);
         const changes = records.map(record => fieldNamesToIds(mapped, record));
-        return mapped.collection.save(changes, service).map(row => fieldIdsToNames(mapped, row));
+        return mapped.collection.save(changes, fullType).map(row => fieldIdsToNames(mapped, row));
       },
       'data.delete': ({ service, collection, ids }) => {
-        this.#resolveService(service).resolveCollection(collection).collection.delete(ids, service);
+        const { mapped, fullType } = this.#resolveCollection(service, collection);
+        mapped.collection.delete(ids, fullType);
       },
       'service.state': ({ service, state }) => this.#resolveService(service).receiveState(state),
       log: ({ service, level, text }) => console.log(`[${this.id}] ${service} ${level}: ${text}`),

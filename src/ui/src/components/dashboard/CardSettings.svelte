@@ -25,7 +25,7 @@
     ),
   );
 
-  function change(values: SettingValues) {
+  function changeSettings(values: SettingValues) {
     typed = values;
     onchange({ settings: dropEmpty(values) });
   }
@@ -42,9 +42,5 @@
   />
 </Field>
 {#if widget}
-  <SettingsForm
-    definitions={widget.settings}
-    plugin={info.plugin}
-    bind:values={() => typed ?? start, change}
-  />
+  <SettingsForm definitions={widget.settings} plugin={info.plugin} bind:values={() => typed ?? start, changeSettings} />
 {/if}

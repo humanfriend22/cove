@@ -3,13 +3,7 @@
   import type { PluginInfo } from '#protocol/browser.ts';
   import Empty from '../../components/Empty.svelte';
   import { cove } from '../../data/cove.svelte.ts';
-  import {
-    countOf,
-    describeUpdate,
-    install,
-    installing,
-    listUpdates,
-  } from '../../data/plugins.svelte.ts';
+  import { countOf, describeUpdate, install, installing, listUpdates } from '../../data/plugins.svelte.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
   const { children, route }: LayoutProps = $props();
@@ -18,7 +12,7 @@
   const plugins = $derived(cove.plugins?.installed ?? []);
   const updates = $derived(listUpdates());
 
-  function describe({ id, isEnabled, isCompatible }: PluginInfo) {
+  function describeServices({ id, isEnabled, isCompatible }: PluginInfo) {
     const count = cove.services.filter(({ plugin }) => plugin.id === id).length;
     const services = countOf(count, 'service');
     if (!isEnabled) return `${services}, turned off`;
@@ -41,13 +35,10 @@
       {#each plugins as plugin (plugin.id)}
         {const { id, label, version, update } = $derived(plugin)}
         <li class="plugin-row">
-          <a
-            href="{PATH}/{id}"
-            aria-current={route.pathname === `${PATH}/${id}` ? 'page' : undefined}
-          >
+          <a href="{PATH}/{id}" aria-current={route.pathname === `${PATH}/${id}` ? 'page' : undefined}>
             <span>
               <strong>{label}</strong>
-              <small>{describe(plugin)}</small>
+              <small>{describeServices(plugin)}</small>
             </span>
           </a>
           {#if update}

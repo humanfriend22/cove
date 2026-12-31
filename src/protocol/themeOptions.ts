@@ -1,6 +1,6 @@
-// What the options in Settings write into the user's CSS
+// The options in Settings, for its form, and for core, which makes CSS from them
 
-type Properties = Record<string, string>;
+type Variables = Record<string, string>;
 
 const DARK = '#101014';
 const LIGHT = '#ffffff';
@@ -14,7 +14,7 @@ function luminanceOf(hex: string) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-export function contrastOf(one: string, other: string) {
+function contrastOf(one: string, other: string) {
   const [low, high] = [luminanceOf(one), luminanceOf(other)].toSorted((a, b) => a - b);
   return (high! + 0.05) / (low! + 0.05);
 }
@@ -29,7 +29,7 @@ export const COLORS = {
   accent: {
     label: 'Accent',
     property: '--primary',
-    make: (color: string): Properties => ({
+    make: (color: string): Variables => ({
       '--primary': color,
       '--primary-foreground': isLight(color) ? DARK : LIGHT,
       '--ring': 'var(--primary)',
@@ -40,7 +40,7 @@ export const COLORS = {
   background: {
     label: 'Background',
     property: '--background',
-    make: (color: string): Properties => ({
+    make: (color: string): Variables => ({
       'color-scheme': isLight(color) ? 'light' : 'dark',
       '--background': color,
       '--card': lifted(4),
@@ -57,7 +57,7 @@ export const COLORS = {
   text: {
     label: 'Text',
     property: '--foreground',
-    make: (color: string): Properties => ({
+    make: (color: string): Variables => ({
       '--foreground': color,
       '--card-foreground': 'var(--foreground)',
       '--heading': 'color-mix(in srgb, var(--foreground), CanvasText 72%)',
@@ -70,24 +70,32 @@ export type ColorName = keyof typeof COLORS;
 export const COLOR_NAMES = Object.keys(COLORS) as ColorName[];
 export type Colors = Record<ColorName, string>;
 
-// A new background takes readable text with it. The colours are those the page has now
-export function pickColor(name: ColorName, color: string, now: Colors): Properties {
-  const properties = COLORS[name].make(color);
-  if (name !== 'background' || contrastOf(now.text, color) >= MIN_CONTRAST) return properties;
-  return { ...properties, ...COLORS.text.make(isLight(color) ? '#3f3f46' : '#c9c9cf') };
+// What the user chose. One that is left out comes from the theme
+export type ThemeOptions = { [name in 'font' | 'corners' | ColorName]?: string | undefined };
+
+export function makeVariables(options: ThemeOptions): Variables {
+  const variables: Variables = {};
+  if (options.font) variables['--font'] = options.font;
+  if (options.corners) variables['--radius'] = options.corners;
+  for (const name of COLOR_NAMES) {
+    const color = options[name];
+    if (color) Object.assign(variables, COLORS[name].make(color));
+  }
+  return variables;
 }
 
-// Goes back to the theme's. The text goes with the background, since it was chosen for it
-export function dropColor(name: ColorName, own: Properties): Record<string, string | null> {
-  const dropped: ColorName[] = name === 'background' ? ['background', 'text'] : [name];
-  const kept = COLOR_NAMES.filter(
-    other => !dropped.includes(other) && COLORS[other].property in own,
-  );
-  // Two of them can share a property
-  const needed = new Set(kept.flatMap(other => Object.keys(COLORS[other].make(DARK))));
-  const names = dropped.flatMap(other => Object.keys(COLORS[other].make(DARK)));
-  return Object.fromEntries(names.filter(each => !needed.has(each)).map(each => [each, null]));
+// A new background takes readable text with it. The colours are those the page has now
+export function pickColor(name: ColorName, color: string, now: Colors): ThemeOptions {
+  if (name !== 'background' || contrastOf(now.text, color) >= MIN_CONTRAST) return { [name]: color };
+  return { background: color, text: isLight(color) ? '#3f3f46' : '#c9c9cf' };
 }
+
+// Goes back to the theme's. The text goes with the background, since it may have been chosen for it
+export const dropColor = (name: ColorName): ThemeOptions =>
+  name === 'background' ? { background: undefined, text: undefined } : { [name]: undefined };
+
+// None is part of Cove yet, besides the system's
+export const FONTS = [{ value: "system-ui, -apple-system, 'Segoe UI', sans-serif", label: 'System' }];
 
 export const CORNERS = [
   { value: '0px', label: 'Square' },

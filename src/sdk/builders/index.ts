@@ -6,10 +6,7 @@ interface PrimitiveSettingOptions<T, O extends boolean = boolean> {
   default?: T;
 }
 
-export interface Field<T = unknown, O extends boolean = boolean> extends PrimitiveSettingOptions<
-  T,
-  O
-> {
+export interface Field<T = unknown, O extends boolean = boolean> extends PrimitiveSettingOptions<T, O> {
   kind: 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'select';
   choices?: readonly string[];
 }
@@ -21,10 +18,7 @@ export type RecordOf<S extends Shape> = { id: number } & {
   [K in keyof S]: (S[K] extends Field<infer T> ? T : never) | null;
 };
 
-export type ReferenceSettingOptions<O extends boolean = boolean> = Omit<
-  PrimitiveSettingOptions<never, O>,
-  'default'
->;
+export type ReferenceSettingOptions<O extends boolean = boolean> = Omit<PrimitiveSettingOptions<never, O>, 'default'>;
 
 export interface SecretSetting<O extends boolean = boolean> extends ReferenceSettingOptions<O> {
   kind: 'secret';
@@ -56,10 +50,9 @@ export type ServiceSettingOf<T, O extends boolean = boolean> = ServiceSetting<O>
   [_service]?: T;
 };
 
-// Only for Cove's own widgets, so no function makes one
-export interface DocumentSetting extends ReferenceSettingOptions {
-  // A folder is saved as its path, and a picture as the name of its file
-  kind: 'document' | 'folder' | 'picture';
+// Only for Cove's own widgets, so no function makes one. The name of its file is saved
+export interface PictureSetting extends ReferenceSettingOptions {
+  kind: 'picture';
 }
 
 export type Setting = Field | SecretSetting | CollectionSetting | ServiceSetting;

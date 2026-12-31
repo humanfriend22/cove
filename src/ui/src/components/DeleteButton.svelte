@@ -17,14 +17,7 @@
 </script>
 
 {#if isAsking}
-  <Confirm
-    question="{action} {name}?"
-    {action}
-    {effects}
-    {kept}
-    onkeep={() => (isAsking = false)}
-    {ondelete}
-  />
+  <Confirm question="{action} {name}?" {action} {effects} {kept} onkeep={() => (isAsking = false)} {ondelete} />
 {:else}
   <div>
     <button type="button" class="danger" onclick={() => (isAsking = true)}>{action} {what}</button>

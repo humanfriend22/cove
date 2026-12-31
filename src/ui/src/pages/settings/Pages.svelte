@@ -5,6 +5,7 @@
   import Empty from '../../components/Empty.svelte';
   import Icon from '../../components/Icon.svelte';
   import { cove, request } from '../../data/cove.svelte.ts';
+  import { findPlugin } from '../../data/plugins.svelte.ts';
   import { Task } from '../../data/task.svelte.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
@@ -20,14 +21,14 @@
   const task = new Task();
 
   // Only in this tab until it is saved, so the sidebar moves along
-  function move(id: string, to: number) {
+  function movePage(id: string, to: number) {
     const page = shown.find(page => page.id === id);
     if (!page || !shown[to]) return;
     const others = shown.filter(page => page.id !== id);
     cove.pages = [...others.slice(0, to), page, ...others.slice(to), ...hidden];
   }
 
-  const save = (previous: PageInfo[]) =>
+  const saveOrder = (previous: PageInfo[]) =>
     task.run(async () => {
       try {
         await request('page.order', { ids: shown.map(({ id }) => id) });
@@ -37,11 +38,11 @@
       }
     });
 
-  function drop(event: DragEvent) {
+  function dropPage(event: DragEvent) {
     if (!dragged) return;
     event.preventDefault();
     dragged = undefined;
-    void save(before);
+    void saveOrder(before);
   }
 
   // Comes after drop, and also when there was none
@@ -57,19 +58,20 @@
     if (!shown[from + step]) return;
     const link = event.currentTarget as HTMLElement;
     const previous = cove.pages;
-    move(id, from + step);
+    movePage(id, from + step);
     // Moving an element takes the focus away from it
     await tick();
     link.focus();
-    await save(previous);
+    await saveOrder(previous);
   }
 </script>
 
-{#snippet content({ label, icon, path }: PageInfo)}
+{#snippet content({ label, icon, path, plugin }: PageInfo)}
   <span class="icon">
     <Icon name={icon} {label} />
   </span>
   <strong>{label}</strong>
+  {#if plugin !== null}<span class="tag muted small">{findPlugin(plugin)?.label ?? plugin}</span>{/if}
   <small>{path}</small>
 {/snippet}
 
@@ -77,11 +79,11 @@
   {#if task.error}<p class="error" role="alert">{task.error}</p>{/if}
   {#if shown.length}
     <h2 class="subheading">In the sidebar. Drag to reorder.</h2>
-    <ul class="list" ondragover={event => dragged && event.preventDefault()} ondrop={drop}>
+    <ul class="list" ondragover={event => dragged && event.preventDefault()} ondrop={dropPage}>
       {#each shown as page, index (page.id)}
         <li
           class={{ dragged: dragged === page.id }}
-          ondragover={() => dragged && dragged !== page.id && move(dragged, index)}
+          ondragover={() => dragged && dragged !== page.id && movePage(dragged, index)}
         >
           <a
             class="page-row"

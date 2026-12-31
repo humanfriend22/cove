@@ -37,12 +37,10 @@ export function problemWith(field: Pick<StoredField, 'kind' | 'choices'>, value:
       if (!isDay(value)) return 'must be a date like 2026-12-26';
       break;
     case 'datetime':
-      if (!isMoment(value))
-        return 'must be a date and time with a timezone, like 2026-12-26T09:00:00Z';
+      if (!isMoment(value)) return 'must be a date and time with a timezone, like 2026-12-26T09:00:00Z';
       break;
     case 'select':
-      if (!field.choices?.includes(value as string))
-        return `must be one of: ${field.choices?.join(', ')}`;
+      if (!field.choices?.includes(value as string)) return `must be one of: ${field.choices?.join(', ')}`;
       break;
   }
   return null;
@@ -101,10 +99,7 @@ export function convertValue(field: StoredField, value: Value, timezone: string)
   }
 }
 
-export function fieldNamesToIds(
-  { fieldMap }: CollectionWithFieldMap,
-  { id, externalId, ...values }: RecordData,
-) {
+export function fieldNamesToIds({ fieldMap }: CollectionWithFieldMap, { id, externalId, ...values }: RecordData) {
   const row: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(values)) {
     if (!Object.hasOwn(fieldMap, name)) throw new Error(`There is no field ${name}`);
@@ -120,8 +115,6 @@ export function fieldIdsToNames({ fieldMap }: CollectionWithFieldMap, row: Recor
   return {
     id: row.id,
     externalId: row.externalId,
-    ...Object.fromEntries(
-      Object.entries(fieldMap).map(([name, field]) => [name, field && row[field]]),
-    ),
+    ...Object.fromEntries(Object.entries(fieldMap).map(([name, field]) => [name, field && row[field]])),
   } as RecordData;
 }

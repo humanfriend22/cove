@@ -6,6 +6,7 @@ watchexec = "2"
 [env]
 _.file = ".env"
 _.path = "node_modules/.bin"
+TSRS_LINT_RUN_EXTERNAL_CODE = 1
 
 [tasks."build:ui"]
 run = "vp -C src/ui build"
@@ -15,25 +16,21 @@ run = "vp build --config tools/build/server.config.ts"
 
 [tasks."build:plugin"]
 usage = 'arg "<id>" var=#true'
-run = "for id in $usage_id; do vp -C plugins/$id build --config ../../tools/build/plugin.config.ts || exit; done"
+run = "tools/build/plugin.sh $usage_id"
 
 [tasks."build:plugins"]
 run = "mise run build:plugin $(ls -d plugins/*/ | xargs -n 1 basename)"
 
 [tasks."release:plugins"]
 depends = ["build:plugins"]
-run = "node tools/release/publish.ts"
-
-[tasks.bump]
-usage = 'arg "<version>"'
-run = "node tools/release/bump.ts $usage_version"
+run = "node tools/release/plugin.ts"
 
 [tasks."build"]
 depends = ["build:ui", "build:server", "build:plugins"]
 
 [tasks.server]
 depends = ["build:plugins"]
-run = "COVE_PLUGINS_DIR=${COVE_BUILD_DIR:-build}/plugins exec node src/cli/index.ts serve"
+run = "exec node src/cli/index.ts serve"
 
 [tasks.start]
 depends = ["build:ui"]
@@ -46,8 +43,20 @@ run = "vp -C src/ui dev"
 run = "mise watch --restart --watch src --watch plugins --ignore 'src/ui/**' server"
 
 [tasks.dev]
-depends = ["dev:ui", "dev:server"]
+depends = ["dev:server", "dev:ui"]
 
 [tasks.check]
-env = { TSRS_LINT_RUN_EXTERNAL_CODE = 1 }
 run = ["vp check", "svelte-check --tsconfig src/ui/tsconfig.json"]
+
+[tasks."check:fix"]
+run = ["vp check --fix"]
+
+[tasks."drizzle:generate"]
+run = ["drizzle-kit generate"]
+
+[tasks.clean]
+run = ["rm -rf build"]
+
+[tasks.wipe]
+depends = ["clean"]
+run = ["rm -rf data"]

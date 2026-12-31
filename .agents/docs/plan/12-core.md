@@ -12,8 +12,8 @@ src/
     collection.ts          Collection: create, open, records, fields, linked services
     values.ts              checks values, converts them when a field changes type, translates field names to ids and back
     errors.ts              CoveError
+    utils.ts               small helpers: ids, and createChangeEvent, which every on...Change function comes from
     env.ts                 every environment variable Cove reads, with its default
-    paths.ts               where the built files are
     manifest.ts            type of a built plugin's manifest.json
     plugin.ts              Plugin: finds the installed ones, their process, crashes and data messages
     service.ts             Service: saved services, and starting, stopping and retrying each
@@ -39,6 +39,7 @@ src/
     plugin.ts              types of the messages between core and a plugin's process
     browser.ts             types of the messages between core and the browser
     address.ts             makes a page's address from its name, for core and the page's form
+    themeOptions.ts        the options in Settings, Theme: their choices, and the CSS variables core makes from them
   cli/index.ts             the cove command: starts everything, in order
   ui/                      Cove's own Svelte UI, being built (`13-build-order.md`)
     src/main.ts            connects, and starts the router
@@ -47,18 +48,21 @@ src/
     src/pages/             one component per kind of address
     src/components/        Dashboard.svelte (GridStack places the cards), Card.svelte (the title bar, loading, and what is wrong), SettingsForm.svelte (an input for each kind of setting), and shared parts such as Icon.svelte, PageIcon.svelte, IconPicker.svelte and RightSidebar.svelte
     src/base.css           what works without a theme; theme.css has the look
-    src/data/              connection.svelte.ts: the connection, requests, and the live data that core sends
+    src/data/              cove.svelte.ts: the connection, requests, and the live data that core sends
                            collections.ts: live records, and saving the user's changes
                            widgets.svelte.ts: loads widgets, checks a card's settings, and turns them into props
                            problems.ts: how a service's status is shown, and the worst problem of some services
-                           settings.ts: fills in a form's defaults, matches fields by name, and converts times
+                           settings.ts: fills in a form's defaults, and matches fields by name
+                           dates.ts: shows and reads moments in the user's time zone
+                           narrowScreen.ts: whether the window is as narrow as a phone
+                           notices.svelte.ts: messages at the bottom of the screen, and tryOrShowError
 plugins/
 tests/
 ```
 
 - Only `Collection` (one per collection), `Plugin` (one per installed plugin), `Service` (one per saved service), `Channel` (one per connection) and, in the browser, `LiveCollection` are classes, since there are several of each, and each holds something. The rest are functions. Pages have no class, because a page holds nothing in memory.
 - `db` is global: `openDatabase(folder)` is called once at the start, and other files import `db`. It is not opened on import, so that importing a file creates no database and the demo can choose its folder. Code inside a transaction uses its `tx`. `secrets` works the same way, with `openSecrets(folder)`.
-- `Collection.open(id)` opens each collection once and gives everyone the same object, so every service sees new fields right away. It is undefined when the collection does not exist. `linkService` and `unlinkService` control which services may use it. A service is linked while it runs; the links are not stored anywhere else.
+- `Collection.open(id)` opens each collection once and gives everyone the same object, so every service sees new fields right away. It is undefined when the collection does not exist. `linkServiceType` prepares it for one type of service, such as `weather.weather`, whose services share their ids (`10-sdk.md`, "Record ids").
 - Only `collection.ts` touches collection tables, so checks, `deletedBy` and change notices cannot be skipped.
 - `api/` imports `core/`, never the other way round.
 - `sdk/`, `runtime/` and `protocol/` never import `core/`. `protocol/` runs in the browser too, so it has nothing that needs Node. Core may import the SDK's types and builders.
@@ -88,7 +92,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 | offer services and widgets to add | `manifest` of each `Plugin.list()` that is `enabled` |
 | turn a plugin on or off | `plugin.enable()`, `plugin.disable()` |
 | after a collection's fields changed or it was deleted | `Service.restartUsersOf(id)` |
-| show what uses a collection | `findUsedFields(service.record.settings, id)` for each service, and `findWidgetUsesOf(id)` in `pages.ts` |
+| show what uses a collection | `findUsedFields(service.record.settings, id)` for each service, and `findUsesOfCollection(id)` in `pages.ts`, for widgets and plugin pages |
 
 **Starting and stopping**
 
@@ -115,7 +119,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 - Drizzle reads and writes rows in every table.
 - Cove's own tables have a Drizzle schema, with relations and migrations generated by `drizzle-kit`.
 - Collection tables are created while Cove runs, which Drizzle cannot do. `collection.ts` has the SQL for it: create a table, add a column, add the unique index on a service's `externalId` column. Column types come from Drizzle's `getSQLType()`, so they are defined once.
-- Each collection is then described to Drizzle with `sqliteTable`, built from its fields: once for the user, and once for each linked service with only that service's `externalId`.
+- Each collection is then described to Drizzle with `sqliteTable`, built from its fields: once for the user, and once for each linked type of service with only that type's `externalId`.
 - `save` and `delete` are told who is doing it: `'user'` or a service id. A service that is not linked gets an error.
 - Ids are random with a prefix: `c_` for collections, `f_` for fields, `s_` for services. The prefix keeps a service's column apart from field columns. Records use an `INTEGER PRIMARY KEY AUTOINCREMENT`, unique within their collection (built on 2026-12-28). A higher id was added later.
 

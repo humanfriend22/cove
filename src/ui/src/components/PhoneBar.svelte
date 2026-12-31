@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Dialog } from 'bits-ui';
-  import { MediaQuery } from 'svelte/reactivity';
+  import ConnectionStatus from './ConnectionStatus.svelte';
   import Icon from './Icon.svelte';
   import Sidebar from './Sidebar.svelte';
   import { cove } from '../data/cove.svelte.ts';
+  import { narrowScreen } from '../data/narrowScreen.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
   interface Props {
@@ -13,28 +14,30 @@
   }
   const { pathname, search }: Props = $props();
 
-  const title = $derived.by(() => {
-    if (pathname.startsWith('/documents')) return 'Documents';
-    if (pathname.startsWith('/collections')) return 'Collections';
-    if (pathname.startsWith('/settings/pages')) return 'Pages';
-    if (pathname.startsWith('/settings/theme')) return 'Theme';
-    if (pathname.startsWith('/settings/plugins')) return 'Plugins';
-    if (pathname.startsWith('/settings')) return 'Services';
-    return cove.pages.find(({ path }) => path === pathname)?.label ?? 'Cove';
-  });
+  // The first one that the address is in counts. Settings starts with its services
+  const SECTIONS = [
+    { path: '/collections', title: 'Collections' },
+    { path: '/settings/pages', title: 'Pages' },
+    { path: '/settings/theme', title: 'Theme' },
+    { path: '/settings/plugins', title: 'Plugins' },
+    { path: '/settings', title: 'Services' },
+  ];
+  const section = $derived(SECTIONS.find(({ path }) => `${pathname}/`.startsWith(`${path}/`)));
+  const page = $derived(cove.pages.find(({ path }) => path === pathname));
+  const title = $derived(section?.title ?? page?.label ?? 'Cove');
   const problem = $derived(findWorstProblem(cove.services));
 
-  const narrow = new MediaQuery('max-width: 48rem');
   let isOpen = $state(false);
 
   $effect(() => {
-    void [pathname, JSON.stringify(search), narrow.current];
+    void [pathname, JSON.stringify(search), narrowScreen.current];
     isOpen = false;
   });
 </script>
 
 <header class="phone-bar">
   <h1>{title}</h1>
+  <ConnectionStatus />
   <Dialog.Root bind:open={isOpen}>
     <Dialog.Trigger aria-label={problem ? `Menu. ${problem.text}` : 'Menu'}>
       <Icon name="menu" />
@@ -71,7 +74,6 @@
       flex: none;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       height: var(--bar-height);
     }
   }
@@ -91,6 +93,7 @@
   }
 
   h1 {
+    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

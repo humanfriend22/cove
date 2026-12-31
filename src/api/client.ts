@@ -1,23 +1,9 @@
-import {
-  createDocument,
-  createFolder,
-  deleteDocument,
-  deleteFolder,
-  listDocuments,
-  listFolders,
-  onDocumentsChange,
-  readDocument,
-  saveDocument,
-  updateDocument,
-  updateFolder,
-} from '#core/documents.ts';
 import { CoveError } from '#core/errors.ts';
 import { Collection, findReferencedFields, onDefinitionChange } from '#core/collection.ts';
 import {
   deletePage,
-  findWidgetsWith,
-  pinDocument,
-  findWidgetUsesOf,
+  findUsesOfCollection,
+  findUsesOfService,
   onPagesChange,
   orderPages,
   readDashboard,
@@ -27,7 +13,7 @@ import {
 } from '#core/pages.ts';
 import { onPluginsChange, Plugin } from '#core/plugin.ts';
 import { checkStore, findUpdate, installFromStore, onStoreChange, readStore } from '#core/store.ts';
-import { COVE_MAJOR_VERSION } from '#core/version.ts';
+import { COVE_MINOR_VERSION } from '#core/env.ts';
 import { onThemeChange, readTheme, updateTheme } from '#core/theme.ts';
 import { secrets } from '#core/secrets.ts';
 import type {
@@ -36,6 +22,7 @@ import type {
   CollectionInfo,
   CoreToClient,
   FieldInfo,
+  PageTypes,
   PluginInfo,
   ServiceDetails,
   ServiceInfo,
@@ -73,13 +60,13 @@ function toServiceDetails({ record, definition, dependents }: Service): ServiceD
       .filter(([name, { kind }]) => kind === 'secret' && secrets.get(id, name) !== undefined)
       .map(([name]) => name),
     dependents: dependents.map(({ record }) => record.label),
-    widgets: findWidgetsWith('service', id),
+    uses: findUsesOfService(id),
   };
 }
 
 function toPluginInfo(plugin: Plugin): PluginInfo {
   const { id, manifest, enabled, isCompatible } = plugin;
-  const { label, description, version, cove, services, widgets } = manifest;
+  const { label, description, version, cove, services, widgets, pages } = manifest;
   return {
     id,
     label,
@@ -91,6 +78,7 @@ function toPluginInfo(plugin: Plugin): PluginInfo {
     update: findUpdate(plugin),
     services: services.map(({ label }) => label),
     widgets: widgets.map(({ label }) => label),
+    pages: pages.map(({ label }) => label),
   };
 }
 
@@ -104,7 +92,7 @@ function listPlugins() {
       label,
       description,
       version,
-      needsCove: cove === COVE_MAJOR_VERSION ? null : cove,
+      needsCove: cove === COVE_MINOR_VERSION ? null : cove,
     }));
   return {
     installed: Plugin.list().map(toPluginInfo).sort(byLabel),
@@ -114,7 +102,7 @@ function listPlugins() {
 }
 
 // Those that can run and have any, by name
-const listPluginsWith = (kind: 'services' | 'widgets') =>
+const listPluginsWith = (kind: 'services' | 'widgets' | 'pages') =>
   Plugin.list()
     .filter(({ isUsable, manifest }) => isUsable && manifest[kind].length)
     .map(({ id, manifest }) => ({ ...manifest, id }))
@@ -132,6 +120,8 @@ const listWidgetTypes = (): WidgetTypes[] => [
   { id: null, label: 'Cove', widgets: OWN_WIDGETS },
   ...listPluginsWith('widgets').map(({ id, label, widgets }) => ({ id, label, widgets })),
 ];
+
+const listPageTypes = (): PageTypes[] => listPluginsWith('pages').map(({ id, label, pages }) => ({ id, label, pages }));
 
 function findService(id: string) {
   const service = Service.get(id);
@@ -157,7 +147,7 @@ const listCollections = () =>
         const fields = findReferencedFields(record.settings, id);
         return fields ? [{ by: 'service' as const, label: record.label, fields }] : [];
       }),
-      ...findWidgetUsesOf(id),
+      ...findUsesOfCollection(id),
     ],
   }));
 
@@ -201,15 +191,6 @@ const topics = {
     return onServicesChange(sendAll);
   },
 
-  documents(send: Send) {
-    const sendAll = () => send('documents.data', { folders: listFolders(), documents: listDocuments() });
-    sendAll();
-    return onDocumentsChange(document => {
-      if (document) send('documents.changed', { document });
-      else sendAll();
-    });
-  },
-
   collections(send: Send) {
     const sendAll = () => send('collections.data', { collections: listCollections() });
     sendAll();
@@ -219,10 +200,7 @@ const topics = {
       onServicesChange(change => {
         if (change === 'setup') sendAll();
       }),
-      // Also called with null after a page's widgets were saved
-      onPagesChange(page => {
-        if (page === null) sendAll();
-      }),
+      onPagesChange(sendAll),
     ];
     return () => stops.forEach(stop => stop());
   },
@@ -284,7 +262,7 @@ export function connectClient(connection: Connection) {
       subscriptions.delete(key);
     },
     // A new collection starts with one text field
-    'collection.create': ({ label }) => Collection.create(label, { Name: { kind: 'text' } }).id,
+    'collection.create': ({ label, shape = { Name: { kind: 'text' } } }) => Collection.create(label, shape),
     'collection.update'({ id, label }) {
       const collection = findCollection(id);
       if (label !== undefined) collection.rename(label);
@@ -317,24 +295,6 @@ export function connectClient(connection: Connection) {
     'records.restore'({ collection, records }) {
       findCollection(collection).restore(records);
     },
-    'document.read'({ id }) {
-      const document = readDocument(id);
-      if (!document) throw new CoveError('This document does not exist any more');
-      return document;
-    },
-    'document.create': ({ folder }) => createDocument(folder),
-    'document.save': ({ id, version, content }) => saveDocument(id, { version, content }),
-    'document.update': ({ id, ...changes }) => updateDocument(id, changes),
-    'document.delete': ({ id }) => deleteDocument(id),
-    'document.pin'({ id }) {
-      const document = readDocument(id);
-      if (!document) throw new CoveError('This document does not exist any more');
-      pinDocument(id, document.title);
-    },
-    'document.widgets': ({ id }) => findWidgetsWith('document', id),
-    'folder.create': ({ parent, name }) => createFolder(parent, name),
-    'folder.update': ({ path, ...changes }) => updateFolder(path, changes),
-    'folder.delete': ({ path }) => deleteFolder(path),
     'theme.update': changes => updateTheme(changes),
     'page.save'({ id, ...values }) {
       savePage(values, id);
@@ -347,6 +307,7 @@ export function connectClient(connection: Connection) {
     'plugin.enable': ({ id, isEnabled }) => Plugin.setEnabled(id, isEnabled),
     'plugin.remove': ({ id }) => Plugin.remove(id),
     'widget.types': listWidgetTypes,
+    'page.types': listPageTypes,
     'service.types': listServiceTypes,
     'service.read': ({ id }) => toServiceDetails(findService(id)),
     'service.save'({ id, ...values }) {

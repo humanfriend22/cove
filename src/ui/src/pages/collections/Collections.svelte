@@ -4,15 +4,10 @@
   import Confirm from '../../components/Confirm.svelte';
   import Icon from '../../components/Icon.svelte';
   import SwitchField from '../../components/SwitchField.svelte';
+  import { findFreeLabel } from '../../data/collections.ts';
   import { cove, follow, request } from '../../data/cove.svelte.ts';
-  import { showError } from '../../data/notices.svelte.ts';
-  import {
-    countRecords,
-    deleteRecords,
-    describeUses,
-    screen,
-    selected,
-  } from '../../data/collectionScreen.svelte.ts';
+  import { tryOrShowError } from '../../data/notices.svelte.ts';
+  import { countRecords, deleteRecords, describeUses, screen, selected } from '../../data/collectionScreen.svelte.ts';
   import { router } from '../../router.ts';
 
   const { children, route }: LayoutProps = $props();
@@ -23,21 +18,13 @@
   let renaming = $state<string>();
   let deleting = $state<string>();
 
-  const current = $derived(
-    cove.collections?.find(({ id }) => route.pathname === `/collections/${id}`),
-  );
+  const current = $derived(cove.collections?.find(({ id }) => route.pathname === `/collections/${id}`));
 
   const shown = $derived(
-    (cove.collections ?? []).filter(({ label }) =>
-      label.toLowerCase().includes(search.trim().toLowerCase()),
-    ),
+    (cove.collections ?? []).filter(({ label }) => label.toLowerCase().includes(search.trim().toLowerCase())),
   );
-  const asked = $derived(cove.collections?.find(({ id }) => id === deleting));
-  const effects = $derived([
-    'Its records are removed for good.',
-    ...describeUses(asked?.uses ?? []),
-    'Widgets in documents may use it too.',
-  ]);
+  const collectionToDelete = $derived(cove.collections?.find(({ id }) => id === deleting));
+  const effects = $derived(['Its records are removed for good.', ...describeUses(collectionToDelete?.uses ?? [])]);
 
   let list = $state<HTMLElement>();
   let isScrolled = false;
@@ -54,50 +41,34 @@
     deleting = undefined;
   });
 
-  const open = (id: string) => router.navigate('/collections/:id', { params: { id } });
+  const openCollection = (id: string) => router.navigate('/collections/:id', { params: { id } });
 
-  async function attempt(work: () => Promise<unknown>) {
-    try {
-      await work();
-    } catch (reason) {
-      showError((reason as Error).message);
-    }
-  }
-
-  // The first of "Untitled", "Untitled 2" and so on that is free
-  function freeLabel() {
-    const taken = new Set(cove.collections?.map(({ label }) => label));
-    let label = 'Untitled';
-    for (let number = 2; taken.has(label); number++) label = `Untitled ${number}`;
-    return label;
-  }
-
-  const create = () =>
-    attempt(async () => {
-      const id = await request('collection.create', { label: freeLabel() });
+  const createCollection = () =>
+    tryOrShowError(async () => {
+      const { id } = await request('collection.create', { label: findFreeLabel('Untitled') });
       search = '';
-      await open(id);
+      await openCollection(id);
     });
 
-  function rename(id: string, label: string) {
+  function renameCollection(id: string, label: string) {
     // Esc already ended it, and removing the input leaves it too
     if (renaming !== id) return;
     renaming = undefined;
     const before = cove.collections?.find(collection => collection.id === id)?.label;
     if (label.trim() && label !== before) {
-      void attempt(() => request('collection.update', { id, label }));
+      void tryOrShowError(() => request('collection.update', { id, label }));
     }
   }
 
   // Its first cell that takes typing is opened
   const addRecord = ({ id, fields }: NonNullable<typeof current>) =>
-    attempt(async () => {
+    tryOrShowError(async () => {
       const [record] = await request('records.save', { collection: id, records: [{}] });
       const field = fields.find(({ kind }) => kind !== 'boolean');
       if (field) screen.editing = { record: record!, field: field.id };
     });
 
-  async function remove(id: string) {
+  async function deleteCollection(id: string) {
     await request('collection.delete', { id });
     deleting = undefined;
     if (route.pathname === `/collections/${id}`) await router.navigate('/collections');
@@ -112,13 +83,40 @@
 <!-- The same entries for the button and for a right click -->
 {#snippet menu(Item: typeof ContextMenu.Item, id: string)}
   <Item onSelect={() => (renaming = id)}><Icon name="pencil" size={16} /> Rename</Item>
-  <Item class="danger" onSelect={() => (deleting = id)}>
-    <Icon name="trash" size={16} /> Delete
-  </Item>
+  <Item class="danger" onSelect={() => (deleting = id)}><Icon name="trash" size={16} /> Delete</Item>
 {/snippet}
 
 <div class="collections">
   <nav aria-label="Collections">
+    <div class="collection-actions">
+      <button type="button" onclick={createCollection}><Icon name="plus" size={16} /> New collection</button>
+      {#if current}
+        <div class="pair">
+          <button type="button" onclick={() => addRecord(current)}><Icon name="plus" size={16} /> New record</button>
+          <button type="button" onclick={() => (screen.editingFields = true)}>
+            <Icon name="columns-3-cog" size={16} /> Edit fields
+          </button>
+        </div>
+        <button
+          type="button"
+          class="danger"
+          disabled={!screen.deletable.length}
+          onclick={() => deleteRecords(current.id, screen.deletable)}
+        >
+          <Icon name="trash" size={16} /> Delete {screen.deletable.length ? countRecords(screen.deletable) : 'records'}
+        </button>
+        <SwitchField
+          label="Show deleted"
+          bind:checked={
+            () => screen.showDeleted,
+            shown => {
+              screen.showDeleted = shown;
+              selected.clear();
+            }
+          }
+        />
+      {/if}
+    </div>
     <input type="search" placeholder="Search" aria-label="Search collections" bind:value={search} />
     <ul bind:this={list}>
       {#each shown as { id, label } (id)}
@@ -127,9 +125,9 @@
             <input
               value={label}
               aria-label="Name"
-              onblur={event => rename(id, event.currentTarget.value)}
+              onblur={event => renameCollection(id, event.currentTarget.value)}
               onkeydown={event => {
-                if (event.key === 'Enter') rename(id, event.currentTarget.value);
+                if (event.key === 'Enter') renameCollection(id, event.currentTarget.value);
                 if (event.key === 'Escape') renaming = undefined;
               }}
               {@attach node => node.select()}
@@ -168,50 +166,18 @@
         </li>
       {/each}
     </ul>
-    <button type="button" onclick={create}><Icon name="plus" size={16} /> New collection</button>
-    {#if current}
-      <div class="collection-actions">
-        <div class="pair">
-          <button type="button" onclick={() => addRecord(current)}>
-            <Icon name="plus" size={16} /> New record
-          </button>
-          <button type="button" onclick={() => (screen.editingFields = true)}>
-            <Icon name="columns-3-cog" size={16} /> Edit fields
-          </button>
-        </div>
-        {#if screen.deletable.length}
-          <button
-            type="button"
-            class="danger"
-            onclick={() => deleteRecords(current.id, screen.deletable)}
-          >
-            <Icon name="trash" size={16} /> Delete {countRecords(screen.deletable)}
-          </button>
-        {/if}
-        <SwitchField
-          label="Show deleted"
-          bind:checked={
-            () => screen.showDeleted,
-            shown => {
-              screen.showDeleted = shown;
-              selected.clear();
-            }
-          }
-        />
-      </div>
-    {/if}
   </nav>
   <div class="content">{@render children()}</div>
 </div>
 
-{#if asked}
-  {#key asked.id}
+{#if collectionToDelete}
+  {#key collectionToDelete.id}
     <Confirm
       floating
-      question={`Delete "${asked.label}"?`}
+      question={`Delete "${collectionToDelete.label}"?`}
       {effects}
       onkeep={() => (deleting = undefined)}
-      ondelete={() => remove(asked.id)}
+      ondelete={() => deleteCollection(collectionToDelete.id)}
     />
   {/key}
 {/if}
@@ -226,7 +192,7 @@
     flex: none;
     display: flex;
     flex-direction: column;
-    width: 12.5rem;
+    width: 16rem;
     min-height: 0;
   }
 
@@ -247,15 +213,8 @@
     white-space: nowrap;
   }
 
-  /* Both names fit beside each other in the narrow column only without icons */
-  @media (min-width: 48.01rem) {
-    .pair :global(svg) {
-      display: none;
-    }
-  }
-
   ul {
-    flex: 0 1 auto;
+    flex: 1;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -299,14 +258,10 @@
     }
   }
 
-  /* The lower half is for actions, however short the list is */
   .collection-actions {
     flex: none;
     display: flex;
     flex-direction: column;
-    height: 50%;
-    overflow-y: auto;
-    margin-top: auto;
   }
 
   /* The switch before its label */
@@ -339,12 +294,6 @@
     ul {
       flex: none;
       max-height: 7rem;
-    }
-
-    /* As high as what is in it, so the table starts right below */
-    .collection-actions {
-      height: auto;
-      overflow: visible;
     }
   }
 </style>
