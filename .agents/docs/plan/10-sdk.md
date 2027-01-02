@@ -161,7 +161,17 @@ export const docker = defineService({
   ```
 
   `size.min` counts for a page of normal width (75rem on a computer). In a smaller window the real space can be less, so text should be cut off and lists should scroll. `title: false` leaves out the title bar, for small widgets.
-- A widget gets the whole collection and filters it with ordinary JavaScript. The browser holds one copy per collection, shared by every widget that uses it.
+- **A live array can also add and remove records** (built on 2027-01-01). Assigning to a field of a record saves it, as before:
+
+  | | |
+  |---|---|
+  | `await records.add({ name: 'Statistics' })` | adds a record, and answers with its id. Once it is done, the record is in the array. A field that the user did not match is left out |
+  | `await records.remove(id)` | marks the record as deleted. The user can restore it in Collections |
+  | `records.id`, `records.label` | the collection's id and name |
+  | `records.fields` | the names of the fields that the user matched, such as `['name', 'score']` |
+
+  Both fail when Cove refuses, such as for a value of the wrong kind, with a message that can be shown to the user. `filter()` and the like give an ordinary array without these. The type is `LiveRecords`, from the SDK's client side.
+- A widget gets the whole collection and filters it with ordinary JavaScript. With more than 200 records it gets the newest 200 first, and the others a moment later. The browser holds one copy per collection, shared by every widget that uses it.
 
 ### Live streams in a widget
 
@@ -226,6 +236,7 @@ const logs = useStream(
 
 ### Changes
 
+- `data.x.id` is the id of the collection (added on 2027-01-01), for a service that has to know which one a saved reference such as `c_85ea8981:7` means.
 - `data.x.on('change', ...)` tells a service about changes to a collection. The record's `externalId` is null when the service does not know it. A service is not told about its own writes.
 - Which direction data syncs is up to the plugin. Cove has no setting for it.
 - Cove does not replay changes missed while a service was off. A service that needs them compares its data in `every`, which also runs at startup and retries failed sends.

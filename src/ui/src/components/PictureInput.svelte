@@ -1,11 +1,12 @@
 <!-- Uploads a picture as soon as it is chosen -->
 <script lang="ts">
-  import { FILES_ADDRESS, MAX_PICTURE_MB, PICTURE_TYPES } from '#protocol/files.ts';
+  import { FILES_ADDRESS } from '#protocol/address.ts';
+  import { MAX_PICTURE_MB, PICTURE_TYPES } from '#protocol/widgets.ts';
   import { showError } from '../data/notices.svelte.ts';
 
   interface Props {
     id: string;
-    // The name of its file
+    // A file name
     value: string | undefined;
     onchange: (value: string) => void;
   }

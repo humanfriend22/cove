@@ -3,7 +3,8 @@
   import type { PluginInfo } from '#protocol/browser.ts';
   import Empty from '../../components/Empty.svelte';
   import { cove } from '../../data/cove.svelte.ts';
-  import { countOf, describeUpdate, install, installing, listUpdates } from '../../data/plugins.svelte.ts';
+  import { describeUpdate, install, installing, listUpdates } from '../../data/plugins.svelte.ts';
+  import { countOf } from '../../data/utils.svelte.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
   const { children, route }: LayoutProps = $props();

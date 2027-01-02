@@ -6,7 +6,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { COVE_DATA_DIR } from '#core/env.ts';
-import { MAX_PICTURE_MB, PICTURE_TYPES } from '#protocol/files.ts';
+import { MAX_PICTURE_MB, PICTURE_TYPES } from '#protocol/widgets.ts';
 import { onlyFromCove } from './origin.ts';
 
 const FILES_DIR = join(COVE_DATA_DIR, 'files');

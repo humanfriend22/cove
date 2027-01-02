@@ -5,8 +5,8 @@
   import { findCollection } from '../data/collections.ts';
   import { request } from '../data/cove.svelte.ts';
   import { showNotice } from '../data/notices.svelte.ts';
-  import { describeUses, KINDS, screen } from '../data/collectionScreen.svelte.ts';
-  import { Task } from '../data/task.svelte.ts';
+  import { describeUses, screen } from '../data/collectionScreen.svelte.ts';
+  import { countOf, Task } from '../data/utils.svelte.ts';
   import Icon from './Icon.svelte';
   import RightSidebar from './RightSidebar.svelte';
   import Select from './Select.svelte';
@@ -24,8 +24,14 @@
   }
 
   const MOST_CHOICES = 20;
-  const kinds = Object.keys(KINDS) as FieldInfo['kind'][];
-  const options = kinds.map(value => ({ value, label: KINDS[value] }));
+  const KINDS: { value: FieldInfo['kind']; label: string }[] = [
+    { value: 'text', label: 'Text' },
+    { value: 'number', label: 'Number' },
+    { value: 'boolean', label: 'Yes or no' },
+    { value: 'date', label: 'Date' },
+    { value: 'datetime', label: 'Datetime' },
+    { value: 'select', label: 'Choice' },
+  ];
 
   let keys = 0;
   const buildRow = (saved: FieldInfo | undefined): Row => ({
@@ -50,7 +56,6 @@
     ),
   ];
 
-  // Without a name a new field is not made
   const isKept = (row: Row) => !row.isRemoved && (row.saved || row.name.trim());
   const keptCount = $derived(rows.filter(isKept).length);
 
@@ -75,7 +80,7 @@
   const describeRowUses = ({ saved }: Row) =>
     describeUses(collection.uses.filter(({ fields }) => saved && fields.includes(saved.id)));
 
-  // A new Choice field starts with what the records already say, so that they are not emptied
+  // A new Choice field starts with the values the records have, or they would be emptied
   function changeKind(row: Row, kind: FieldInfo['kind']) {
     row.kind = kind;
     const { saved } = row;
@@ -121,10 +126,7 @@
       }
       closeDrawer();
     });
-    if (lost) {
-      const what = lost === 1 ? '1 value' : `${lost} values`;
-      showNotice({ text: `${what} did not fit and now show as empty` });
-    }
+    if (lost) showNotice({ text: `${countOf(lost, 'value')} did not fit and now show as empty` });
   }
 </script>
 
@@ -160,7 +162,7 @@
                     <Select
                       label="Type of {label}"
                       value={row.kind}
-                      {options}
+                      options={KINDS}
                       onchange={kind => kind && changeKind(row, kind as FieldInfo['kind'])}
                     />
                   </div>

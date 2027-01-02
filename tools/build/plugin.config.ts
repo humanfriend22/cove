@@ -5,7 +5,7 @@ import { COVE_BUILD_DIR, COVE_MINOR_VERSION } from '#core/env.ts';
 import type { Manifest } from '#core/plugin.ts';
 import { isPluginVersion } from '#core/utils.ts';
 import type { PageDefinition, WidgetDefinition } from '#sdk/client/define.ts';
-import type { Plugin } from '#sdk/server/define.ts';
+import type { Plugin } from '#sdk/server/service.ts';
 import { refuseUnsharedPlugin, SHARED } from './shared.ts';
 import { sveltePlugin } from './svelte.ts';
 

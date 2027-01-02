@@ -3,7 +3,6 @@ import { defineConfig } from 'vite-plus';
 import { COVE_BUILD_DIR } from '#core/env.ts';
 
 export default defineConfig({
-  // Only its icons are needed, and the whole package is 77 MB
   ssr: { noExternal: ['lucide-static'] },
   build: {
     ssr: true,

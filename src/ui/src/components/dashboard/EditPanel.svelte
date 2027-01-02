@@ -15,7 +15,7 @@
   import { findFreePlace, listCards, minimumOf, readLayout, toCells } from '../../data/layout.ts';
   import { floating } from '../../data/floating.ts';
   import { createWidget } from '../../data/settings.ts';
-  import { Task } from '../../data/task.svelte.ts';
+  import { Task } from '../../data/utils.svelte.ts';
   import { nameOf } from '../../data/widgets.svelte.ts';
   import { router } from '../../router.ts';
   import AddWidget from './AddWidget.svelte';
@@ -25,7 +25,6 @@
 
   interface Props {
     page: string;
-    // The page's address
     path: string;
     draft: Dashboard;
     // The id of the chosen card
@@ -34,7 +33,6 @@
     layoutName: LayoutName;
     realLayoutName: LayoutName;
     isArranging: boolean;
-    // Whether the panel fills the screen
     isCovering: boolean;
     onremove: (id: string) => void;
   }
@@ -69,7 +67,7 @@
   );
   const isAutomatic = $derived(!draft.layouts[layoutName]);
 
-  // What the user arranged before turning Automatic on, so turning it off brings that back
+  // From before Automatic was turned on, which comes back when it is turned off
   const arranged: Partial<Record<LayoutName, Layout>> = {};
 
   // Not in the automatic phone layout, where a card is as high as its content
@@ -90,11 +88,7 @@
     draft = { ...draft, layouts: { desktop: draft.layouts.desktop, ...layouts } };
   }
 
-  const BACK = {
-    label: 'All widgets',
-    phoneLabel: 'All widgets',
-    onclick: () => (selected = undefined),
-  };
+  const BACK = { label: 'All widgets', onclick: () => (selected = undefined) };
 
   const task = new Task();
   // Set by Cancel and Done, which are not asked about
@@ -126,7 +120,6 @@
     selected = id;
   }
 
-  // One that is off is left out
   function setPlacementOption(id: string, option: 'hidden' | 'fill', isOn: boolean) {
     const { [option]: _, ...place } = layout[id]!;
     const changed: WidgetPlacement = isOn ? { ...place, [option]: true } : place;
@@ -188,12 +181,7 @@
 {/snippet}
 
 <div class="floating" {@attach placePanel}>
-  <RightSidebar
-    title={chosen ? nameOf(chosen) : 'Add a widget'}
-    {...chosen && { back: BACK }}
-    {...sizeText && { subtitle: sizeText }}
-    {footer}
-  >
+  <RightSidebar title={chosen ? nameOf(chosen) : 'Add a widget'} back={chosen && BACK} subtitle={sizeText} {footer}>
     {#key chosen?.id}
       <div class="panel-body" style:--from={chosen ? '1rem' : '-1rem'}>
         {#if chosen}

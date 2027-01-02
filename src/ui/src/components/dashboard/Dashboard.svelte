@@ -12,7 +12,7 @@
     type WidgetInfo,
   } from '#protocol/browser.ts';
   import { cove, follow } from '../../data/cove.svelte.ts';
-  import { narrowScreen } from '../../data/narrowScreen.ts';
+  import { narrowScreen } from '../../data/utils.svelte.ts';
   import { listCards, minimumOf, PAGE_REM, readLayout } from '../../data/layout.ts';
   import Card from './Card.svelte';
   import EditPanel from './EditPanel.svelte';
@@ -83,7 +83,6 @@
     const created = GridStack.init(
       {
         column: COLUMNS.desktop,
-        // As high as they are wide
         cellHeight: 'auto',
         margin: '0.375rem',
         // Cards stay where they are put, also with space above them
@@ -156,23 +155,19 @@
   const isBesideCards = (target: EventTarget | null) =>
     target instanceof Element && !!target.closest('main') && !target.closest('.grid-stack-item, .floating');
 
+  const ARROWS: Record<string, [right: number, down: number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+
   function handleCardKey(event: KeyboardEvent, id: string, { x, y, w, h }: WidgetPlacement) {
-    const changes: Record<string, Partial<WidgetPlacement>> = event.shiftKey
-      ? {
-          ArrowLeft: { w: w - 1 },
-          ArrowRight: { w: w + 1 },
-          ArrowUp: { h: h - 1 },
-          ArrowDown: { h: h + 1 },
-        }
-      : {
-          ArrowLeft: { x: x - 1 },
-          ArrowRight: { x: x + 1 },
-          ArrowUp: { y: y - 1 },
-          ArrowDown: { y: y + 1 },
-        };
-    const change = changes[event.key];
-    if (change && isArranging) grid?.update(cells[id]!, change);
-    else if (event.key === 'Enter' || event.key === ' ') selected = id;
+    const arrow = ARROWS[event.key];
+    if (arrow && isArranging) {
+      const [right, down] = arrow;
+      grid?.update(cells[id]!, event.shiftKey ? { w: w + right, h: h + down } : { x: x + right, y: y + down });
+    } else if (event.key === 'Enter' || event.key === ' ') selected = id;
     else if (event.key === 'Delete' || event.key === 'Backspace') removeWidget(id);
     else if (event.key === 'Escape') selected = undefined;
     else return;
@@ -289,7 +284,6 @@
     transition: none;
   }
 
-  /* A layout of a smaller window */
   .framed {
     width: 100%;
     max-width: var(--page-width);

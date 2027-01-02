@@ -8,6 +8,7 @@
   import { cove, follow, request } from '../../data/cove.svelte.ts';
   import { tryOrShowError } from '../../data/notices.svelte.ts';
   import { countRecords, deleteRecords, describeUses, screen, selected } from '../../data/collectionScreen.svelte.ts';
+  import { matches } from '../../data/utils.svelte.ts';
   import { router } from '../../router.ts';
 
   const { children, route }: LayoutProps = $props();
@@ -20,9 +21,7 @@
 
   const current = $derived(cove.collections?.find(({ id }) => route.pathname === `/cove/collections/${id}`));
 
-  const shown = $derived(
-    (cove.collections ?? []).filter(({ label }) => label.toLowerCase().includes(search.trim().toLowerCase())),
-  );
+  const shown = $derived((cove.collections ?? []).filter(({ label }) => matches(label, search)));
   const collectionToDelete = $derived(cove.collections?.find(({ id }) => id === deleting));
   const effects = $derived(['Its records are removed for good.', ...describeUses(collectionToDelete?.uses ?? [])]);
 
@@ -264,7 +263,6 @@
     flex-direction: column;
   }
 
-  /* The switch before its label */
   .collection-actions :global(.switch-field) {
     flex-direction: row-reverse;
     justify-content: flex-end;

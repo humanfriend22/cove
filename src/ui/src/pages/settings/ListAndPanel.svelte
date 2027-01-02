@@ -3,7 +3,6 @@
   import Icon from '../../components/Icon.svelte';
 
   interface Props {
-    // The address of the list
     path: string;
     pathname: string;
     // Such as "Add a service"

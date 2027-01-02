@@ -18,30 +18,43 @@ export const fillIn = (definitions: SettingDefinitions, saved: SettingValues): S
       .map(([name, setting]) => [name, saved[name] ?? resolveStartValue(setting)]),
   );
 
-// An empty setting is not saved
-export const dropEmpty = (values: SettingValues): SettingValues =>
-  Object.fromEntries(Object.entries(values).filter(([, value]) => ![undefined, null, ''].includes(value as null)));
+const isFilled = (value: unknown) => value !== undefined && value !== null && value !== '';
 
-// crypto.randomUUID only works over https
-const createWidgetId = () => `w_${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(16)}`;
+// Only a list is saved as an array
+function cleanRows(value: unknown) {
+  if (!Array.isArray(value)) return value;
+  const rows = value.filter(isFilled).map(row => (typeof row === 'object' ? dropEmpty(row as SettingValues) : row));
+  return rows.length ? rows : undefined;
+}
+
+// An empty setting is not saved, and neither is a list without rows
+export const dropEmpty = (values: SettingValues): SettingValues =>
+  Object.fromEntries(
+    Object.entries(values)
+      .map(([name, value]) => [name, cleanRows(value)] as const)
+      .filter(([, value]) => isFilled(value)),
+  );
 
 export const createWidget = (
   plugin: string | null,
   { id: type, settings }: WidgetTypes['widgets'][number],
 ): WidgetInfo => ({
-  id: createWidgetId(),
+  // crypto.randomUUID only works over https
+  id: `w_${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(16)}`,
   plugin,
   type,
   label: null,
   settings: dropEmpty(fillIn(settings, {})),
 });
 
-// Fields with the same name and kind are matched already
+// Fields with the same name and kind are matched already. The other names only count when there is none
 export function matchFields(shape: Shape, { id, fields }: CollectionInfo): SavedCollection {
-  const matches = Object.entries(shape).flatMap(([name, { kind, label = name }]) => {
-    const names = [name.toLowerCase(), label.toLowerCase()];
-    const match = fields.find(field => field.kind === kind && names.includes(field.label.toLowerCase()));
+  const matched = Object.entries(shape).flatMap(([name, { kind, label = name, matches = [] }]) => {
+    const sameKind = fields.filter(field => field.kind === kind);
+    const match = [name, label, ...matches]
+      .map(wanted => sameKind.find(field => field.label.toLowerCase() === wanted.toLowerCase()))
+      .find(found => found !== undefined);
     return match ? [[name, match.id]] : [];
   });
-  return { id, fieldMap: Object.fromEntries(matches) as SavedCollection['fieldMap'] };
+  return { id, fieldMap: Object.fromEntries(matched) as SavedCollection['fieldMap'] };
 }

@@ -1,6 +1,8 @@
 import type {
   CollectionSetting,
   Field,
+  HasCollection,
+  ListSetting,
   RecordOf,
   SecretSetting,
   ServiceSettingOf,
@@ -26,15 +28,11 @@ type ValueOf<S> =
       : never
     : PlainValueOf<S>;
 
-// Collections are left out: a service reaches them through data
-export type SettingsOf<S extends Settings> = {
-  readonly [K in keyof S as S[K] extends CollectionSetting ? never : K]: ValueOf<S[K]> | UndefinedIfOptional<S[K]>;
-};
-
 // externalId is null when this service does not know the record
 export type ServiceRecord<S extends Shape> = RecordOf<S> & { externalId: string | null };
 
 export interface ServiceCollection<S extends Shape> {
+  readonly id: string;
   get(id: number): Promise<ServiceRecord<S> | undefined>;
   // Newest first, at most 200. after is the id of the last record of the batch before
   query(options?: { after?: number | undefined }): Promise<ServiceRecord<S>[]>;
@@ -43,10 +41,24 @@ export interface ServiceCollection<S extends Shape> {
   on(event: 'change', handler: (records: (ServiceRecord<S> & { deleted: boolean })[]) => unknown): void;
 }
 
+// Whether a setting is in data: a collection, or a list with one in it, whose plain values are beside it
+export type IsData<S> = S extends CollectionSetting ? true : S extends ListSetting<infer I> ? HasCollection<I> : false;
+
+type EntryOf<S> = S extends CollectionSetting<infer C> ? ServiceCollection<C> : ValueOf<S>;
+type RowOf<I> = I extends { kind: string }
+  ? EntryOf<I>
+  : { readonly [K in keyof I]: EntryOf<I[K]> | UndefinedIfOptional<I[K]> };
+
+export type SettingsOf<S extends Settings> = {
+  readonly [K in keyof S as IsData<S[K]> extends true ? never : K]:
+    | (S[K] extends ListSetting<infer I> ? readonly RowOf<I>[] : ValueOf<S[K]>)
+    | UndefinedIfOptional<S[K]>;
+};
+
 export type DataOf<S extends Settings> = {
-  readonly [K in keyof S as S[K] extends CollectionSetting ? K : never]: S[K] extends CollectionSetting<infer C>
-    ? ServiceCollection<C> | UndefinedIfOptional<S[K]>
-    : never;
+  readonly [K in keyof S as IsData<S[K]> extends true ? K : never]:
+    | (S[K] extends ListSetting<infer I> ? readonly RowOf<I>[] : EntryOf<S[K]>)
+    | UndefinedIfOptional<S[K]>;
 };
 
 export interface ProblemOptions {
@@ -115,3 +127,11 @@ export const defineService = <
 >(
   service: Service<S, Id, M, I>,
 ) => service;
+
+export interface Plugin {
+  label: string;
+  description: string;
+  services: AnyService[];
+}
+
+export const definePlugin = (plugin: Plugin) => plugin;

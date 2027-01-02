@@ -4,6 +4,7 @@ import { getTableConfig, integer, real, sqliteTable, text } from 'drizzle-orm/sq
 import type { SavedCollection, Shape } from '#sdk/builders/index.ts';
 import type { CollectionRecord, FieldValues } from '#protocol/browser.ts';
 import type { RecordData } from '#protocol/plugin.ts';
+import { findSavedCollections } from '#protocol/settings.ts';
 import { db, type Database } from './db.ts';
 import { collections, type StoredField } from './schema.ts';
 import { assertLabel, CoveError, createChangeEvent, createId } from './utils.ts';
@@ -25,20 +26,13 @@ const COLUMN_TYPES = {
   select: (name: string) => text(name),
 };
 
-/**
- * Builds a Drizzle sqliteTable with one optional externalId column included
- * @param id table id in SQLite
- * @param fields which fields to include in this view
- * @param externalIdColumn which externalId column to include
- * @returns a drizzle table
- */
+// The table with only these fields, and the externalId column of at most one type of service
 function describeTable(id: string, fields: StoredField[], externalIdColumn?: string) {
   return sqliteTable(id, {
     // Never given out twice, and a higher one was added later
     id: integer().primaryKey({ autoIncrement: true }),
     deletedBy: text(),
     ...(externalIdColumn && { externalId: text(externalIdColumn) }),
-    // turns into Record<id, ReturnType<Columns[kind]>>
     ...Object.fromEntries(fields.map(field => [field.id, COLUMN_TYPES[field.kind](field.column)])),
   });
 }
@@ -58,7 +52,6 @@ const buildArrayIncludeCondition = (table: ReturnType<typeof describeTable>, ids
 // Values by field id. externalId is the service's own id for the record
 type PartialRecord = { id?: number; externalId?: string } & Record<string, unknown>;
 
-// excludes externalId from comparison
 const looksSame = (before: object, after: object) =>
   isDeepStrictEqual({ ...before, externalId: null }, { ...after, externalId: null });
 
@@ -70,19 +63,9 @@ type ChangeListener = (records: CollectionRecord[], by: string) => void;
 const [onDefinitionChange, announceDefinitionChange] = createChangeEvent<{ id: string; affectsServices: boolean }>();
 export { onDefinitionChange };
 
-// The collections that saved settings point at
-const findReferencedCollections = (settings: Record<string, unknown>) =>
-  (Object.values(settings) as (Partial<SavedCollection> | null)[]).filter(
-    (value): value is SavedCollection => value?.id !== undefined && value.fieldMap !== undefined,
-  );
-
-/**
- * @param settings settings to look through for collection references
- * @param collection only find fields that are in this collection
- * @returns field ids in a given Collection referenced in a given Settings
- */
+// The ids of the fields of this collection that the settings use. Undefined when they do not use it at all
 export function findReferencedFields(settings: Record<string, unknown>, collection: string) {
-  const saved = findReferencedCollections(settings).filter(({ id }) => id === collection);
+  const saved = findSavedCollections(settings).filter(({ id }) => id === collection);
   if (saved.length) return [...new Set(saved.flatMap(({ fieldMap }) => Object.values(fieldMap)))];
 }
 
@@ -96,6 +79,7 @@ export class Collection {
   static readonly #opened = new Map<string, Collection>();
 
   readonly id: string;
+  label: string;
   #fields: StoredField[];
   // The table as the user and each linked type of service see it, with only their own externalId
   readonly #tables = new Map<string, ReturnType<typeof describeTable>>();
@@ -126,7 +110,7 @@ export class Collection {
     if (opened) return opened;
     const row = db.select().from(collections).where(eq(collections.id, id)).get();
     if (!row) return;
-    const collection = new Collection(id, row.fields);
+    const collection = new Collection(row);
     Collection.#opened.set(id, collection);
     return collection;
   }
@@ -150,14 +134,22 @@ export class Collection {
     announceDefinitionChange({ id, affectsServices: true });
   }
 
-  private constructor(id: string, fields: StoredField[]) {
+  private constructor({ id, label, fields }: typeof collections.$inferSelect) {
     this.id = id;
+    this.label = label;
     this.#fields = fields;
     this.#tables.set('user', describeTable(id, fields));
   }
 
   get fields(): readonly StoredField[] {
     return this.#fields;
+  }
+
+  rename(label: string) {
+    assertLabel(label);
+    db.update(collections).set({ label }).where(eq(collections.id, this.id)).run();
+    this.label = label;
+    announceDefinitionChange({ id: this.id, affectsServices: false });
   }
 
   // Adds the column for the ids that services of this type give to records
@@ -276,12 +268,6 @@ export class Collection {
     return restored;
   }
 
-  rename(label: string) {
-    assertLabel(label);
-    db.update(collections).set({ label }).where(eq(collections.id, this.id)).run();
-    announceDefinitionChange({ id: this.id, affectsServices: false });
-  }
-
   /// Field CRUD
 
   addField(values: FieldValues) {
@@ -374,7 +360,6 @@ export class Collection {
     return field;
   }
 
-  // converts values to SQL type; validates changes as well
   #normalizeRecord(record: PartialRecord, by: string): PartialRecord {
     const { id, externalId } = record;
     if (id !== undefined && !Number.isInteger(id)) throw new Error('id must be a whole number');

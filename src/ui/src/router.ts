@@ -36,6 +36,7 @@ export const router = createRouter({
         '/:id': () => import('./pages/settings/Plugin.svelte'),
         layout: () => import('./pages/settings/Plugins.svelte'),
       },
+      '/secrets': () => import('./pages/settings/Secrets.svelte'),
       '/theme': () => import('./pages/settings/Theme.svelte'),
       layout: () => import('./pages/settings/Settings.svelte'),
     },

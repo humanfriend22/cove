@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { RouteProps } from 'sv-router';
+  import RightSidebar from '../../components/RightSidebar.svelte';
   import { cove, request } from '../../data/cove.svelte.ts';
-  import ServiceForm from './ServiceForm.svelte';
-  import ServiceMessage from './ServiceMessage.svelte';
+  import ServiceForm, { BACK } from './ServiceForm.svelte';
 
   const { route }: RouteProps<'/cove/settings/services/:id'> = $props();
   const id = $derived(route.params.id);
@@ -22,7 +22,9 @@
         state={info?.state}
       />
     {:catch error}
-      <ServiceMessage text={error.message} />
+      <RightSidebar title="Service" back={BACK}>
+        <p>{error.message}</p>
+      </RightSidebar>
     {/await}
   {/key}
 {/if}

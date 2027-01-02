@@ -6,7 +6,6 @@
     what: string;
     action?: string;
     name: string;
-    // What stops working, or uses it
     effects: string[];
     kept: string;
     ondelete: () => Promise<void>;

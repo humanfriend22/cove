@@ -2,11 +2,11 @@
   import { Select } from 'bits-ui';
   import { untrack } from 'svelte';
   import type { FieldInfo } from '#protocol/browser.ts';
-  import { fromDateTimeInput, toDateTimeInput } from '../data/dates.ts';
+  import { fromDateTimeInput, toDateTimeInput } from '../data/utils.svelte.ts';
 
   interface Props {
     field: FieldInfo;
-    // What the record has now, which can change while the cell is open
+    // Can change while the cell is open
     value: unknown;
     // Whether a date opens with its calendar
     pick?: boolean | undefined;

@@ -4,18 +4,17 @@
 
   interface Props {
     title: string;
-    subtitle?: string;
-    // On a phone it fills the screen, so there it goes back to the list behind it
-    back?: { label: string; phoneLabel: string } & ({ path: string } | { onclick: () => void });
+    subtitle?: string | undefined;
+    // On a phone it fills the screen, so there it can go back to the list behind it
+    back?: ({ label: string; phoneLabel?: string } & ({ path: string } | { onclick: () => void })) | undefined;
     header?: Snippet;
     children: Snippet;
     footer?: Snippet | undefined;
-    onclose?: () => void;
   }
-  const { title, subtitle, back, header, children, footer, onclose }: Props = $props();
+  const { title, subtitle, back, header, children, footer }: Props = $props();
 </script>
 
-{#snippet backLabel({ label, phoneLabel }: { label: string; phoneLabel: string })}
+{#snippet backLabel({ label, phoneLabel = label }: { label: string; phoneLabel?: string })}
   <Icon name="chevron-left" size={14} />
   <span class="computer">{label}</span>
   <span class="phone">{phoneLabel}</span>
@@ -31,13 +30,6 @@
       </button>
     {/if}
     <h2>{title}</h2>
-    {#if onclose}
-      <div class="close">
-        <button type="button" aria-label="Close" onclick={onclose}>
-          <Icon name="x" size={16} />
-        </button>
-      </div>
-    {/if}
     {#if subtitle}<p>{subtitle}</p>{/if}
     {@render header?.()}
   </header>
@@ -57,16 +49,6 @@
   header > button {
     display: inline-flex;
     align-items: center;
-  }
-
-  header {
-    position: relative;
-  }
-
-  .close {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
   }
 
   .body {

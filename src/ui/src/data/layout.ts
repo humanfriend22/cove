@@ -18,19 +18,17 @@ const cellOf = (name: LayoutName) => PAGE_REM[name] / COLUMNS[name];
 
 type Size = Pick<WidgetPlacement, 'w' | 'h'>;
 
-// A widget's size in columns and rows
 export function toCells(size: WidgetDefinition['size']['min'], name: LayoutName): Size {
   const [w, h] = size.map(length => Math.ceil((parseFloat(length) + GAP_REM) / cellOf(name)));
   return { w: Math.min(w!, COLUMNS[name]), h: h! };
 }
 
-// The smallest size at which a widget works. One cell while its file is loading
+// One cell while its file is loading
 export function minimumOf(info: WidgetInfo | undefined, name: LayoutName): Size {
   const file = info && findWidget(info);
   return file ? toCells(file.widget.size.min, name) : { w: 1, h: 1 };
 }
 
-// The first free space, row by row
 export function findFreePlace(size: Size, layout: Layout, name: LayoutName): WidgetPlacement {
   // Not the page's own grid, which may show another layout
   const engine = new GridStackEngine({ column: COLUMNS[name] });
@@ -49,7 +47,6 @@ const endOf = (layout: Layout) => Math.max(0, ...Object.values(layout).map(({ y,
 function arrange(desktop: Layout, name: LayoutName, findMinimum: (id: string) => Size): Layout {
   const columns = COLUMNS[name];
   const layout: Layout = {};
-  // The card that has space beside it
   let half: WidgetPlacement | undefined;
   let end = 0;
   const cards = Object.entries(desktop).sort(([, a], [, b]) => a.y - b.y || a.x - b.x);
@@ -78,7 +75,6 @@ function arrange(desktop: Layout, name: LayoutName, findMinimum: (id: string) =>
   return layout;
 }
 
-// A layout with a place for every widget
 export function readLayout({ widgets, layouts }: Dashboard, name: LayoutName): Layout {
   const complete = (saved: Layout, sizeOf: (id: string) => Size, ids: string[]) => {
     const layout = { ...saved };

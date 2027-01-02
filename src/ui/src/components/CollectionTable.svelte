@@ -2,10 +2,9 @@
   import { ContextMenu } from 'bits-ui';
   import { onMount } from 'svelte';
   import type { CollectionInfo, FieldInfo } from '#protocol/browser.ts';
-  import { afterPaint } from '../data/after-paint.ts';
   import { findCollection } from '../data/collections.ts';
-  import { formatDateTime } from '../data/dates.ts';
   import { countRecords, deleteRecords, restoreRecords, screen, selected } from '../data/collectionScreen.svelte.ts';
+  import { afterPaint, formatDateTime } from '../data/utils.svelte.ts';
   import CellEditor from './CellEditor.svelte';
   import Icon from './Icon.svelte';
 
@@ -13,7 +12,6 @@
 
   // In pixels. A date and its edit button fit in a column
   const COLUMN_WIDTH = 144;
-  // The column of checkboxes
   const SELECT_WIDTH = 44;
   // How close to the bottom, in pixels, older records are asked for
   const LOAD_DISTANCE = 600;

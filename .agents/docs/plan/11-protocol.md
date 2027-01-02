@@ -25,7 +25,7 @@ plugin -> core
 ```
 
 - `service` is the id of one service the user created. One process runs all of a plugin's services, so data messages say which one they are from; core uses it to pick the `externalId` column.
-- `collection` is the name of the service's setting, such as `assignments`, and records use the plugin's own field names. Core looks up the collection the user picked and translates to field ids and back, so plugins never see Cove's collection and field ids.
+- `collection` is the path of the service's setting, such as `assignments`, or `sources.0.courses` inside a list, and records use the plugin's own field names. Core looks up the collection the user picked and translates to field ids and back, so plugins never see Cove's collection and field ids.
 - Sent over Node's built-in channel (`child_process.fork`), with `serialization: 'advanced'` so that bytes can be sent as they are. Each request has a number, and its reply carries the same one.
 - `service.state` is sent only when something changes: once when a check fails, once when it works again. If a service has several timers, the error stays until the one that failed works again. The runner sends it, from the errors authors throw and from `warn()`. The status is `needsSetup` for a `SettingError`. An ordinary error in a `change` handler is only logged, since no later run would clear it. During a retry, core keeps showing the old problem until the start succeeds.
 - No message is needed for `every` (the timer is in the plugin's process) or for an action calling a service (same process). The browser talks to core, never to a plugin's process.
@@ -69,7 +69,7 @@ Agreed on 2026-12-27. Built so far: subscribing to every topic, saving records, 
 - It uses the same `Channel` class as core and a plugin's process (`src/protocol/channel.ts`): `{ id, method, input }`, answered by `{ id, output }` or `{ id, error }`. No library is needed for this, only `ws`, which `@hono/node-server` needs for WebSockets.
 - The browser asks for each thing it needs with `subscribe`, and stops with `unsubscribe`. The server does not work out what a page needs.
 - Methods in `src/api/` stay thin, and the real work stays in `src/core/`. Other programs could then get a small HTTP API of their own, calling the same functions. That is only built if it is needed: Cove calling other apps is the job of a plugin's service.
-- `csrf()` does not cover WebSockets, so the server checks `Origin` when one opens. It must match `Host`, and be `localhost` or `127.0.0.1`, since a website can point its own domain at this computer. Otherwise another website open in the same browser could read Cove's data.
+- `csrf()` does not cover WebSockets, so the server checks `Origin` when one opens. It must match `Host`. Otherwise another website open in the same browser could read Cove's data. Any address works, without a setting (`27-access.md`).
 - An error that is not a `CoveError` reaches the browser as "Something went wrong", and the real one is logged.
 - The browser reconnects by itself, then subscribes to everything again. This is our own code, so it is tested by stopping and starting Cove while a page is open.
 - In development, every message is logged in one place.
@@ -99,7 +99,7 @@ HTTP
   POST  /cove/api/files                  uploads a picture, and GET /cove/api/files/:name reads it
 ```
 
-- **Agreed on 2026-12-31:** everything of Cove itself is under `/cove`, also its screens, such as `/cove/settings` and `/cove/collections`, and later login. So `/cove` is the only address that a page of the user cannot have. Anything else under `/cove/api` and `/cove/assets` is answered with 404 and not with the UI. The start of these addresses is in `src/protocol/address.ts`.
+- **Agreed on 2026-12-31:** everything of Cove itself is under `/cove`, also its screens, such as `/cove/settings` and `/cove/collections`. So `/cove` is the only address that a page of the user cannot have. Anything else under `/cove/api` and `/cove/assets` is answered with 404 and not with the UI. The start of these addresses is in `src/protocol/address.ts`.
 
 - Requests use internal ids, so an open page keeps working when its address changes. How an address is made: `06-ui.md`, "Page addresses".
 - **An `update` has only the properties that change. A `save` has all of them, and overwrites what has the `id`, or makes a new one without it** (agreed on 2026-12-30). `create` is only for what starts with defaults, such as a collection. `plugin.enable` keeps its name.
@@ -115,9 +115,9 @@ HTTP
 
 - Jobs become a topic too, once there are actions.
 - Built this way on 2026-12-27: calling a service's method is `service.call { service, method, args }`, from the browser to core and from core to the plugin's process. The process refuses a name that is not in `methods`. An author's error message reaches the user as it is. When the service is not running, or stops during the call, the error says what is wrong with it. Arguments and results are JSON only so far.
-- Built on 2026-12-28 for Settings: `service.types` lists the services each plugin has, `service.read` gives what the form of one service needs, and `service.save` and `service.delete` change them. A saved secret is never sent to the browser, only that there is one. In `service.save`, a secret that was left out stays as it is, and `null` removes it.
+- Built on 2026-12-28 for Settings: `service.types` lists the services each plugin has, `service.read` gives what the form of one service needs, and `service.save` and `service.delete` change them. A saved secret is never sent to the browser, only that there is one. In `service.save`, a secret that was left out stays as it is, and `null` removes it. Added on 2027-01-01 for Settings: Secrets: `ServiceInfo.secrets` has the name and label of each saved secret, and `service.changeSecret` replaces or removes one.
 - Built on 2026-12-28 for Settings: `page.save`, `page.order` and `page.delete`. `page.order` has the ids of every page in the sidebar, in order.
-- `ServiceInfo` has `isRunning` and the service's chosen `collections`, so that a widget's `docker.running` and `docker.data` need no request of their own.
+- `ServiceInfo` has `isRunning` and `data`, which is what is saved for each setting with a collection in it, so that a widget's `docker.running` and `docker.data` need no request of their own.
 - A `File` argument is uploaded over HTTP first, to a temporary file, and the call has its id. The method gets a `File` that reads from disk, and Core deletes it when the method ends. Home Assistant does nearly the same. Node's `File` from disk is not tested yet.
 - A returned stream gets its own WebSocket, which closes when the widget goes away, the service stops or the connection drops. It does not reconnect by itself. Cove must pause the plugin's stream when the browser is too slow.
 - The socket is at `/cove/api/socket`.

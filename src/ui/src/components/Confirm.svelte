@@ -1,10 +1,9 @@
 <script lang="ts">
   import { atBottom, floating as float } from '../data/floating.ts';
-  import { Task } from '../data/task.svelte.ts';
+  import { Task } from '../data/utils.svelte.ts';
 
   interface Props {
     question: string;
-    // What its button does
     action?: string;
     // What happens, one line each
     effects: string[];

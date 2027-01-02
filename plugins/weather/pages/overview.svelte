@@ -5,7 +5,7 @@
 
   export const page = definePage({
     label: 'Weather',
-    description: 'The weather now and the next days',
+    description: '',
     icon: 'cloud-sun',
     settings: {
       weather: service<typeof weather>('weather'),

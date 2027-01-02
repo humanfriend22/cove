@@ -1,2 +1,3 @@
 export { useStatus, type Status } from './status.svelte.ts';
-export { definePage, defineWidget, type PageDefinition, type Props, type WidgetDefinition } from './define.ts';
+export { definePage, defineWidget } from './define.ts';
+export type { LiveRecords, PageDefinition, Props, WidgetDefinition } from './define.ts';

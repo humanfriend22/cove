@@ -1,14 +1,14 @@
 <script lang="ts">
   import type { SavedCollection, Shape } from '@cove/sdk/builders';
   import type { CollectionInfo } from '#protocol/browser.ts';
+  import { hasCollection } from '#protocol/settings.ts';
   import { findFreeLabel } from '../data/collections.ts';
   import { cove, follow, request } from '../data/cove.svelte.ts';
-  import { fromDateTimeInput, toDateTimeInput } from '../data/dates.ts';
-  import { countOf } from '../data/plugins.svelte.ts';
   import { matchFields, type SettingDefinitions, type SettingValues } from '../data/settings.ts';
-  import { Task } from '../data/task.svelte.ts';
+  import { capitalize, countOf, fromDateTimeInput, Task, toDateTimeInput } from '../data/utils.svelte.ts';
   import Field from './Field.svelte';
   import Icon from './Icon.svelte';
+  import ListSetting from './ListSetting.svelte';
   import PictureInput from './PictureInput.svelte';
   import Select from './Select.svelte';
   import SwitchField from './SwitchField.svelte';
@@ -25,8 +25,10 @@
     service?: string | undefined;
     // Whether it offers to make a collection, or fields that one lacks. Cards only pick from what there is
     canCreate?: boolean;
-    // The setting that has a problem
+    // The path of the setting that has a problem
     invalid?: string | null | undefined;
+    // For a row whose title is already the collection's name
+    hidesLabel?: boolean;
   }
   let {
     definitions,
@@ -37,14 +39,14 @@
     service,
     canCreate = false,
     invalid,
+    hidesLabel = false,
   }: Props = $props();
 
   const formId = $props.id();
   const task = new Task();
 
   $effect(() => {
-    const needsCollections = Object.values(definitions).some(({ kind }) => kind === 'collection');
-    if (needsCollections) return follow({ topic: 'collections' });
+    if (Object.values(definitions).some(hasCollection)) return follow({ topic: 'collections' });
   });
 
   const toOption = ({ id, label }: { id: string; label: string }) => ({ value: id, label });
@@ -73,7 +75,7 @@
   // After the setting: dailyForecast becomes "Daily forecast"
   function suggestLabel(name: string) {
     const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-    return findFreeLabel(words.charAt(0).toUpperCase() + words.slice(1));
+    return findFreeLabel(capitalize(words));
   }
 
   const createCollection = (name: string, label: string, shape: Shape) =>
@@ -116,7 +118,11 @@
   {#if setting.kind === 'boolean'}
     <SwitchField {label} bind:checked={() => value === true, checked => changeSetting(name, checked)} />
   {:else}
-    <Field for={id} {label} optional={setting.optional}>
+    <Field
+      for={setting.kind === 'list' ? undefined : id}
+      label={hidesLabel ? undefined : label}
+      optional={setting.optional}
+    >
       {#if setting.kind === 'select'}
         {const options = $derived((setting.choices ?? []).map(value => ({ value, label: value })))}
         {@render select(value as string | undefined, options, value => changeSetting(name, value))}
@@ -171,6 +177,18 @@
             </button>
           {/if}
         {/if}
+      {:else if setting.kind === 'list'}
+        <div role="group" aria-label={label}>
+          <ListSetting
+            {setting}
+            value={(value as unknown[] | undefined) ?? []}
+            {plugin}
+            {service}
+            {canCreate}
+            invalid={invalid?.startsWith(`${name}.`) ? invalid.slice(name.length + 1) : undefined}
+            onchange={rows => changeSetting(name, rows)}
+          />
+        </div>
       {:else if setting.kind === 'picture'}
         <PictureInput {id} value={value as string | undefined} onchange={value => changeSetting(name, value)} />
       {:else if setting.kind === 'secret'}

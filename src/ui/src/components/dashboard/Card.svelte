@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import type { WidgetInfo } from '#protocol/browser.ts';
   import { setStatusSetter, type Status } from '#sdk/client/status.svelte.ts';
-  import { afterPaint } from '../../data/after-paint.ts';
+  import { afterPaint } from '../../data/utils.svelte.ts';
   import { describePluginProblem } from '../../data/plugins.svelte.ts';
   import { findWorstProblem } from '../../data/problems.ts';
   import { buildProps, checkSettings, findServicesOf, findWidget, nameOf } from '../../data/widgets.svelte.ts';
@@ -44,7 +44,6 @@
     afterPaint(() => (isPainted = true));
   });
 
-  // Set while the widget is stopped by an error
   let retry: (() => void) | undefined;
   function tryAgain() {
     const reset = retry;

@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { start } from '#api/index.ts';
-import { openDatabases } from '#core/db.ts';
+import { initializeDatabase } from '#core/db.ts';
 import { COVE_DATA_DIR, COVE_PLUGINS_DIR } from '#core/env.ts';
 import { Plugin } from '#core/plugin.ts';
 import { Service } from '#core/service.ts';
@@ -22,7 +22,7 @@ switch (command) {
 }
 
 async function serve() {
-  openDatabases(COVE_DATA_DIR);
+  initializeDatabase(COVE_DATA_DIR);
   Service.load();
   Plugin.load(COVE_PLUGINS_DIR);
   Release.checkDaily();

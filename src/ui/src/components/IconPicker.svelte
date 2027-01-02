@@ -3,7 +3,6 @@
   import Icon from './Icon.svelte';
 
   interface Props {
-    // The id of the search box
     id: string;
     // The name of a Lucide icon
     value: string | null;

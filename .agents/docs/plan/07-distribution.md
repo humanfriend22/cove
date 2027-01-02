@@ -6,7 +6,7 @@
 - The build writes the widget and page definitions from the `.svelte` files into `manifest.json`, like a codegen step. Core reads only the manifest and never runs widget code. Authors do not edit that part by hand.
 
 - A plugin is installed when its folder is in `data/plugins/`. At startup Cove adds a row for a new one to the `plugins` table, which only remembers the version and whether it is enabled. The store will download into that folder.
-- `COVE_PLUGINS_DIR` is `build/plugins` unless it is set, so Cove uses the locally built plugins and nothing has to be copied. It must never be `plugins/`: that has the source, without a `manifest.json`, and removing a plugin deletes its folder. An installed Cove will need `data/plugins`.
+- `COVE_PLUGINS_DIR` is `build/plugins` in development unless it is set, so Cove uses the locally built plugins and nothing has to be copied. It must never be `plugins/`: that has the source, without a `manifest.json`, and removing a plugin deletes its folder. With `NODE_ENV=production`, as in Docker, it is `plugins` in the data folder.
 
 Agreed on 2026-12-30:
 
@@ -36,10 +36,10 @@ Agreed on 2026-12-30. Core and the Plugins screen were built the same day by Cla
 - Installing downloads the archive, checks its hash, unpacks it with the system's `tar` beside the plugin's folder, and checks its manifest. Only then is the old version stopped and its folder replaced. If something fails before that, the old one goes on. What Cove did not finish is put right when it starts.
 - Changes to one plugin wait for each other.
 - Removing deletes its services. Collections, and its widgets on pages, stay. `widgets.plugin` and `pages.plugin` are therefore not references in the database.
-- `COVE_PLUGINS_DIR` is the local builds for now, by its default in `src/core/env.ts`. A plugin removed there comes back with the next build.
+- In development, `COVE_PLUGINS_DIR` is the local builds, by its default in `src/core/env.ts`. A plugin removed there comes back with the next build.
 - Not now: default plugins on the first start, going back to an older version, showing what an update breaks.
 
-Files: `src/core/store.ts` (the index and downloads), `src/core/plugin.ts` (the rest), `tests/core/plugins.test.ts`. The browser gets the `plugins` topic and `plugin.check`, `install`, `enable` and `remove`.
+Files: `src/core/store.ts` (the index and downloads), `src/core/plugin.ts` (the rest). The browser gets the `plugins` topic and `plugin.check`, `install`, `enable` and `remove`.
 
 The screen is `src/ui/src/pages/settings/Plugins.svelte`, with `AddPlugin` and `Plugin` (one that is installed or can be) for its panel, and `src/ui/src/data/plugins.svelte.ts`. Claude's choices, not confirmed by the owner:
 

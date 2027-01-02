@@ -2,6 +2,8 @@
 
 The agreed UI for Cove, designed on 2026-12-26. Start with [DESIGN.md](DESIGN.md).
 
+The School and Calendar plugins were added on 2027-01-01. Their files start with `school` and `calendar`, and their specs are [25-school.md](../plan/25-school.md) and [26-calendar.md](../plan/26-calendar.md), not `DESIGN.md`. They use the variable names and sizes of `src/ui/src/theme.css`.
+
 | Path | What it is | Use it for |
 |---|---|---|
 | `DESIGN.md` | the full spec: every screen, size, behaviour and decision | the source of truth |

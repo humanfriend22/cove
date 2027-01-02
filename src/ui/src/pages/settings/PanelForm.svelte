@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import RightSidebar from '../../components/RightSidebar.svelte';
-  import { Task } from '../../data/task.svelte.ts';
+  import { Task } from '../../data/utils.svelte.ts';
   import { router } from '../../router.ts';
 
   interface Props {
@@ -35,7 +35,7 @@
   </div>
 {/snippet}
 
-<RightSidebar {title} {...subtitle ? { subtitle } : {}} {back} {footer}>
+<RightSidebar {title} {subtitle} {back} {footer}>
   <form {id} onsubmit={save}>{@render children()}</form>
 </RightSidebar>
 

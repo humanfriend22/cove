@@ -1,14 +1,20 @@
-// standalone program that dynamically imports a plugin & communicates w/ core over IPC
-
+// Runs in a process of its own: imports one plugin, and talks to core over IPC
 import { registerHooks } from 'node:module';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Channel, type InputOf } from '#protocol/channel.ts';
-import type { Setting } from '@cove/sdk/builders';
-import type { Plugin } from '#sdk/server/define.ts';
+import type { SavedCollection, Setting } from '@cove/sdk/builders';
 import type { CoreMethods, PluginMethods, RecordData, ServiceState } from '#protocol/plugin.ts';
-import { SettingError, type ProblemOptions, type ServiceContext, type ServiceParts } from '#sdk/server/service.ts';
-import { startTimer } from './timer.ts';
+import { hasCollection, mapSetting, valueOf } from '#protocol/settings.ts';
+import {
+  SettingError,
+  type Interval,
+  type Plugin,
+  type ProblemOptions,
+  type ServiceContext,
+  type ServiceParts,
+} from '#sdk/server/service.ts';
 
 type StartInput = InputOf<PluginMethods, 'service.start'>;
 type ChangeHandler = (records: RecordData[]) => unknown;
@@ -32,6 +38,8 @@ const CHANGE_HANDLER = Symbol('change handler');
 
 const START_LIMIT_SECONDS = 30;
 const STOP_LIMIT_SECONDS = 5;
+// Node runs a longer timer right away
+const MAX_INTERVAL_MS = 2 ** 31;
 
 // Cove adds these to the service that a widget gets
 const RESERVED_METHODS = ['data', 'running'];
@@ -171,21 +179,32 @@ function shareService(serviceId: string, { methods, internal }: Required<Service
   });
 }
 
-function findDefinition(type: string) {
-  const definition = plugin.services.find(({ id }) => id === type);
-  if (!definition) throw new Error(`The plugin has no service type ${type}`);
-  return definition;
-}
+function startTimer(interval: Interval, run: () => unknown, { controller, problems }: RunningService) {
+  const delay = Temporal.Duration.from(interval).total('milliseconds');
+  if (delay <= 0 || delay >= MAX_INTERVAL_MS) {
+    throw new Error('An interval must be more than 0 and less than 25 days');
+  }
+  const { signal } = controller;
+  const timer = Symbol('timer');
 
-function createService(serviceId: string): RunningService {
-  const controller = new AbortController();
-  const problems = trackProblems(serviceId, controller.signal);
-  return { controller, closers: [], handlers: new Map(), problems };
+  const loop = async () => {
+    while (!signal.aborted) {
+      try {
+        await run();
+        problems.worked(timer);
+      } catch (error) {
+        problems.failed(timer, error);
+      }
+      // Rejects when the service stops, which ends the wait early
+      await sleep(delay, undefined, { signal }).catch(() => {});
+    }
+  };
+  void loop();
 }
 
 function buildContext(
   serviceId: string,
-  { controller, closers, handlers, problems }: RunningService,
+  service: RunningService,
   definition: Plugin['services'][number],
   { settings: saved, collections }: StartInput,
 ): ServiceContext {
@@ -193,32 +212,34 @@ function buildContext(
   const data: Record<string, unknown> = {};
 
   for (const [name, setting] of Object.entries<Setting>(definition.settings)) {
-    if (setting.kind === 'collection') {
-      // An optional one may not be chosen
-      if (collections.includes(name)) data[name] = openCollection(serviceId, name, handlers);
-    } else if (setting.kind === 'service') {
-      const id = saved[name] as string | undefined;
-      // An optional one may not be chosen
-      if (id === undefined) continue;
-      const parts = running.get(id)?.parts;
-      if (!parts) throw new Error(`${name} is not running`);
-      settings[name] = shareService(id, parts);
-    } else {
-      settings[name] = saved[name] ?? ('default' in setting ? setting.default : undefined);
-    }
+    const target = hasCollection(setting) ? data : settings;
+    target[name] = mapSetting(name, setting, saved[name], leaf => {
+      const { path, setting, value } = leaf;
+      // An optional collection or service may not be chosen
+      if (setting.kind === 'collection') {
+        if (!collections.includes(path)) return;
+        return { id: (value as SavedCollection).id, ...openCollection(serviceId, path, service.handlers) };
+      }
+      if (setting.kind === 'service') {
+        if (value === undefined) return;
+        const id = value as string;
+        const parts = running.get(id)?.parts;
+        if (!parts) throw new Error(`${path} is not running`);
+        return shareService(id, parts);
+      }
+      return valueOf(leaf);
+    });
   }
 
-  const { worked, failed, warn } = problems;
-  const stopped = controller.signal;
   return {
     settings,
     data: data as ServiceContext['data'],
-    every: (interval, run) => startTimer({ interval, run, stopped, worked, failed }),
-    warn,
+    every: (interval, run) => startTimer(interval, run, service),
+    warn: service.problems.warn,
     onStop(close) {
       // A start() that took too long can still open something after Cove gave up on it
-      if (stopped.aborted) void runCloser(serviceId, close);
-      else closers.push(close);
+      if (service.controller.signal.aborted) void runCloser(serviceId, close);
+      else service.closers.push(close);
     },
   };
 }
@@ -247,8 +268,11 @@ async function startService(input: StartInput) {
   if (running.has(serviceId)) throw new Error(`Service ${serviceId} is already running`);
   let service: RunningService | undefined;
   try {
-    const definition = findDefinition(type);
-    service = createService(serviceId);
+    const definition = plugin.services.find(({ id }) => id === type);
+    if (!definition) throw new Error(`The plugin has no service type ${type}`);
+    const controller = new AbortController();
+    const problems = trackProblems(serviceId, controller.signal);
+    service = { controller, closers: [], handlers: new Map(), problems };
     running.set(serviceId, service);
     const context = buildContext(serviceId, service, definition, input);
     const parts = await withLimit('start()', START_LIMIT_SECONDS, definition.start(context));

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   check:
-    if: github.event_name != 'release' || startsWith(github.ref_name, 'v')
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'release' && startsWith(github.ref_name, 'v'))
     uses: ./.github/workflows/check.yml
 
   image:

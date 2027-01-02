@@ -26,7 +26,6 @@ const INDEX = COVE_PLUGINS_INDEX.startsWith('https://')
   ? new URL(COVE_PLUGINS_INDEX)
   : pathToFileURL(COVE_PLUGINS_INDEX);
 
-// When the list was read again
 const [onStoreChange, announceStoreChange] = createChangeEvent();
 export { onStoreChange };
 
@@ -48,13 +47,10 @@ function isEntry([id, entry]: [string, unknown]) {
 
 const isNewer = (version: string, than: string) => version.localeCompare(than, 'en', { numeric: true }) > 0;
 
-// A version of a plugin that can be installed
 export class Release {
   static #all = new Map<string, Release>();
-  // Why the list could not be read
   static problem: string | null = null;
 
-  // The plugin's
   readonly id: string;
   readonly entry: StoreEntry;
 

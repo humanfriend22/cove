@@ -6,7 +6,7 @@ Steps 0 to 3 are done, and part of step 4. For steps 5 and 6 core is done, and t
 
 | Step | Build | Result | Settle or try first |
 |---|---|---|---|
-| 0 | folders, packages, CLI, Dockerfile | `cove serve` starts, also in Docker (deleted for now) | `14-project.md` |
+| 0 | folders, packages, CLI, Dockerfile | `cove serve` starts, also in Docker | `14-project.md` |
 | 1 | `db.ts`, `collection.ts`, builders | a script saves and reads records | the field kinds (`03-settings.md`), the remaining proposals in `04-storage.md` |
 | 2 | `plugin.ts`, `service.ts`, the SDK's service side | a test plugin whose timer adds records | none left |
 | 3 | the web server with the stream, one fixed page, `useWidget` | records appear live in the browser | JavaScript size of Svelte and Bits UI, where popups go (`06-ui.md`) |
@@ -20,6 +20,8 @@ Steps 0 to 3 are done, and part of step 4. For steps 5 and 6 core is done, and t
 | 10 | Canvas | | |
 
 The SDK's new form (`10-sdk.md`) replaces service classes and `useWidget`. Agreed on 2026-12-27, and built the same day, between parts 1 and 2 of the UI, since part 2 shows the first widget. That step has `defineService`, settings as props, plain methods, and `datetime` as UTC text (`03-settings.md`). Files and streams wait for the first plugin that needs them.
+
+**School and Calendar** have their own steps, in `28-school-build.md`. Steps 1 to 6 and 8, the `list` setting, adding records from a page, the texts and events of Canvas, School with its page and widget, and Calendar with its page and widgets, were done on 2027-01-01. Left are Google Sheets and Infinite Campus (step 7).
 
 ## Cove's own UI
 
@@ -39,7 +41,7 @@ The web server was first written again around one WebSocket, up to subscribing t
 
 Until part 3, the page to look at is the one the demo makes.
 
-Login is skipped for now and has no step yet. It comes before Cove listens on anything but `127.0.0.1`, so at the latest before step 9. The trial on the Pi needs a tunnel until then.
+Cove gets no login of its own. Access from other devices and through a proxy works since 2027-01-01 (`27-access.md`). What is left there, mainly saying why Cove cannot connect, is built before step 9.
 
 The trial on the Pi comes after part 3 of the UI.
 

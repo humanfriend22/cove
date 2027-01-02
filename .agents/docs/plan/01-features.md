@@ -31,13 +31,9 @@ The platform is designed and built as a general one. Canvas is the first plugin 
 
 ## Later
 
-- **Login is skipped for now** (agreed). Until it exists, Cove only listens on `127.0.0.1`. It has to be built before Cove listens on any other address, because whoever can open Cove sees everything.
+- **Cove has no login of its own** (agreed on 2027-01-01). Whoever can reach it has full control. A login portal in front of it keeps others out: `27-access.md`.
 - Several users, each with an account. This affects pages, settings, services, themes, the sidebar and `deletedBy`.
 - Debounce for automations, if real use turns out to be noisy. It would be an optional setting, so existing automations would not change.
-
-## Proposed
-
-- Login, when it is built: one password, set the first time Cove is opened, together with a setup code that Cove prints in its log, so that whoever opens it first cannot take it over. A cookie keeps a device logged in until it logs out. Settings has "Log out all devices". Wrong passwords are slowed down.
 
 ## Open
 

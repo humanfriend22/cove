@@ -22,7 +22,6 @@ const MAX_UNANSWERED_PINGS = 3;
 
 type PluginChannel = Channel<CoreMethods, PluginMethods>;
 
-// A built plugin's manifest.json
 export interface Manifest {
   id: string;
   version: string;
@@ -122,10 +121,7 @@ export class Plugin {
     return turn;
   }
 
-  /**
-   * Installs a plugin, or puts another version in its place
-   * @param unpack puts its files in a folder, and returns its manifest once it has checked them
-   */
+  // Or puts another version in its place. unpack fills the folder, and returns the manifest once it is checked
   static install(id: string, unpack: (folder: string) => Promise<Manifest>) {
     return Plugin.#inTurn(id, async () => {
       const folder = join(Plugin.root, id);

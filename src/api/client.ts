@@ -24,8 +24,10 @@ import type {
 import { OWN_WIDGETS } from '#protocol/widgets.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
 
+const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
+
 const toServiceInfo = (service: Service): ServiceInfo => {
-  const { record, state, isRunning, collections, plugin, definition } = service;
+  const { record, state, isRunning, data, savedSecrets, plugin, definition } = service;
   return {
     id: record.id,
     label: record.label,
@@ -33,7 +35,8 @@ const toServiceInfo = (service: Service): ServiceInfo => {
     type: { id: record.type, label: definition?.label ?? record.type },
     state,
     isRunning,
-    collections,
+    data,
+    secrets: savedSecrets,
   };
 };
 
@@ -45,7 +48,7 @@ function toServiceDetails({ record, definition, savedSecrets, dependents }: Serv
     label,
     settings,
     definition: definition ?? null,
-    savedSecrets,
+    savedSecrets: savedSecrets.map(({ name }) => name),
     dependents: dependents.map(({ record }) => record.label),
     uses: findUsesOfService(id),
   };
@@ -70,7 +73,6 @@ function toPluginInfo(plugin: Plugin): PluginInfo {
 }
 
 function listPlugins() {
-  const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
   const available = Release.list()
     .filter(({ id }) => !Plugin.get(id))
     .map(({ id, entry: { label, description, version, cove }, isCompatible }): StorePlugin => ({
@@ -92,7 +94,7 @@ const listPluginsWith = (kind: 'services' | 'widgets' | 'pages') =>
   Plugin.list()
     .filter(({ isUsable, manifest }) => isUsable && manifest[kind].length)
     .map(({ id, manifest }) => ({ ...manifest, id }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort(byLabel);
 
 const listServiceTypes = (): ServiceTypes[] =>
   listPluginsWith('services').map(({ id, label, description, services }) => ({
@@ -158,6 +160,7 @@ function toCollectionData(id: string, withDeleted?: boolean): CollectionData | n
   if (!collection) return null;
 
   return {
+    label: collection.label,
     fields: collection.fields.map(toFieldInfo),
     ...collection.query('user', { withDeleted }),
   };
@@ -165,12 +168,12 @@ function toCollectionData(id: string, withDeleted?: boolean): CollectionData | n
 
 type Send = <K extends keyof CoreToClient>(method: K, input: InputOf<CoreToClient, K>) => void;
 
-// Each sends its data now and after every change, and returns a function that stops it
+// Each sends its data now and after every change, and returns functions that stop it
 const topics = {
   app(send: Send) {
     const sendPlugins = () => send('app.data', { plugins: listPlugins() });
     send('app.data', { pages: listPages(), plugins: listPlugins(), theme: readTheme() });
-    const stops = [
+    return [
       onPagesChange(page => {
         if (page === null) send('app.data', { pages: listPages() });
       }),
@@ -178,29 +181,26 @@ const topics = {
       onStoreChange(sendPlugins),
       onThemeChange(() => send('app.data', { theme: readTheme() })),
     ];
-    return () => stops.forEach(stop => stop());
   },
 
   services(send: Send) {
     const sendAll = () => send('services.data', { services: Service.list().map(toServiceInfo) });
     sendAll();
     // Plugins have the labels of their services
-    const stops = [onServicesChange(sendAll), onPluginsChange(sendAll)];
-    return () => stops.forEach(stop => stop());
+    return [onServicesChange(sendAll), onPluginsChange(sendAll)];
   },
 
   collections(send: Send) {
     const sendAll = () => send('collections.data', { collections: listCollections() });
     sendAll();
     // The last two can change what uses a collection
-    const stops = [
+    return [
       onDefinitionChange(sendAll),
       onServicesChange(change => {
         if (change === 'setup') sendAll();
       }),
       onPagesChange(sendAll),
     ];
-    return () => stops.forEach(stop => stop());
   },
 
   page(send: Send, id: string) {
@@ -209,24 +209,26 @@ const topics = {
       send('page.data', { id, ...dashboard });
     };
     sendAll();
-    return onPagesChange(page => {
-      if (page === id) sendAll();
-    });
+    return [
+      onPagesChange(page => {
+        if (page === id) sendAll();
+      }),
+    ];
   },
 
   collection(send: Send, id: string, withDeleted?: boolean) {
     const sendAll = () => send('collection.data', { id, withDeleted, data: toCollectionData(id, withDeleted) });
     sendAll();
-    const stopDefinition = onDefinitionChange(collection => {
-      if (collection.id === id) sendAll();
-    });
-    const stopRecords = Collection.open(id)?.onRecordsChange('user', records =>
-      send('collection.changed', { id, records }),
-    );
-    return () => {
-      stopDefinition();
-      stopRecords?.();
-    };
+    const stops = [
+      onDefinitionChange(collection => {
+        if (collection.id === id) sendAll();
+      }),
+    ];
+    const collection = Collection.open(id);
+    if (collection) {
+      stops.push(collection.onRecordsChange('user', records => send('collection.changed', { id, records })));
+    }
+    return stops;
   },
 };
 
@@ -249,7 +251,7 @@ function describeError(error: unknown) {
 }
 
 export function connectClient(connection: Connection) {
-  const subscriptions = new Map<string, () => void>();
+  const subscriptions = new Map<string, (() => void)[]>();
 
   const handlers: ClientToCore = {
     ping() {},
@@ -259,7 +261,7 @@ export function connectClient(connection: Connection) {
     },
     unsubscribe(input) {
       const key = keyOf(input);
-      subscriptions.get(key)?.();
+      subscriptions.get(key)?.forEach(stop => stop());
       subscriptions.delete(key);
     },
     // A new collection starts with one text field
@@ -314,6 +316,9 @@ export function connectClient(connection: Connection) {
     'service.delete'({ id }) {
       findService(id).delete();
     },
+    'service.changeSecret'({ id, name, value }) {
+      findService(id).changeSecret(name, value);
+    },
     'service.call'({ service, method, args }) {
       return findService(service).call(method, args);
     },
@@ -327,6 +332,6 @@ export function connectClient(connection: Connection) {
     });
 
   connection.on('disconnect', () => {
-    for (const stop of subscriptions.values()) stop();
+    for (const stops of subscriptions.values()) stops.forEach(stop => stop());
   });
 }

@@ -14,6 +14,16 @@
   }
   const { pathname, inMenu = false }: Props = $props();
 
+  interface Link {
+    path: string;
+    label: string;
+    icon: string | null;
+    isWarning?: boolean;
+    hasDot?: boolean;
+    // From Bits UI, for a menu or tooltip
+    props?: Record<string, unknown>;
+  }
+
   const STORAGE_KEY = 'sidebar-expanded';
   let expanded = $state(localStorage.getItem(STORAGE_KEY) === 'true');
 
@@ -33,23 +43,16 @@
   }
 </script>
 
-{#snippet link(
-  path: string,
-  label: string,
-  icon: string | null,
-  warning = false,
-  props: Record<string, unknown> = {},
-  hasDot = false,
-)}
+{#snippet link({ path, label, icon, isWarning = false, hasDot = false, props = {} }: Link)}
   <a
     {...props}
     type={undefined}
     tabindex={0}
     href={path}
     data-preload="viewport"
-    class={{ warning }}
+    class={{ warning: isWarning }}
     aria-label={label}
-    aria-current={!warning && isCurrent(path) ? 'page' : undefined}
+    aria-current={!isWarning && isCurrent(path) ? 'page' : undefined}
   >
     <span class="icon">
       <Icon name={icon} {label} />
@@ -81,7 +84,7 @@
     {#each pages as page (page.id)}
       <PageContextMenu {page}>
         {#snippet children(props)}
-          {@render link(page.path, page.label, page.icon, false, props)}
+          {@render link({ path: page.path, label: page.label, icon: page.icon, props })}
         {/snippet}
       </PageContextMenu>
     {/each}
@@ -91,7 +94,13 @@
       <Tooltip.Root>
         <Tooltip.Trigger>
           {#snippet child({ props })}
-            {@render link(problem.path, problem.text, 'triangle-exclamation-point', true, props)}
+            {@render link({
+              path: problem.path,
+              label: problem.text,
+              icon: 'triangle-exclamation-point',
+              isWarning: true,
+              props,
+            })}
           {/snippet}
         </Tooltip.Trigger>
         <Tooltip.Portal>
@@ -100,16 +109,14 @@
       </Tooltip.Root>
     </Tooltip.Provider>
   {/if}
-  {@render link('/cove/collections', 'Collections', 'database')}
+  {@render link({ path: '/cove/collections', label: 'Collections', icon: 'database' })}
   {const hasUpdates = $derived(listUpdates().length > 0)}
-  {@render link(
-    '/cove/settings',
-    hasUpdates ? 'Settings, plugins can be updated' : 'Settings',
-    'sliders-horizontal',
-    false,
-    {},
-    hasUpdates,
-  )}
+  {@render link({
+    path: '/cove/settings',
+    label: hasUpdates ? 'Settings, plugins can be updated' : 'Settings',
+    icon: 'sliders-horizontal',
+    hasDot: hasUpdates,
+  })}
 </nav>
 
 <style>
@@ -178,7 +185,6 @@
     height: 0.4375rem;
   }
 
-  /* On the corner of the button's icon */
   header .dot {
     top: -0.0625rem;
     right: 0.625rem;

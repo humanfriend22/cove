@@ -3,7 +3,7 @@
     title: string;
     text?: string;
     // With one of the last two
-    action?: { label: string; path?: string; run?: () => unknown };
+    action?: { label: string; path?: string; run?: () => unknown } | undefined;
   }
   const { title, text, action }: Props = $props();
 </script>

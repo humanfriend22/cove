@@ -13,7 +13,7 @@
 | UI components | Bits UI, one version provided by Cove | agreed |
 | Plugin processes | one Node process per plugin | agreed |
 | Definitions | Cove's own builders | agreed |
-| Deployment | Docker on a Raspberry Pi | agreed, but the Docker setup is deleted for now |
+| Deployment | Docker on a Raspberry Pi | agreed. The image is set up, the Pi is step 9 |
 | Server | Hono 5 with `@hono/node-server`. Chosen over plain `node:http` for cookies and middleware | agreed |
 | Browser and core | one WebSocket for all data, with `ws` (`11-protocol.md`). HTTP only for files | agreed |
 

@@ -1,16 +1,13 @@
 <script lang="ts">
-  import AddItem, { matches } from '../../components/AddItem.svelte';
+  import AddItem from '../../components/AddItem.svelte';
   import { cove, request } from '../../data/cove.svelte.ts';
+  import { matches } from '../../data/utils.svelte.ts';
   import AddPanel from './AddPanel.svelte';
 
   let search = $state('');
 </script>
 
-{#snippet header()}
-  <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
-{/snippet}
-
-<AddPanel title="Add a page" path="/cove/settings/pages" {header}>
+<AddPanel title="Add a page" path="/cove/settings/pages" bind:search>
   {#if matches('Your own Dashboard', search)}
     <h3 class="subheading">Your own</h3>
     <AddItem path="/cove/settings/pages/new/dashboard" label="Dashboard" text="A grid of cards" />
@@ -31,9 +28,3 @@
     {/await}
   {/if}
 </AddPanel>
-
-<style>
-  input {
-    width: 100%;
-  }
-</style>

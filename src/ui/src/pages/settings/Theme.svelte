@@ -49,7 +49,7 @@
   import Select from '../../components/Select.svelte';
   import { cove, request } from '../../data/cove.svelte.ts';
   import { hasTheme, previewVariables, styles } from '../../data/styles.svelte.ts';
-  import { Task } from '../../data/task.svelte.ts';
+  import { Task } from '../../data/utils.svelte.ts';
 
   const id = $props.id();
   const task = new Task();

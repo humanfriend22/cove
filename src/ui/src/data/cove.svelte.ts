@@ -11,7 +11,7 @@ import type {
   Topic,
 } from '#protocol/browser.ts';
 import { Channel, type Connection, type InputOf } from '#protocol/channel.ts';
-import { reloadPluginStyles, reloadStyles } from './styles.svelte.ts';
+import { reloadPluginStyles, reloadTheme } from './styles.svelte.ts';
 
 const RETRY_MS = 1_000;
 const PING_INTERVAL_MS = 10_000;
@@ -49,7 +49,7 @@ function showTheme(theme: ThemeInfo) {
   // The first one is what the page was loaded with
   const isNew = cove.theme && JSON.stringify(cove.theme) !== JSON.stringify(theme);
   cove.theme = theme;
-  if (isNew) reloadStyles();
+  if (isNew) reloadTheme();
 }
 
 const coveHandlers: CoveHandlers = {

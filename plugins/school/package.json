@@ -1,0 +1,10 @@
+{
+  "name": "cove-plugin-school",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cove/sdk": "workspace:*",
+    "dompurify": "^3.5.2"
+  }
+}

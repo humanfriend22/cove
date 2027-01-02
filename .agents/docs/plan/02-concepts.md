@@ -21,6 +21,7 @@ Only what the owner has agreed to. Open items are listed at the end.
 - Deleting a service lists everything that depends on it and asks first.
 - Actions belong to the plugin, not to a service type. An action declares its inputs, which can include a service setting. To use one, the user picks the plugin's action and fills in its form.
 - Widgets and pages are not tied to a service. They declare the settings they need, such as a collection (mapped or newly created) and, only if required, a service.
+- **Agreed on 2027-01-01:** plugins share data only through collections, never by calling each other. A widget or page for data from several services goes in a plugin for that subject, such as School or Calendar (`25-school.md`, "Sources and subjects").
 - Service settings work the same for services, actions, widgets and pages. A setting names a service type and can hold one service or a list.
 - What a service setting gives is always the running service. A widget gets its collections and the methods meant for the browser; another service also gets what is internal to the plugin (agreed on 2026-12-27, not built yet).
 - An action is for something the user picks, so it has a label, inputs and a form. A service method is for the plugin's own code, such as a widget. When both need the same work, the method does it and the action calls the method.
@@ -37,6 +38,5 @@ Both Calendar services write to one Events collection.
 ## Open
 
 - What stops services from depending on each other in a circle. The class used to have to exist first, but a service setting now only has an id and a type.
-- Whether plugins share data only through collections (proposed: yes).
 - Whether a setting that refers to a service can be optional (proposed: no).
 - Showing the user which service a record came from. The service id columns (`10-sdk.md`) hold this.

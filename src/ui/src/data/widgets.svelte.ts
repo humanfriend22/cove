@@ -1,24 +1,33 @@
+import type { SavedCollection } from '@cove/sdk/builders';
 import type { PageDefinition, WidgetDefinition } from '@cove/sdk/client';
 import type { Component } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { ASSETS_ADDRESS } from '#protocol/address.ts';
-import type { ServiceInfo, WidgetInfo } from '#protocol/browser.ts';
+import type { WidgetInfo } from '#protocol/browser.ts';
+import {
+  findChosenServices,
+  findSavedCollections,
+  isSavedCollection,
+  labelOf,
+  listLeaves,
+  mapSetting,
+  valueOf,
+} from '#protocol/settings.ts';
 import { OWN_WIDGETS, PICTURE_WIDGET } from '#protocol/widgets.ts';
 import { findCollection, type LiveCollection } from './collections.ts';
 import { cove, request } from './cove.svelte.ts';
 import { describePluginProblem, findPlugin } from './plugins.svelte.ts';
 import Picture from '../widgets/Picture.svelte';
 
-type SavedCollection = ServiceInfo['collections'][string];
 type Settings = Record<string, unknown>;
 
-// What a built .svelte file in a plugin's widgets folder exports
+// A built .svelte file in a plugin's widgets folder
 interface WidgetFile {
   default: Component<Record<string, unknown>>;
   widget: WidgetDefinition;
 }
 
-// The same in its pages folder
+// And one in its pages folder
 interface PageFile {
   default: WidgetFile['default'];
   page: PageDefinition;
@@ -31,7 +40,6 @@ type Definition = Pick<WidgetDefinition, 'settings'>;
 const files = new SvelteMap<string, unknown>();
 const requested = new Set<string>();
 
-// Cove's own widgets, by type
 const OWN_FILES: Record<string, WidgetFile> = {
   [PICTURE_WIDGET]: {
     default: Picture as unknown as WidgetFile['default'],
@@ -67,33 +75,40 @@ export const findWidget = ({ plugin, type }: Pick<WidgetInfo, 'plugin' | 'type'>
 
 export const findPluginPage = (plugin: string, type: string) => findPluginFile<PageFile>(plugin, `pages/${type}`);
 
-// Its label, or else the author's
 export const nameOf = (info: WidgetInfo) => info.label ?? findWidget(info)?.widget.label ?? info.type;
 
-// Whether data is still on its way, or else what the user has to do before the widget or page can be shown
+// Whether data is still on its way, or what the user has to do first
 export function checkSettings(definition: Definition, settings: Settings) {
   let isLoading = false;
   let missing: string | undefined;
   const need = (collection: SavedCollection) => {
     const found = findCollection(collection.id);
     isLoading ||= found.isLoading;
+    // Called again after each batch, until every record is there
+    void found.loadMore();
     return found;
   };
 
   for (const [name, setting] of Object.entries(definition.settings)) {
-    const { kind, label = name, optional } = setting;
-    const value = settings[name] ?? ('default' in setting ? setting.default : undefined);
+    if (setting.kind !== 'list' || setting.optional) continue;
+    const rows = settings[name] as unknown[] | undefined;
+    if (!rows?.length) missing ??= `Add a ${setting.itemLabel ?? 'row'}`;
+  }
+
+  for (const leaf of listLeaves(definition.settings, settings)) {
+    const { kind, optional } = leaf.setting;
+    const value = valueOf(leaf);
     if (value === undefined) {
       if (optional) continue;
       const isReference = ['collection', 'service', 'picture'].includes(kind);
-      missing ??= isReference ? `Choose a ${kind}` : `${label} is empty`;
+      missing ??= isReference ? `Choose a ${kind}` : `${labelOf(leaf)} is empty`;
     } else if (kind === 'collection') {
       if (need(value as SavedCollection).isDeleted) missing ??= 'Its collection was deleted';
     } else if (kind === 'service') {
       // The services always arrive before the pages and their widgets
       const service = cove.services.find(({ id }) => id === value);
       if (!service) missing ??= 'Its service was deleted';
-      else Object.values(service.collections).forEach(need);
+      else findSavedCollections(service.data).forEach(need);
     }
   }
   return { isLoading: isLoading && !missing, missing };
@@ -101,15 +116,11 @@ export function checkSettings(definition: Definition, settings: Settings) {
 
 // The services a widget or page uses, and those that fill its collections
 export function findServicesOf(definition: Definition, settings: Settings) {
-  const chosen = (kind: 'service' | 'collection') =>
-    Object.entries(definition.settings)
-      .filter(([name, setting]) => setting.kind === kind && settings[name])
-      .map(([name]) => settings[name]);
-  const services = chosen('service');
-  const collections = (chosen('collection') as SavedCollection[]).map(({ id }) => id);
+  const services = findChosenServices(definition.settings, settings);
+  const collections = findSavedCollections(settings).map(({ id }) => id);
   return cove.services.filter(
     service =>
-      services.includes(service.id) || Object.values(service.collections).some(({ id }) => collections.includes(id)),
+      services.includes(service.id) || findSavedCollections(service.data).some(({ id }) => collections.includes(id)),
   );
 }
 
@@ -135,17 +146,39 @@ function toItem(
   return item;
 }
 
+// What LiveRecords describes in the SDK
 function readItems({ id, fieldMap }: SavedCollection) {
   const collection = findCollection(id);
-  return collection.read().map(record => toItem(collection, fieldMap, record));
+  const items = collection.read().map(record => toItem(collection, fieldMap, record));
+  // A matched field may have been removed from the collection since
+  const matched = Object.entries(fieldMap).filter(([, field]) => collection.fields.some(({ id }) => id === field));
+  return Object.assign(items, {
+    id,
+    label: collection.label,
+    fields: matched.map(([name]) => name),
+    async add(values: Record<string, unknown>) {
+      const record = Object.fromEntries(matched.map(([name, field]) => [field, values[name]]));
+      const [added] = await request('records.save', { collection: id, records: [record] });
+      return added;
+    },
+    async remove(record: number) {
+      await request('records.delete', { collection: id, records: [record] });
+    },
+  });
+}
+
+// Puts the records in place of each collection in a service's data. It has no definition to go by
+function readData(value: unknown): unknown {
+  if (isSavedCollection(value)) return readItems(value);
+  if (Array.isArray(value)) return value.map(readData);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, readData(inner)]));
 }
 
 // The browser does not know which methods a service has, so any other name is taken for one
 function openService(id: string) {
   const info = $derived(cove.services.find(service => service.id === id));
-  const data = $derived(
-    Object.fromEntries(Object.entries(info?.collections ?? {}).map(([name, saved]) => [name, readItems(saved)])),
-  );
+  const data = $derived(readData(info?.data ?? {}));
 
   return new Proxy(
     {},
@@ -167,13 +200,15 @@ export function buildProps(definition: Definition, settings: () => Settings) {
   const props: Record<string, unknown> = {};
   for (const [name, setting] of Object.entries(definition.settings)) {
     const saved = $derived(settings()[name]);
-    const prop = $derived.by(() => {
-      const value = saved ?? ('default' in setting ? setting.default : undefined);
-      if (value === undefined) return;
-      if (setting.kind === 'collection') return readItems(value as SavedCollection);
-      if (setting.kind === 'service') return openService(value as string);
-      return value;
-    });
+    const prop = $derived(
+      mapSetting(name, setting, saved, leaf => {
+        const value = valueOf(leaf);
+        if (value === undefined) return;
+        if (leaf.setting.kind === 'collection') return readItems(value as SavedCollection);
+        if (leaf.setting.kind === 'service') return openService(value as string);
+        return value;
+      }),
+    );
     // A getter, so what reads it is redrawn when it changes
     Object.defineProperty(props, name, { get: () => prop, enumerable: true });
   }

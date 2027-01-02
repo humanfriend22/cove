@@ -23,7 +23,6 @@
   import PanelForm from './PanelForm.svelte';
 
   interface Props {
-    // Left out for a new page
     saved?: PageInfo;
     // These are left out for a dashboard
     plugin?: string | null;

@@ -7,8 +7,6 @@ export const findPlugin = (id: string) => cove.plugins?.installed.find(plugin =>
 export const findInStore = (id: string) => cove.plugins?.available.find(plugin => plugin.id === id);
 export const listUpdates = () => cove.plugins?.installed.filter(({ update }) => update) ?? [];
 
-export const countOf = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
-
 // One that was only built again for this Cove has the same version
 export const describeUpdate = ({ version, update }: PluginInfo) =>
   update === version ? 'Update' : `Update to ${update}`;
@@ -16,7 +14,6 @@ export const describeUpdate = ({ version, update }: PluginInfo) =>
 // Kept here, since the same one can be started from several places
 export const installing = new SvelteSet<string>();
 
-// Also updates one
 export async function install(id: string) {
   if (installing.has(id)) return;
   installing.add(id);
@@ -32,7 +29,7 @@ interface PluginProblem {
   action?: { label: string; run: () => unknown };
 }
 
-// Why a plugin's widgets cannot be shown, and what the user can do about it
+// Why its widgets cannot be shown, and what the user can do about it
 export function describePluginProblem(id: string): PluginProblem | undefined {
   if (!cove.plugins) return;
   const isBusy = installing.has(id);

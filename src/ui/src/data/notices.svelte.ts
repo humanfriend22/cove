@@ -16,7 +16,6 @@ export function dismiss() {
   notices.current = undefined;
 }
 
-// Goes away by itself
 export function showNotice(notice: Notice) {
   dismiss();
   notices.current = notice;

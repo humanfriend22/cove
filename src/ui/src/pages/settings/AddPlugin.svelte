@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cove, request } from '../../data/cove.svelte.ts';
-  import { Task } from '../../data/task.svelte.ts';
-  import AddItem, { matches } from '../../components/AddItem.svelte';
+  import { matches, Task } from '../../data/utils.svelte.ts';
+  import AddItem from '../../components/AddItem.svelte';
   import AddPanel from './AddPanel.svelte';
 
   let search = $state('');
@@ -15,11 +15,7 @@
   });
 </script>
 
-{#snippet header()}
-  <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
-{/snippet}
-
-<AddPanel title="Install a plugin" path="/cove/settings/plugins" {header}>
+<AddPanel title="Install a plugin" path="/cove/settings/plugins" bind:search>
   {#if cove.plugins?.problem}
     <p>{cove.plugins.problem}</p>
     <div class="try-again">
@@ -37,9 +33,3 @@
     <p>There are no other plugins to install.</p>
   {/if}
 </AddPanel>
-
-<style>
-  input {
-    width: 100%;
-  }
-</style>

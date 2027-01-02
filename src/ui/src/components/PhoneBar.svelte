@@ -4,7 +4,7 @@
   import Icon from './Icon.svelte';
   import Sidebar from './Sidebar.svelte';
   import { cove } from '../data/cove.svelte.ts';
-  import { narrowScreen } from '../data/narrowScreen.ts';
+  import { narrowScreen } from '../data/utils.svelte.ts';
   import { findWorstProblem } from '../data/problems.ts';
 
   interface Props {
@@ -14,13 +14,15 @@
   }
   const { pathname, search }: Props = $props();
 
-  // The first one that the address is in counts. Settings starts with its services
+  // The first one that the address is in counts
   const SECTIONS = [
     { path: '/cove/collections', title: 'Collections' },
     { path: '/cove/settings/pages', title: 'Pages' },
     { path: '/cove/settings/theme', title: 'Theme' },
+    { path: '/cove/settings/secrets', title: 'Secrets' },
     { path: '/cove/settings/plugins', title: 'Plugins' },
-    { path: '/cove/settings', title: 'Services' },
+    { path: '/cove/settings/services', title: 'Services' },
+    { path: '/cove/settings', title: 'Settings' },
   ];
   const section = $derived(SECTIONS.find(({ path }) => `${pathname}/`.startsWith(`${path}/`)));
   const page = $derived(cove.pages.find(({ path }) => path === pathname));

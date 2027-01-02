@@ -32,10 +32,44 @@
 | text, number, boolean, date, datetime, select | yes | yes |
 | secret, service(type), collection(shape) | no | yes |
 | record(shape) | no | action inputs only |
-| list(kind) | undecided | yes |
 
 - Every kind takes `label`, `optional` and `default`.
 - A setting is required unless marked optional.
+
+## Matching fields
+
+Cove matches a field of the user's collection by itself when it has the kind and the name or label that the plugin asks for. A field of a shape can name others with `matches` (built on 2027-01-01, `28-school-build.md`, step 8). They only count when there is none with its own name:
+
+```ts
+date: datetime({ label: 'Date', matches: ['due', 'start'] })
+```
+
+## Lists
+
+Built on 2027-01-01 (`28-school-build.md`, step 1). The owner agreed to the need, and has not confirmed the exact form.
+
+- **`list`** takes one setting, or a group of them. Calendar needs the first and School the second (`25-school.md`, "Where a class gets its data"):
+
+```ts
+// Calendar: each row is one collection
+show: list(collection(event))
+
+// School: each row is one source
+sources: list({
+  name: text(),
+  courses: collection(course),
+  assignments: collection(assignment, { optional: true }),
+}, { itemLabel: 'source' })
+```
+
+- `itemLabel` is what one row is called, in "Add source" and "Source 2".
+- A list with a collection in it is in a service's `data`, with its plain values beside the collections: `data.sources[0].name`. Any other list is in `settings`.
+- It can hold every kind but a secret, which is saved by the name of its setting, and another list.
+- It is saved as an array. A problem in it has a path as its setting, such as `sources.0.courses`. A path is never saved, since removing a row moves the ones after it.
+- Each collection in a list keeps its own field mapping.
+- `list(service(type))` is for showing several accounts together, such as a Gmail page with one inbox (`02-concepts.md` already agreed that a setting can hold a list of services). Each row stays a service of its own, so a reply goes out from the right account. No plugin uses it yet, but it was tried with a throwaway one.
+- Code that needs every setting, also those inside lists, goes through `src/protocol/settings.ts`.
+- **Compound collections are put off:** collections that stack or link the records of others. With `list`, School combines its sources itself. They come back if Calendar has to know which courses School uses (`26-calendar.md`, "Open").
 
 ## Later
 

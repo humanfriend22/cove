@@ -4,6 +4,8 @@ interface PrimitiveSettingOptions<T, O extends boolean = boolean> {
   label?: string;
   optional?: O;
   default?: T;
+  // Only for a field of a shape: other names that the user's field may have, such as "due" for a date
+  matches?: readonly string[];
 }
 
 export interface Field<T = unknown, O extends boolean = boolean> extends PrimitiveSettingOptions<T, O> {
@@ -18,7 +20,10 @@ export type RecordOf<S extends Shape> = { id: number } & {
   [K in keyof S]: (S[K] extends Field<infer T> ? T : never) | null;
 };
 
-export type ReferenceSettingOptions<O extends boolean = boolean> = Omit<PrimitiveSettingOptions<never, O>, 'default'>;
+export type ReferenceSettingOptions<O extends boolean = boolean> = Omit<
+  PrimitiveSettingOptions<never, O>,
+  'default' | 'matches'
+>;
 
 export interface SecretSetting<O extends boolean = boolean> extends ReferenceSettingOptions<O> {
   kind: 'secret';
@@ -55,7 +60,30 @@ export interface PictureSetting extends ReferenceSettingOptions {
   kind: 'picture';
 }
 
-export type Setting = Field | SecretSetting | CollectionSetting | ServiceSetting;
+// What a list can hold. No secret, which is saved by the name of its setting, and no other list
+export type ListItem = Field | CollectionSetting | ServiceSetting;
+export type ListGroup = Record<string, ListItem>;
+
+export interface ListSetting<
+  I extends ListItem | ListGroup = ListItem | ListGroup,
+  O extends boolean = boolean,
+> extends ReferenceSettingOptions<O> {
+  kind: 'list';
+  item: I;
+  // What one row is called, such as "source"
+  itemLabel?: string;
+}
+
+// Whether a list's rows hold a collection, and so are in data
+export type HasCollection<I> = I extends { kind: string }
+  ? I extends CollectionSetting
+    ? true
+    : false
+  : true extends { [K in keyof I]: I[K] extends CollectionSetting ? true : false }[keyof I]
+    ? true
+    : false;
+
+export type Setting = Field | SecretSetting | CollectionSetting | ServiceSetting | ListSetting;
 
 const primitive =
   <T>(kind: Field['kind']) =>
@@ -110,3 +138,9 @@ export function service<S extends AnyService = never>(
 export function service(type: string, options: ReferenceSettingOptions = {}): ServiceSetting {
   return { kind: 'service', type, ...options };
 }
+
+// Rows of one setting, or of a group of them
+export const list = <const I extends ListItem | ListGroup, const O extends boolean = false>(
+  item: I,
+  options: ReferenceSettingOptions<O> & { itemLabel?: string } = {},
+): ListSetting<I, O> => ({ kind: 'list', item, ...options });

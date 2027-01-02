@@ -1,16 +1,13 @@
 <script lang="ts">
   import { cove, request } from '../../data/cove.svelte.ts';
-  import AddItem, { matches } from '../../components/AddItem.svelte';
+  import { matches } from '../../data/utils.svelte.ts';
+  import AddItem from '../../components/AddItem.svelte';
   import AddPanel from './AddPanel.svelte';
 
   let search = $state('');
 </script>
 
-{#snippet header()}
-  <input type="search" aria-label="Search" placeholder="Search" bind:value={search} />
-{/snippet}
-
-<AddPanel title="Add a service" path="/cove/settings/services" {header}>
+<AddPanel title="Add a service" path="/cove/settings/services" bind:search>
   {#if cove.loaded}
     {#await request('service.types', null) then plugins}
       {#each plugins as { id, label, services } (id)}
@@ -29,9 +26,3 @@
     {/await}
   {/if}
 </AddPanel>
-
-<style>
-  input {
-    width: 100%;
-  }
-</style>

@@ -172,7 +172,7 @@ The owner asked to start the UI from the beginning, ignoring the docs. `06-ui.md
 
 ## Where to pick up
 
-As of 2026-12-30. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
+As of 2027-01-01. The main design is settled. Follow `13-build-order.md`: before each step, settle the open proposals listed for it, one question at a time.
 
 **Documents were built, then removed on 2026-12-30** (`21-documents.md`). The owner decided this after a review: they were half of the UI's code, and matter little to Cove as a whole. The Picture widget and "fill the page" stayed.
 
@@ -186,9 +186,19 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 
 **After releasing (2026-12-30):** the scripts and workflows are written (`07-distribution.md`); the owner still has to enable Pages (source: GitHub Actions) and push. Next, the owner wants to clean up, finish the SDK and write a proper test plugin.
 
-**Done on 2026-12-30:** plugin pages, with a weather plugin that has one (`22-pages.md`, `23-pages-build.md`). `useStream` and `usePlace` are put off. Next is not chosen. `tests/` and `plugins/demo` are deleted, so `mise run seed` and what is said below about the seed and the tests no longer hold.
+**Done on 2026-12-30:** plugin pages, with a weather plugin that has one (`22-pages.md`, `23-pages-build.md`). `useStream` and `usePlace` are put off. Next is not chosen. `tests/`, `plugins/demo` and `mise run seed` are deleted.
 
 **Done on 2026-12-31:** `src/core/` was reviewed and cleaned up by Claude, on the owner's request: 15 files became 11, with the new classes `LinkedCollection`, `Page` and `Release` (`12-core.md`). The unused `automations` table, `dedupeBy` and `plugins.version` were dropped. What the browser sends and gets did not change.
+
+**Built on 2026-12-31:** the Canvas plugin, with courses, assignments, grades and modules (`24-canvas.md`). Its service was tried with the owner's account on 2027-01-01, its page not.
+
+**Designed on 2027-01-01:** the School and Calendar plugins, with their UI (`25-school.md`, `26-calendar.md`). A better page for the Canvas plugin was drawn first. The owner uses Canvas for only two classes, so it became a page that any plugin can feed. Agreed the same day: text is saved in records. How a class gets its data from several sources was agreed later that day (`25-school.md`, "Where a class gets its data"). A School service holds the sources and classes. **Being built, by following `28-school-build.md`:** steps 1 to 6 and 8 are done: the `list` setting, adding records from a page, which now also gets more than 200, Canvas saving texts and events, School with its page and widget, and Calendar with its page and two widgets. In step 5 the owner set up a class with homework from one source and its grade from another, and it was right. School has replaced the page of the Canvas plugin, which is gone. A class can be disabled, and then what is in its Canvas course is nowhere in Cove (`24-canvas.md`, "Disabled courses"). Next, the owner uses School and Calendar for a few days before step 7, Google Sheets and Infinite Campus. The owner asked for an agent to write this code. What the owner confirmed for it is listed there.
+
+**Access, 2027-01-01** (`27-access.md`): Cove gets no login of its own, and works at any address and behind a proxy without a setting. The origin check only compares `Origin` with `Host`. The owner chose this over the `COVE_ORIGINS` setting designed earlier that day. Left: telling the user why Cove cannot connect, which needs a UI design first, and the Compose example with a proxy.
+
+**Docker is back** (noted on 2027-01-01), set up by the owner: `14-project.md`, "Docker".
+
+**Done on 2027-01-02:** `src/` and `plugins/` were reviewed and simplified by Claude, on the owner's request, without changing what they do: 167 files became 154. Small helpers of the UI are in one file, `src/ui/src/data/utils.svelte.ts`, and comments that repeated the code are gone. The version from before is in `archive/before-cleanup-2027-01-02/`.
 
 ### What works now
 
@@ -203,18 +213,18 @@ For each piece, ask whether the owner writes it or Claude does. Claude wrote par
 
 Cards on a dashboard can be added, set up, moved, resized, hidden and removed, with a layout each for Computer, Tablet and Phone. Which part does what: `12-core.md`.
 
-To look at it: `mise run seed` once, then `mise run dev`, and open `http://localhost:5173`. Without the seed, an empty `data/` shows "Cove has no pages yet".
+To look at it: `mise run dev`, and open `http://localhost:5173`. An empty `data/` shows "Cove has no pages yet".
 
 ### Not built yet
 
 - **SDK:** `useStream`, and files, bytes and streams in methods.
 - **Sidebar:** running jobs, and the phone version behind a menu button.
-- **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved cannot be removed, only replaced.
+- **Settings: Services:** "Checked 4 min ago" and "Trying again in 3 min", since core does not send these times. An optional secret that was saved can only be removed in Settings: Secrets, not in the service's form.
 - **UI:** offline use. The sidebar shows that the connection to Cove is lost, and an open page keeps its last data, but Cove cannot be opened or reloaded without its server, nor can a screen that was not opened before.
 - **Plugin build:** the check for a missing `Portal` (`06-ui.md`), and the required SDK, Svelte and Bits UI versions in the manifest.
-- **Docker:** the owner deleted the Docker setup for now (noted on 2026-12-28). It was never fully built or tried, since Docker is not installed on the owner's Mac.
+- **Docker:** the image and the Compose file exist. Whether the image has been run is not noted, and the trial on the Pi is still to be done.
 - **Step 1:** undoing a type change (the old columns are kept for it). Linked cells are still proposed in `04-storage.md`, for after step 6.
-- **Login:** skipped for now, so the server only listens on `127.0.0.1` (agreed). It cannot be opened from another device or from outside a Docker container.
+- **Access:** the messages that say why Cove cannot connect, and the Compose example with a proxy (`27-access.md`).
 - **Actions and automations** are put off. They run as jobs (`11-protocol.md`). The owner agreed to that with some hesitation, so check it again then.
 
 - **Cards:** the buttons on cards that need something, except "Try again", since they open screens that did not exist yet. Settings: Services exists now, so the ones for a service can be built. The same goes for "Add widgets" on an empty page. A card whose plugin no longer has that widget only says "This widget could not be loaded".
@@ -222,14 +232,14 @@ To look at it: `mise run seed` once, then `mise run dev`, and open `http://local
 ### Not tested
 
 - Safari and phones: nothing in the new UI was tried there, including icons drawn with `<use>`, and reordering pages by touch, which relies on the browser's own dragging.
-- The only automated tests are in `tests/core/values.test.ts`. Run them with `vp test run`. Everything else was tried by hand or with a script in Chrome.
+- There are no automated tests now: `tests/` is deleted until the design settles. Everything was tried by hand or with a script in Chrome.
 - Edit mode with touch, and in Safari.
 - Collections in Safari, with touch or at a phone's width.
 
 ### Good to know
 
 - For only lint and types: `TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --no-fmt`.
-- To try the UI without touching `build/` or `data/`: set `COVE_BUILD_DIR` and `COVE_DATA_DIR` to temporary folders for the builds, `mise run seed` and `mise run server`.
+- To try the UI without touching `build/` or `data/`: set `COVE_BUILD_DIR` and `COVE_DATA_DIR` to temporary folders for the builds and `mise run server`.
 - GridStack adds classes to the grid itself, and Svelte removes them whenever a class in `class={...}` changes. That is why `Dashboard.svelte` names `grid-stack-animate`: without it the cards jump.
 - Bits UI's docs for each component are listed at https://bits-ui.com/llms.txt. The owner wants its components used where one fits.
 - Cove's own components keep only essential layout in `<style>`, outside any layer. The look goes in `theme.css`, under a shared class where one fits (`20-ui-cleanup.md`).

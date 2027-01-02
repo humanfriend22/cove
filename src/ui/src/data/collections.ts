@@ -13,9 +13,10 @@ export class LiveCollection {
   // $state would not do that for a collection that is first opened inside a $derived
   readonly track: () => void;
   #redraw = () => {};
+  label = '';
+  fields: readonly FieldInfo[] = [];
   // What core has. Undefined before it arrives, null when the collection does not exist any more
   #records: Map<number, CollectionRecord> | null | undefined;
-  #fields: readonly FieldInfo[] = [];
   #isLoadingMore = false;
   // The last record of the batch, and whether there are older ones in core
   #oldest = 0;
@@ -41,19 +42,15 @@ export class LiveCollection {
     return this.#records === null;
   }
 
-  get fields() {
-    return this.#fields;
-  }
-
   replace(data: CollectionData | null) {
-    this.#fields = data?.fields ?? [];
+    this.label = data?.label ?? '';
+    this.fields = data?.fields ?? [];
     this.#records = data ? new Map(data.records.map(record => [record.id, record])) : null;
     this.#oldest = data?.records.at(-1)?.id ?? 0;
     this.#hasMore = data?.hasMore ?? false;
     this.#redraw();
   }
 
-  // Adds the batch of older records, when there is one
   async loadMore() {
     const records = this.#records;
     if (!records || !this.#hasMore || this.#isLoadingMore) return;
@@ -69,8 +66,9 @@ export class LiveCollection {
         for (const record of batch.records) records.set(record.id, record);
         this.#oldest = batch.records.at(-1)?.id ?? this.#oldest;
         this.#hasMore = batch.hasMore;
-        this.#redraw();
       }
+      // Also when this batch is not used, or what loads the next one would not be called again
+      this.#redraw();
     } catch (error) {
       console.error('Older records were not loaded:', error);
     }

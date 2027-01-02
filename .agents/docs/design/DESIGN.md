@@ -351,9 +351,16 @@ A page of text with widgets between paragraphs.
 
 **Files:** `settings-*`; `prototypes/settings.html`.
 
-- Categories on the left (200px): Services, Pages, Plugins, Theme. Services shows how many have a problem, in `--warning`. Plugins shows how many updates there are, in `--primary`.
+- Categories on the left (200px): Theme, Secrets, Pages, Services, Plugins. Services shows how many have a problem, in `--warning`. Plugins shows how many updates there are, in `--primary`.
 - A list in the middle, the right sidebar on the right. The sidebar always shows something: what can be added, or what is open.
 - Each category, and each open row, has its own address.
+
+### Secrets
+
+- The saved secrets, in a list for each service, by label only. A value is never shown, since it never reaches the browser.
+- **Replace** turns the row into a password input with Cancel and Save. **Remove** asks first, and says so when the service needs the secret.
+- Nothing can be added here: a secret is first typed in the form of its service.
+- No right sidebar here.
 
 ### Services
 
@@ -506,7 +513,7 @@ Checked in the source of version 2.24.3.
 
 - [Owner] Icons and their search words both come from `lucide-static` (1.96.0: 2,212 icons). The server draws the icons from its `icon-nodes.json`.
 - The search words are in the icon picker, built on 2026-12-28: only `tags.json` (626 kB, 82 kB compressed), taken when Cove is built. The whole package is 78 MB, so it stays out of the Docker image: the server build includes only `icon-nodes.json`. Load the words only when the picker opens.
-- An icon is drawn with `<svg viewBox="0 0 24 24"><use href="/cove/assets/icons/house#icon" /></svg>`, so it takes the colour of the text around it. For this, `renderIcon` in `src/api/icons.ts` has to give its `<svg>` the id `icon`, and use the thinner line. Both are done, and it works in Chrome; Safari is not tried yet.
+- An icon is drawn with `<svg viewBox="0 0 24 24"><use href="/cove/assets/icons/house#icon" /></svg>`, so it takes the colour of the text around it. For this, `renderIcon` in `src/api/assets.ts` has to give its `<svg>` the id `icon`, and use the thinner line. Both are done, and it works in Chrome; Safari is not tried yet.
 - Some icons were renamed: `triangle-alert` is now `triangle-exclamation-point`, `trash-2` is `trash`. `renderIcon` only knows the current names, so if Lucide renames an icon, a page that uses it shows no icon until another is chosen.
 - Icons in the design: `panel-left`, `house`, `database`, `sliders-horizontal`, `triangle-exclamation-point`, `loader-circle`, `circle-x`, `pencil`, `plus`, `x`, `trash`, `plug`, `grip-vertical`, `columns-3-cog`, `chevron-down`, `menu`, `arrow-up`, `arrow-down`, `check`; types: `type`, `hash`, `square-check`, `calendar`, `calendar-clock`, `list`; documents: `heading-1`, `heading-2`, `list-ordered`, `list-checks`, `quote`, `minus`, `bold`, `italic`, `link`.
 
@@ -532,7 +539,7 @@ Check each against `../plan/11-protocol.md`:
 
 - **Automations.** [Owner] "A bit complicated", so put off. `later/automations` has the drawings: a category in Settings; When, Only if, Then; actions one level deeper in the sidebar. None of it is agreed, including an action of Cove's own, "Change this record".
 - **Sorting** in the Collections table. [Owner]
-- **Login.** Not drawn. It is needed before Cove listens on anything but `127.0.0.1`.
+- **Why Cove cannot connect.** Not drawn: signed out of the portal, a proxy that changes `Host`, and a proxy without WebSockets (`../plan/27-access.md`). Cove has no login screen.
 - A store page for themes.
 - Creating a missing service or collection from inside a form.
 - In documents: pictures and files, links to other pages, columns, and values from a collection inside a sentence.
@@ -578,6 +585,8 @@ In order, with what was turned down.
 | Collections | `collections`, `collections-edit-cell`, `collections-choice-cell`, `collections-record-deleted`, `collections-show-deleted`, `collections-edit-fields`, `collections-one-field`, `collections-delete-field`, `collections-new` | `collections`, `collections-switch`, `collections-cell-tapped`, `collections-edit-fields` |
 | Settings | `settings-services-add`, `settings-service-problem`, `settings-delete-service`, `settings-pages`, `settings-add-page`, `settings-icon-search`, `settings-page-document`, `settings-plugins`, `settings-plugin-details`, `settings-theme`, `settings-theme-css-open`, `settings-theme-light` | `settings-services`, `settings-service-problem`, `settings-pages`, `settings-plugins`, `settings-theme` |
 | Messages | `message-cannot-reach-cove`, `message-change-not-saved`, `message-running`, `message-cards-that-need-something`, `message-first-load`, `message-empty-dashboard`, `message-no-pages`, `message-no-page-here` | `cannot-reach-cove` |
+
+Files that start with `school` or `calendar` belong to those plugins (`../plan/25-school.md`, `../plan/26-calendar.md`).
 
 ### Shortcuts in the prototypes, not part of the design
 

@@ -25,7 +25,6 @@
     type: string;
     // Null when its plugin is not installed, and then it can only be deleted
     definition: ServiceDetails['definition'];
-    // Left out for a new service
     saved?: ServiceDetails & { id: string };
     state?: ServiceState | undefined;
   }

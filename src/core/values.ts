@@ -43,7 +43,6 @@ export function problemWith(field: Pick<StoredField, 'kind' | 'choices'>, value:
   return null;
 }
 
-// Validates & returns the value as it is stored in the field
 export function normalizeValue(field: StoredField, value: unknown) {
   if (value === null) return null;
   const problem = problemWith(field, value);

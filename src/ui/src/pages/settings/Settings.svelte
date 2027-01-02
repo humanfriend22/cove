@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { LayoutProps } from 'sv-router';
   import { cove } from '../../data/cove.svelte.ts';
-  import { countOf, listUpdates } from '../../data/plugins.svelte.ts';
+  import { listUpdates } from '../../data/plugins.svelte.ts';
   import { hasProblem } from '../../data/problems.ts';
+  import { countOf } from '../../data/utils.svelte.ts';
+  import { LAST_CATEGORY_KEY } from './Home.svelte';
 
   const { children, route }: LayoutProps = $props();
 
@@ -10,25 +12,32 @@
   const updates = $derived(listUpdates().length);
 
   const links = $derived([
+    { path: '/cove/settings/theme', label: 'Theme' },
+    { path: '/cove/settings/secrets', label: 'Secrets' },
+    { path: '/cove/settings/pages', label: 'Pages' },
     {
       path: '/cove/settings/services',
       label: 'Services',
       badge: problems && { text: countOf(problems, 'problem'), color: 'warning' },
     },
-    { path: '/cove/settings/pages', label: 'Pages' },
     {
       path: '/cove/settings/plugins',
       label: 'Plugins',
       badge: updates && { text: countOf(updates, 'update'), color: 'updates' },
     },
-    { path: '/cove/settings/theme', label: 'Theme' },
   ]);
+  // None while /cove/settings itself is open
+  const current = $derived(links.find(({ path }) => route.pathname.startsWith(path))?.path);
+
+  $effect(() => {
+    if (current) sessionStorage.setItem(LAST_CATEGORY_KEY, current);
+  });
 </script>
 
 <div class="settings">
   <nav aria-label="Settings">
     {#each links as { path, label, badge } (path)}
-      <a href={path} data-preload="viewport" aria-current={route.pathname.startsWith(path) ? 'page' : undefined}>
+      <a href={path} data-preload="viewport" aria-current={path === current ? 'page' : undefined}>
         {label}
         {#if badge}
           <span class="count {badge.color} small">{badge.text}</span>
@@ -65,7 +74,6 @@
     height: 0.4375rem;
   }
 
-  /* A row of tabs */
   @media (max-width: 48rem) {
     .settings {
       flex-direction: column;
@@ -74,6 +82,7 @@
     nav {
       flex-direction: row;
       width: auto;
+      overflow-x: auto;
     }
 
     a {

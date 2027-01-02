@@ -5,7 +5,6 @@
   interface Props {
     id?: string;
     label: string;
-    // Undefined when nothing is chosen
     value: string | undefined;
     options: { value: string; label: string }[];
     // Adds "None"

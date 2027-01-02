@@ -28,3 +28,8 @@ The current design. Each file separates what the owner **agreed** to from what i
 | [21-documents.md](21-documents.md) | documents, removed from Cove on 2026-12-30 |
 | [22-pages.md](22-pages.md) | plugin pages, and the weather plugin to try them with |
 | [23-pages-build.md](23-pages-build.md) | how to build plugin pages, step by step |
+| [24-canvas.md](24-canvas.md) | the Canvas plugin: calls, collections and syncing |
+| [25-school.md](25-school.md) | the School plugin: classes, assignments and modules from any service, and where shared widgets go |
+| [26-calendar.md](26-calendar.md) | the Calendar plugin: anything with a date, from any collection |
+| [27-access.md](27-access.md) | reverse proxies, login portals and which addresses are allowed |
+| [28-school-build.md](28-school-build.md) | how to build the `list` setting, School, its sources and Calendar, step by step |

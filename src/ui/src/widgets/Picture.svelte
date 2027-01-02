@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { FILES_ADDRESS } from '#protocol/files.ts';
+  import { FILES_ADDRESS } from '#protocol/address.ts';
   import { FILL } from '#protocol/widgets.ts';
 
   interface Props {
-    // The name of its file
+    // A file name
     picture: string;
     fit: string;
     description: string | undefined;

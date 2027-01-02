@@ -29,7 +29,6 @@ export interface Layouts {
 // Values by field id
 export type CollectionRecord = { id: number; deletedBy: string | null } & Record<string, unknown>;
 
-// One widget on a page
 export interface WidgetInfo {
   id: string;
   // Null for Cove's own widgets
@@ -40,7 +39,6 @@ export interface WidgetInfo {
   settings: Record<string, unknown>;
 }
 
-// What is on a page, and where
 export interface Dashboard {
   widgets: WidgetInfo[];
   layouts: Layouts;
@@ -57,14 +55,11 @@ export interface PageInfo {
   // Both are null for a dashboard
   plugin: string | null;
   type: string | null;
-  // Of a plugin page
   settings: Record<string, unknown>;
 }
 
-// What the user filled in for a page
 export type PageValues = Omit<PageInfo, 'id' | 'path'>;
 
-// A plugin that is installed, as Settings shows it
 export interface PluginInfo {
   id: string;
   label: string;
@@ -83,7 +78,6 @@ export interface PluginInfo {
   pages: string[];
 }
 
-// A plugin that can be installed
 export interface StorePlugin {
   id: string;
   label: string;
@@ -93,7 +87,7 @@ export interface StorePlugin {
   needsCove: string | null;
 }
 
-// The widgets that one plugin offers
+// Of one plugin
 export interface WidgetTypes {
   // Null for Cove's own
   id: string | null;
@@ -101,14 +95,21 @@ export interface WidgetTypes {
   widgets: (WidgetDefinition & { id: string })[];
 }
 
-// The pages that one plugin offers
+// Of one plugin
 export interface PageTypes {
   id: string;
   label: string;
   pages: (PageDefinition & { id: string })[];
 }
 
-// One of the user's services, as Settings shows it
+// A saved secret. Its value never leaves the server
+export interface SecretInfo {
+  name: string;
+  label: string;
+  // Its service does not work without it
+  isRequired: boolean;
+}
+
 export interface ServiceInfo {
   id: string;
   label: string;
@@ -117,11 +118,12 @@ export interface ServiceInfo {
   state: ServiceState;
   // Its methods can be called. Also true for a service whose last check failed
   isRunning: boolean;
-  // The collections chosen in its settings, for the widgets that use the service
-  collections: Record<string, SavedCollection>;
+  // What is saved for each of its settings with a collection in it, for the widgets that use the service
+  data: Record<string, unknown>;
+  secrets: SecretInfo[];
 }
 
-// The services that one plugin offers
+// Of one plugin
 export interface ServiceTypes {
   id: string;
   label: string;
@@ -139,13 +141,12 @@ export interface ServiceDetails {
   definition: ServiceDefinition | null;
   // Names only: the secrets themselves never leave the server
   savedSecrets: string[];
-  // Labels of the services that depend on it
+  // Labels of services
   dependents: string[];
   // The widgets and pages that use it
   uses: { by: 'widget' | 'page'; label: string }[];
 }
 
-// What the user filled in for a service
 export interface ServiceValues {
   label: string;
   settings: Record<string, unknown>;
@@ -153,7 +154,6 @@ export interface ServiceValues {
   secrets: Record<string, string | null>;
 }
 
-// What the user fills in for a field
 export type FieldValues = Pick<Field, 'kind'> & { label: string; choices?: readonly string[] | undefined };
 
 export type FieldInfo = FieldValues & { id: string };
@@ -196,8 +196,8 @@ export interface RecordBatch {
   hasMore: boolean;
 }
 
-// The first batch of records
 export interface CollectionData extends RecordBatch {
+  label: string;
   fields: readonly FieldInfo[];
 }
 
@@ -215,7 +215,6 @@ export type Topic =
   | { topic: 'page'; id: string }
   | { topic: 'collection'; id: string; withDeleted?: boolean | undefined };
 
-// Each method is added here when it is built.
 // An update has only the properties that change. A save has all of them, and overwrites what has the
 // id, or makes a new one without it
 export interface ClientToCore {
@@ -255,7 +254,6 @@ export interface ClientToCore {
   'page.delete'(input: { id: string }): void;
   // Reads the list of plugins again
   'plugin.check'(input: null): void;
-  // Or updates it
   'plugin.install'(input: { id: string }): void;
   'plugin.enable'(input: { id: string; isEnabled: boolean }): void;
   // Also deletes its services
@@ -268,6 +266,8 @@ export interface ClientToCore {
   // The plugin and type of one that exists cannot change
   'service.save'(input: { id?: string; plugin: string; type: string } & ServiceValues): void;
   'service.delete'(input: { id: string }): void;
+  // Replaces a saved secret. Null removes it
+  'service.changeSecret'(input: { id: string; name: string; value: string | null }): void;
   // Its answer is what the method returned
   'service.call'(input: { service: string; method: string; args: unknown[] }): unknown;
 }

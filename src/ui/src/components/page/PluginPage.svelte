@@ -22,7 +22,6 @@
     file ? checkSettings(file.page, settings) : { isLoading: file === undefined, missing: undefined },
   );
 
-  // Set while the page is stopped by an error
   let retry: (() => void) | undefined;
 
   // The error may have come from a setting, or from a service that was not set up
@@ -42,7 +41,7 @@
 {/snippet}
 
 {#if pluginProblem}
-  <Empty title={pluginProblem.text} {...pluginProblem.action && { action: pluginProblem.action }} />
+  <Empty title={pluginProblem.text} action={pluginProblem.action} />
 {:else if missing}
   <Empty title={missing} action={{ label: 'Page settings', path: `/cove/settings/pages/${id}` }} />
 {:else if PageContent && !isLoading}

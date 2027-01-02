@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { WidgetTypes } from '#protocol/browser.ts';
   import { cove, request } from '../../data/cove.svelte.ts';
-  import AddItem, { matches } from '../AddItem.svelte';
+  import { matches } from '../../data/utils.svelte.ts';
+  import AddItem from '../AddItem.svelte';
 
   interface Props {
     onadd: (plugin: string | null, widget: WidgetTypes['widgets'][number]) => void;

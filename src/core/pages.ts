@@ -10,13 +10,14 @@ import {
   type ServiceDetails,
   type WidgetPlacement,
 } from '#protocol/browser.ts';
+import { findChosenServices } from '#protocol/settings.ts';
 import { OWN_WIDGETS } from '#protocol/widgets.ts';
 import { findReferencedFields } from './collection.ts';
 import { db } from './db.ts';
 import { Plugin } from './plugin.ts';
 import { pages, widgets } from './schema.ts';
 import { Service } from './service.ts';
-import { assertLabel, CoveError, createChangeEvent, createId, findSettingNames } from './utils.ts';
+import { assertLabel, CoveError, createChangeEvent, createId } from './utils.ts';
 
 type PageRecord = typeof pages.$inferSelect;
 
@@ -80,11 +81,7 @@ export class Page {
     announcePageChange(null);
   }
 
-  /**
-   * @param values what the user filled in
-   * @param saved the page as it is now, unless it is a new one
-   * @returns what to store. A page that enters the sidebar goes to its end
-   */
+  // Returns what to store. A page that enters the sidebar goes to its end
   static #check({ inSidebar, ...values }: PageValues, saved?: PageRecord) {
     const { label, slug, icon, plugin, type, settings } = values;
     assertLabel(label);
@@ -143,7 +140,6 @@ export class Page {
     return { widgets: db.select(widgetColumns).from(widgets).where(eq(pageColumn, id)).all(), layouts };
   }
 
-  // Replaces every widget and layout of the page
   arrange({ widgets: list, layouts }: Dashboard) {
     const { id: page, plugin } = this.record;
     if (plugin !== null) throw new CoveError('Only a dashboard has cards');
@@ -164,9 +160,6 @@ export class Page {
 }
 
 /// Finding what uses a collection or a service
-
-const describeServices = () =>
-  Service.list().map(({ record: { label, settings } }) => ({ by: 'service' as const, label, settings }));
 
 // Every widget on every page, with a label such as "Containers on Home"
 const describeWidgets = () =>
@@ -199,7 +192,12 @@ const describePluginPages = () =>
 
 // Reads everything that has settings once, and returns a function that finds what uses one collection
 export function readCollectionUses() {
-  const users = [...describeServices(), ...describeWidgets(), ...describePluginPages()];
+  const services = Service.list().map(({ record: { label, settings } }) => ({
+    by: 'service' as const,
+    label,
+    settings,
+  }));
+  const users = [...services, ...describeWidgets(), ...describePluginPages()];
   return (collection: string) =>
     users.flatMap(({ by, label, settings }): CollectionReference[] => {
       const fields = findReferencedFields(settings, collection);
@@ -210,7 +208,5 @@ export function readCollectionUses() {
 // The services that need it are its dependents
 export const findUsesOfService = (service: string): ServiceDetails['uses'] =>
   [...describeWidgets(), ...describePluginPages()]
-    .filter(({ settings, definition }) =>
-      findSettingNames(definition, 'service').some(name => settings[name] === service),
-    )
+    .filter(({ settings, definition }) => findChosenServices(definition?.settings, settings).includes(service))
     .map(({ by, label }) => ({ by, label }));

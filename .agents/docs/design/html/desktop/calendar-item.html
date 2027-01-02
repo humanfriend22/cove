@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>calendar-item</title>
+<!-- Static copy of a design screen, for reading. Behaviour is in ../../prototypes and ../../../plan/25-school.md or 26-calendar.md. -->
+<link rel="stylesheet" href="../../tokens/cove-dark.css">
+<style>
+body{margin:0}*{box-sizing:border-box}h1,h2,h3,p,ul{margin:0}
+button,input{border:1px solid var(--input);border-radius:var(--radius);color:inherit;font:inherit}button{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:.5rem;height:2.25rem;padding:0 .875rem;background:none;cursor:pointer}button:hover:not(:disabled),a.button:hover{border-color:var(--primary);color:var(--primary)}button:disabled{opacity:.4;cursor:default}
+input{height:2.125rem;padding:0 .625rem;background:var(--background)}input[type=checkbox]{width:1rem;height:1rem;margin:0;flex:none;accent-color:var(--primary)}::placeholder{color:var(--muted-foreground)}:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.button{display:inline-flex;align-items:center;gap:.5rem;height:2.25rem;padding:0 .9375rem;border:1px solid var(--input);border-radius:var(--radius);color:inherit;text-decoration:none}.button.primary,.button.primary:hover{border:0;background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.muted{color:var(--muted-foreground)}.error{color:var(--destructive)}.success{color:var(--success)}.val{color:var(--heading)}.small{font-size:.8125rem}.subheading{color:var(--muted-foreground);font-size:.8125rem;font-weight:500}.subheading.error{color:var(--destructive)}h1,h2,h3{color:var(--heading);font-size:1rem;font-weight:600}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}svg.s{width:16px;height:16px}svg.t{width:14px;height:14px}
+.nav{width:56px;flex:none;padding:.5rem;display:flex;flex-direction:column;gap:.25rem;border-right:1px solid var(--border)}.nav a{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--radius);color:var(--muted-foreground)}.nav a:hover{background:var(--secondary);color:var(--heading)}.nav a[aria-current=page]{background:var(--accent);color:var(--accent-foreground)}
+.cv{flex:1;min-width:0;min-height:0;container:cv/inline-size}.cols{display:grid;grid-template-columns:14rem 25rem minmax(0,1fr);height:100%}.cols>*{min-width:0;min-height:0}.cols>*+*{border-left:1px solid var(--border)}
+.courses{padding:.75rem;overflow:auto}.link{width:100%;height:auto;min-height:2.25rem;padding:.375rem .75rem;justify-content:space-between;border:0;text-align:left}.link>span:first-child{min-width:0;flex:1}.link:hover:not(:disabled){background:var(--secondary);color:inherit}.link[aria-current=page],.link[aria-current=page]:hover{background:var(--accent);color:var(--accent-foreground)}.link[aria-current=page] .muted{color:inherit}
+.outline{display:flex;flex-direction:column}.head{flex:none;display:flex;flex-direction:column;gap:.5rem;padding:.75rem;border-bottom:1px solid var(--border)}.scroll{flex:1;min-height:0;overflow:auto}.sq{width:2.125rem;height:2.125rem;padding:0}
+.tabs{position:relative;display:flex;padding:.1875rem;border-radius:var(--radius);background:var(--card)}.tabs:before{content:"";position:absolute;inset-block:.1875rem;left:.1875rem;width:calc((100% - .375rem)/var(--count));border-radius:var(--radius);background:var(--accent);translate:calc(100% * var(--index));transition:translate 180ms ease-out}.tabs button{position:relative;flex:1;height:1.75rem;border:0}.tabs button[data-state=active]{color:var(--accent-foreground)}
+.mh{position:sticky;top:0;z-index:1;width:100%;height:2.75rem;padding:0 1rem 0 .75rem;justify-content:flex-start;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--background);text-align:left}.mh>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--heading);font-weight:600}.mh:hover:not(:disabled){background:var(--secondary);color:inherit;border-color:var(--border)}.mh svg{transition:rotate 120ms}
+.its{padding:.25rem 0 .75rem;border-bottom:1px solid var(--border)}.it{width:100%;height:auto;min-height:2.25rem;padding:.375rem 1rem;justify-content:flex-start;gap:.75rem;border:0;border-radius:0;text-align:left}.it>span:nth-of-type(1){flex:1;min-width:0;color:var(--heading)}.it:hover:not(:disabled){background:var(--secondary);color:inherit}.it[aria-current=true]{background:var(--accent)}.it>svg:first-child{color:var(--muted-foreground)}.sh{padding:.75rem 1rem .25rem}
+.gh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;padding:.75rem 1rem .375rem;background:var(--background)}.ar{display:flex;align-items:center;gap:.75rem;padding-left:1rem}.ar:hover{background:var(--secondary)}.ar.on{background:var(--accent)}.ar>button{flex:1;min-width:0;height:auto;min-height:2.75rem;padding:.375rem 1rem .375rem 0;justify-content:flex-start;gap:.75rem;border:0;border-radius:0;text-align:left}.ar>button:hover:not(:disabled){color:inherit}.ar .n{flex:1;min-width:0}.ar .n b{display:block;font-weight:500;color:var(--heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar .r{text-align:right;white-space:nowrap}
+.right{overflow:auto;position:relative}.ov{max-width:64rem;padding:1.5rem;display:flex;flex-direction:column;gap:1.75rem}.list{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow:hidden}.list>*+*{border-top:1px solid var(--border)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}.day{min-width:0;min-height:11rem;padding:.625rem .375rem;display:flex;flex-direction:column;gap:.375rem}.day+.day{border-left:1px solid var(--border)}.dh{display:flex;justify-content:space-between;padding:0 .25rem .25rem;font-size:.8125rem;font-weight:500}.wk{width:100%;height:auto;padding:.375rem;display:block;border:0;background:var(--secondary);text-align:left}.wk:hover:not(:disabled){color:inherit;background:var(--popover)}.wk b{display:block;white-space:normal;overflow-wrap:break-word;hyphens:auto;font-size:.8125rem;font-weight:500;color:var(--heading)}.wk>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr{width:100%;height:auto;min-height:2.75rem;padding:.375rem 1rem;justify-content:flex-start;gap:1rem;border:0;border-radius:0;text-align:left}.list>.gr+.gr{border-top:1px solid var(--border)}.gr:hover:not(:disabled){background:var(--secondary);color:inherit}
+.rd{max-width:49rem;margin:0 auto;padding:0 2rem 3rem}.rt{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:.5rem;height:3.5rem;margin:0 -2rem;padding:0 1.5rem 0 2rem;background:var(--background)}.rd h1{font-size:1.5rem;line-height:2rem;margin-top:.75rem}
+.facts{display:flex;flex-wrap:wrap;gap:.25rem 2rem;margin:.75rem 0 1.25rem}.acts{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}.acts label{display:inline-flex;align-items:center;gap:.5rem;height:2.25rem;padding:0 .875rem;border:1px solid var(--input);border-radius:var(--radius);cursor:pointer}
+.tx{padding-top:1.5rem;font-size:1rem;line-height:1.625rem;overflow-wrap:anywhere}.tx>*{margin:0 0 1rem}.tx :is(h1,h2,h3){font-size:1.125rem;margin-top:1.75rem}.tx :is(ul,ol){padding-left:1.5rem}.tx li{margin-bottom:.375rem}.tx table{border-collapse:collapse}.tx :is(td,th){padding:.5rem .875rem;border:1px solid var(--border);text-align:left}.tx th{color:var(--heading);font-weight:600}.tx blockquote{padding-left:1rem;border-left:2px solid var(--input);color:var(--heading)}.tx code{padding:.125rem .375rem;border-radius:var(--radius);background:var(--secondary);font-size:.875rem}.tx .video{display:block;padding:1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--primary);font-size:.875rem;line-height:1.25rem}
+.box{padding:.75rem 1rem;border:1px solid var(--input);border-radius:var(--radius)}.pn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:2rem}.pn button{height:auto;min-height:3.75rem;padding:.625rem 1rem;display:block;text-align:left}.pn b{display:block;font-weight:500;color:var(--heading)}.pn .nx{grid-column:2;text-align:right}
+.bone{height:.75rem;border-radius:var(--radius);background:var(--border);margin-bottom:1.25rem;animation:pu 1.6s ease-in-out infinite alternate}@keyframes pu{from{opacity:.55}}@media(prefers-reduced-motion:reduce){.bone{animation:none}}
+.nar{display:none}@container cv (width < 64rem){.cols{grid-template-columns:21rem minmax(0,1fr)}.courses{display:none}.picking .courses{display:block}.picking .outline{display:none}.nar{display:flex}.picking>.right{border-left:1px solid var(--border)}.week{grid-template-columns:repeat(4,minmax(0,1fr))}.day:nth-child(n+5){display:none}}
+.back{display:none}@container cv (width < 44rem){.cols{display:block}.cols>*{height:100%;border:0!important}.right{display:none}.isOpen .right{display:block}.isOpen .outline{display:none}.outline{display:flex}.back{display:inline-flex}.crumb{display:none}.rt{height:3.25rem;margin:0 -1rem;padding:0 .5rem;border-bottom:1px solid var(--border)}.rt .sp{flex:1}.rt button{width:2.75rem;height:2.75rem;border:0}.rt .back{width:auto}.rd{padding:0 1rem 2rem}.it,.link{min-height:2.75rem}.head input{height:2.75rem;font-size:1rem}.sq{width:2.75rem;height:2.75rem}.acts>*{flex:1 0 auto;white-space:nowrap;padding:0 .625rem!important;height:2.75rem!important;justify-content:center}.tabs button{height:2.375rem}}
+.tabs:before{display:none}.tabs button{flex:1 1 auto;min-width:0;padding:0 .25rem;border-radius:var(--radius)}.tabs button[data-state=active]{background:var(--accent)}
+.cols{grid-template-columns:56px 24rem minmax(0,1fr)}.cols.wide{grid-template-columns:13.5rem 24rem minmax(0,1fr)}
+.rail{display:flex;flex-direction:column;gap:.25rem;padding:.5rem;overflow:auto}.rail button{width:100%;height:40px;padding:0 11px;justify-content:flex-start;gap:.75rem;border:0;color:var(--muted-foreground);white-space:nowrap;overflow:hidden}.rail button:hover:not(:disabled){background:var(--secondary);color:var(--heading)}.rail button[aria-current=page],.rail button[aria-current=page]:hover{background:var(--accent);color:var(--accent-foreground)}
+.head{padding:.75rem;gap:.625rem}.ttl{display:flex;align-items:center;gap:.5rem;height:2.125rem}.ttl h1{flex:1;min-width:0;padding-left:.25rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ttl input{flex:1;min-width:0}.ttl .sq{border:0;color:var(--muted-foreground)}
+.mh{border-bottom:0}.its{padding:0 0 .5rem;border:0}.it{min-height:2.375rem;padding-left:1.25rem}.sh{padding-left:1.25rem}.warning{color:var(--warning)}.subheading.warning{color:var(--warning)}
+.ar{gap:.875rem;padding-left:1rem}.ar>button{min-height:2.5rem;padding:.5rem 1rem .5rem 0}.ar>.slot{width:1rem;display:flex;flex:none;color:var(--muted-foreground)}.ar>button>svg{color:var(--muted-foreground)}.ar.sel{background:var(--accent)}.ar:has([aria-current=true]){background:var(--accent)}.gh{padding-top:1rem}
+.right{overflow:hidden}.head{height:6.75rem}.rd{display:flex;flex-direction:column;height:100%;max-width:none;margin:0;padding:0}.rt{display:none}.rh{flex:none;min-height:6.75rem;padding:.875rem 2rem .75rem;border-bottom:1px solid var(--border)}.rd .rh h1{margin:.125rem 0 .25rem}.rh .facts{margin:0;min-height:1.25rem}.rb{flex:1;min-height:0;overflow:auto}.in{max-width:46rem;padding:1.5rem 2rem}.in .tx{padding:0}.in .tx>:last-child{margin-bottom:0}.rf{flex:none;display:flex;align-items:center;gap:.5rem;padding:.75rem 2rem;border-top:1px solid var(--border)}.rf label{cursor:pointer}.hc{display:flex;align-items:center;gap:1.5rem}.hl{flex:1;min-width:0}.ra{display:flex;gap:.5rem;flex:none}.ra label{cursor:pointer}.ec{display:flex;align-items:center}.ec .pk{width:40px;flex:none}.ec label{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;height:40px;padding:0 .5rem 0 1px;cursor:pointer}.ec label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.icons{display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:.25rem}.rail .icons button{height:2.25rem;padding:0;justify-content:center;border:1px solid}.nextb{min-width:0;max-width:20rem;gap:.625rem}.nextb b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--heading)}.nextb .muted{color:var(--muted-foreground)}
+@container cv (width < 64rem){.cols,.cols.wide{grid-template-columns:56px 20rem minmax(0,1fr)}.cols .rail span,.rail .tg{display:none}.outline{display:flex!important}}
+@container cv (width < 44rem){.cols,.cols.wide{display:flex;flex-direction:column}.cols>.rail{height:auto;flex:none;flex-direction:row;justify-content:space-between;padding:.25rem .5rem;border-bottom:1px solid var(--border)!important}.cols>.rail button{width:3.5rem;height:2.75rem;padding:0;justify-content:center}.cols>.outline{flex:1;height:auto}.isOpen .rail,.isOpen .outline{display:none!important}.cols.isOpen>.right{flex:1}.ar>button,.it{min-height:2.875rem}.ar>input{width:1.25rem;height:1.25rem}.ar>.slot{width:1.25rem;justify-content:center}.ar:has([aria-current=true]),.it[aria-current=true]{background:none}.ttl{height:2.75rem}.head{gap:.25rem;padding-top:.25rem}.rt .sp{display:block}.right{overflow:auto}.head{height:auto}.rd{display:block;height:auto}.rh{min-height:0;padding:0 1rem .875rem}.rt{display:flex;margin:0 -1rem .75rem}.rb{overflow:visible}.in{padding:1.25rem 1rem}.rf{flex-wrap:wrap;padding:1rem}.rf{flex-wrap:nowrap}.rf>span{display:none}.nextb{flex:1 1 0;max-width:none;height:2.75rem;padding:0 .625rem}.nextb .muted{display:none}.nextb b{flex:1;text-align:left}.nextb:last-child b{text-align:right}.hc{display:block}.ra{margin-top:.875rem}.ra .button{flex:1;height:2.75rem;justify-content:center;white-space:nowrap}}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) 23rem;height:100%}.cal>*{min-width:0;min-height:0}.cal>*+*{border-left:1px solid var(--border)}.cm{display:flex;flex-direction:column}
+.bar{position:relative;flex:none;display:flex;align-items:center;gap:.5rem;height:3.5rem;padding:0 1rem 0 1.25rem;border-bottom:1px solid var(--border)}.bar h1{flex:1;min-width:0;white-space:nowrap}.bar .tabs{width:11rem}.pop{position:absolute;right:1rem;top:3.125rem;z-index:3;width:14rem;padding:.375rem;border:1px solid var(--input);border-radius:var(--radius);background:var(--popover);box-shadow:0 8px 24px rgb(0 0 0/.4)}.pop label{display:flex;align-items:center;gap:.75rem;height:2.25rem;padding:0 .625rem;cursor:pointer;border-radius:var(--radius)}.pop label:hover{background:var(--secondary)}
+.dn{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.dn span{padding:.5rem .625rem .375rem}.mg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--weeks),minmax(0,1fr));border-top:1px solid var(--border)}
+.cell{position:relative;min-width:0;min-height:0;overflow:hidden;padding:.375rem;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}.cell:nth-child(7n){border-right:0}.mg .cell:nth-last-child(-n+7){border-bottom:0}.cell>button.hit{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}.cell .num{position:relative;pointer-events:none;display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .25rem;font-size:.8125rem;border-radius:var(--radius)}.cell.now .num{background:var(--primary);color:var(--primary-foreground);font-weight:600}.cell.out{color:var(--muted-foreground)}.cell.out .e{opacity:.75}.cell.sel{background:var(--accent)}.cell:not(.sel):hover{background:var(--card)}
+.e{position:relative;width:100%;height:1.375rem;padding:0 .25rem 0 .375rem;display:flex;justify-content:flex-start;gap:.375rem;border:0;font-size:.8125rem;line-height:1.25rem;text-align:left;white-space:nowrap}.e b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:var(--heading)}.e.ev:before{content:"";flex:none;width:2px;height:.875rem;background:var(--primary)}.e:hover:not(:disabled){background:var(--secondary);color:inherit}.more{position:relative;padding:0 .375rem;font-size:.8125rem;pointer-events:none}.dots{display:none}
+.wv{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.wv .day{overflow:auto;min-height:0;padding:.75rem .5rem;gap:.25rem}.wv .day.sel{background:var(--card)}.wv .dh{width:100%;height:auto;border:0;padding:.125rem .375rem .5rem;justify-content:space-between}.it2{width:100%;height:auto;padding:.375rem;display:block;border:0;text-align:left}.it2:hover:not(:disabled){background:var(--secondary);color:inherit}.it2 b{display:block;font-weight:500;color:var(--heading);overflow-wrap:break-word}.it2.ev{border-left:2px solid var(--primary);border-radius:0;padding-left:.625rem}
+.pd{display:flex;flex-direction:column;height:100%}.ph{flex:none;min-height:3.5rem;padding:0 1.25rem;display:flex;align-items:center;gap:.75rem;border-bottom:1px solid var(--border)}.ph h2{flex:1}.pr{display:flex;align-items:center;gap:.875rem;padding-left:1.25rem}.pr:hover{background:var(--secondary)}.pr>i{flex:none;width:1rem;display:grid;justify-items:center}.pr>i:before{content:"";width:2px;height:1.5rem;background:var(--primary)}.pr>button{flex:1;min-width:0;height:auto;min-height:3.25rem;padding:.5rem 1.25rem .5rem 0;display:block;border:0;border-radius:0;text-align:left}.pr>button:hover:not(:disabled){color:inherit}.pr b{display:block;font-weight:500;color:var(--heading)}
+.ph .back{display:inline-flex;border:0;padding:0 .5rem 0 0;height:2.25rem}.pd .tx{font-size:.875rem;line-height:1.375rem}
+@container cv (width < 64rem){.cal{grid-template-columns:minmax(0,1fr) 17rem}.e .small{display:none}.bar .tabs{width:9rem}}
+@container cv (width < 44rem){.cal{display:flex;flex-direction:column}.cal>*+*{border-left:0;border-top:1px solid var(--border)}.cm{flex:none}.side{flex:1}.bar{height:3.25rem;padding:0 .5rem 0 1rem;gap:0}.bar .tabs{display:none}.bar button{height:2.75rem;min-width:2.75rem;border:0}.dn span{text-align:center;padding:.5rem 0 .25rem}.mg{border:0;padding:0 .5rem .5rem;grid-template-rows:none;grid-auto-rows:3rem}.cell{border:0!important;padding:.25rem 0;text-align:center;border-radius:var(--radius)}.cell .e,.cell .more{display:none}.dots{position:relative;pointer-events:none;display:flex;justify-content:center;gap:3px;height:5px;margin-top:2px}.cal:has(.oi) .cm{display:none}.ph{min-height:3rem;padding:0 1rem}.pr{padding-left:1rem}.pr>input{width:1.25rem;height:1.25rem}.pd .rf{padding:1rem}.pd .rf>span{display:none}.pd .rf .button{flex:1;height:2.75rem;justify-content:center}}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--input)}.dot.ev{background:var(--primary)}.dot.task{background:var(--heading)}
+</style>
+</head>
+<body>
+<div style="height: 100vh; min-height: 600px; display: flex; overflow: hidden; background: var(--background); color: var(--foreground); font: 14px / 20px system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;"><nav class="nav" aria-label="Pages"><a href="#" aria-label="Show page names"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M9 3v18"></path></svg></a><a href="dashboard.html" aria-label="Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></a><a href="school.html" aria-label="School"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z M22 10v6 M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></a><a href="calendar.html" aria-label="Calendar" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3 M16 2v3 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M3 9h18"></path></svg></a><a href="#" aria-label="Shelter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"></path></svg></a><a href="#" aria-label="Server"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18"></path></svg></a><span style="flex: 1 1 0%;"></span><a href="collections.html" aria-label="Collections"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0 M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0"></path></svg></a><a href="settings-services-add.html" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3 M12 19H3 M14 3v4 M16 17v4 M21 12h-9 M21 19h-5 M21 5h-7 M8 10v4 M8 12H3"></path></svg></a></nav>
+<div class="cv"><div class="cal"><section class="cm"><header class="bar"><h1><span class="sc-interp">January 2027</span></h1>
+<button>Today</button>
+<button class="sq" aria-label="Previous"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m15 18-6-6 6-6"></path></svg></button>
+<button class="sq" aria-label="Next"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m9 18 6-6-6-6"></path></svg></button>
+<div class="tabs" role="tablist" style="--count: 2; --index: 0;"><button role="tab" data-state="active">Month</button>
+<button role="tab" data-state="inactive">Week</button>
+</div>
+<button class="sq" aria-label="What to show" title="What to show" aria-expanded="false" style=""><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20 M6 12h12 M9 19h6"></path></svg></button>
+</header>
+<div class="dn small muted"><span><span class="sc-interp">Sun</span></span><span><span class="sc-interp">Mon</span></span><span><span class="sc-interp">Tue</span></span><span><span class="sc-interp">Wed</span></span><span><span class="sc-interp">Thu</span></span><span><span class="sc-interp">Fri</span></span><span><span class="sc-interp">Sat</span></span></div>
+<div class="mg" style="--weeks: 6;"><div class="cell out"><button class="hit" aria-label="Sunday, December 27" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">27</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Monday, December 28" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">28</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Tuesday, December 29" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">29</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Wednesday, December 30" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">30</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Thursday, December 31" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">31</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Friday, January 1" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">1</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Winter break"><b style=""><span class="sc-interp">Winter break</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Saturday, January 2" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">2</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Sunday, January 3" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">3</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Monday, January 4" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">4</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Semester starts"><b style=""><span class="sc-interp">Semester starts</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Tuesday, January 5" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">5</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Wednesday, January 6" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">6</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Orthodontist"><b style=""><span class="sc-interp">Orthodontist</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Thursday, January 7" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">7</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Friday, January 8" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">8</span></span><div class="dots"><span class="dot task"></span><span class="dot"></span></div>
+<button class="e" title="Shot list"><b style="color: var(--destructive);"><span class="sc-interp">Shot list</span></b></button>
+<button class="e" title="NAND-only circuits"><b style="color: var(--muted-foreground); text-decoration: line-through;"><span class="sc-interp">NAND-only circuits</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Saturday, January 9" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">9</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Dog walking"><b style=""><span class="sc-interp">Dog walking</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Sunday, January 10" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">10</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Monday, January 11" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">11</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell now"><button class="hit" aria-label="Tuesday, January 12" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">12</span></span><div class="dots"><span class="dot task"></span></div>
+<button class="e" title="Binary adder lab"><b style=""><span class="sc-interp">Binary adder lab</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell sel"><button class="hit" aria-label="Wednesday, January 13" aria-pressed="true"></button>
+<span class="num"><span class="sc-interp">13</span></span><div class="dots"><span class="dot task"></span><span class="dot task"></span><span class="dot task"></span></div>
+<button class="e" title="Chapter 12 notes"><b style=""><span class="sc-interp">Chapter 12 notes</span></b></button>
+<button class="e" title="Problems 6.1 to 6.20"><b style=""><span class="sc-interp">Problems 6.1 to 6.20</span></b></button>
+<button class="e" title="Rear Window response"><b style=""><span class="sc-interp">Rear Window response</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Thursday, January 14" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">14</span></span><div class="dots"><span class="dot task"></span><span class="dot ev"></span></div>
+<button class="e" title="AD-AS practice questions"><b style=""><span class="sc-interp">AD-AS practice questions</span></b></button>
+<button class="e ev" title="Dentist"><b style=""><span class="sc-interp">Dentist</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Friday, January 15" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">15</span></span><div class="dots"><span class="dot task"></span></div>
+<button class="e" title="K-map practice"><b style=""><span class="sc-interp">K-map practice</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Saturday, January 16" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">16</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Dog walking"><b style=""><span class="sc-interp">Dog walking</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Sunday, January 17" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">17</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Monday, January 18" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">18</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="No school"><b style=""><span class="sc-interp">No school</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Tuesday, January 19" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">19</span></span><div class="dots"><span class="dot task"></span></div>
+<button class="e" title="Random variables review"><b style=""><span class="sc-interp">Random variables review</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Wednesday, January 20" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">20</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Unit 3 practical"><b style=""><span class="sc-interp">Unit 3 practical</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Thursday, January 21" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">21</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Friday, January 22" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">22</span></span><div class="dots"><span class="dot ev"></span><span class="dot task"></span></div>
+<button class="e ev" title="Movie with Sam"><b style=""><span class="sc-interp">Movie with Sam</span></b></button>
+<button class="e" title="Seven-segment display"><b style=""><span class="sc-interp">Seven-segment display</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Saturday, January 23" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">23</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Adoption day"><b style=""><span class="sc-interp">Adoption day</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Sunday, January 24" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">24</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Monday, January 25" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">25</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Tuesday, January 26" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">26</span></span><div class="dots"><span class="dot task"></span></div>
+<button class="e" title="Vertigo reading"><b style=""><span class="sc-interp">Vertigo reading</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Wednesday, January 27" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">27</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Gate lab check"><b style=""><span class="sc-interp">Gate lab check</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Thursday, January 28" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">28</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Friday, January 29" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">29</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Saturday, January 30" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">30</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Kennel cleaning"><b style=""><span class="sc-interp">Kennel cleaning</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell"><button class="hit" aria-label="Sunday, January 31" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">31</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Dinner at Grandma’s"><b style=""><span class="sc-interp">Dinner at Grandma’s</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Monday, February 1" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">1</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Tuesday, February 2" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">2</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Wednesday, February 3" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">3</span></span><div class="dots"><span class="dot ev"></span></div>
+<button class="e ev" title="Chapter 13 test"><b style=""><span class="sc-interp">Chapter 13 test</span></b></button>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Thursday, February 4" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">4</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Friday, February 5" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">5</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+<div class="cell out"><button class="hit" aria-label="Saturday, February 6" aria-pressed="false"></button>
+<span class="num"><span class="sc-interp">6</span></span><div class="dots"></div>
+<div class="more muted"><span class="sc-interp"></span></div>
+</div>
+</div>
+</section>
+<section class="side"><article class="pd oi"><header class="ph"><button class="back"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0m15 18-6-6 6-6"></path></svg><span class="sc-interp">Wednesday, January 13</span></button>
+<span style="flex: 1 1 0%;"></span><label class="button" style="cursor: pointer;"><input type="checkbox" style="">Done</label>
+</header>
+<div style="flex: 0 0 auto; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);"><h2 style="font-size: 1.25rem; line-height: 1.75rem;"><span class="sc-interp">Rear Window response</span></h2>
+<p style="margin-top: 0.25rem;"><span class="val"><span class="sc-interp">Film as Literature</span></span> <span class="error"><span class="sc-interp"></span></span></p>
+<p class="small muted" style="margin-top: 0.25rem;">From <span class="sc-interp">Assignments</span></p>
+<a class="button" href="#" style="margin-top: 0.875rem;"><span class="sc-interp">Open in Canvas</span><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></a></div>
+<div class="scroll" style="padding: 1.25rem;"><p class=""><span class="sc-interp">One page. Who is watching whom, and when does the camera stop agreeing with Jeff?</span></p>
+</div>
+</article></section>
+</div>
+</div>
+</div>
+</body>
+</html>

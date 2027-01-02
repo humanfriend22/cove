@@ -19,24 +19,22 @@ src/
     automations.ts         not built yet: triggers, conditions, cron timers
     pages.ts               Page: pages, their addresses, widgets and layouts. Also finds what uses a collection or a service
     theme.ts               the chosen theme, and the CSS made from it
-    auth.ts                not built yet: login, cookies
   api/                     everything about the web (`11-protocol.md`)
     index.ts               the web server
-    assets.ts              Cove's and the plugins' built files
-    icons.ts               icons
+    assets.ts              Cove's and the plugins' built files, and icons
     socket.ts              accepts WebSockets, after checking where they come from
     client.ts              one connected browser tab: its methods and what it is subscribed to
   sdk/                     what plugins import
     builders/              text(), number(), collection(), ...
-    server/                service.ts: defineService, SettingError and the types of what start() gets and returns. define.ts: definePlugin
+    server/                service.ts: definePlugin, defineService, SettingError and the types of what start() gets and returns
     client/                defineWidget, and Props, the type of what a widget gets. Its own tsconfig.json adds browser types, so server code cannot use them by accident
   runtime/
     entry.ts               the program that runs in the plugin's process
-    timer.ts               every()
   protocol/                what core, a plugin's process and the UI use to talk to each other
     channel.ts             Channel: requests and answers, between core and a plugin and between core and a browser tab
     plugin.ts              types of the messages between core and a plugin's process
     browser.ts             types of the messages between core and the browser
+    settings.ts            goes through settings and the rows of lists, for core, a plugin's process and the browser: mapSetting, listLeaves, findSavedCollections
     address.ts             where the API and assets are, and makes a page's address from its name, for core and the page's form
     themeOptions.ts        the options in Settings, Theme: their choices, and the CSS variables core makes from them
   cli/index.ts             the cove command: starts everything, in order
@@ -45,15 +43,15 @@ src/
     src/router.ts          the addresses
     src/Layout.svelte      the sidebar (Sidebar.svelte) and the page beside it
     src/pages/             one component per kind of address
-    src/components/        Dashboard.svelte (GridStack places the cards), Card.svelte (the title bar, loading, and what is wrong), SettingsForm.svelte (an input for each kind of setting), and shared parts such as Icon.svelte, PageIcon.svelte, IconPicker.svelte and RightSidebar.svelte
+    src/components/        Dashboard.svelte (GridStack places the cards), Card.svelte (the title bar, loading, and what is wrong), SettingsForm.svelte (an input for each kind of setting), ListSetting.svelte (the rows of a list, each a SettingsForm), and shared parts such as Icon.svelte, PageIcon.svelte, IconPicker.svelte and RightSidebar.svelte
     src/base.css           what works without a theme; theme.css has the look
     src/data/              cove.svelte.ts: the connection, requests, and the live data that core sends
                            collections.ts: live records, and saving the user's changes
                            widgets.svelte.ts: loads widgets, checks a card's settings, and turns them into props
                            problems.ts: how a service's status is shown, and the worst problem of some services
                            settings.ts: fills in a form's defaults, and matches fields by name
-                           dates.ts: shows and reads moments in the user's time zone
-                           narrowScreen.ts: whether the window is as narrow as a phone
+                           utils.svelte.ts: small helpers: text, moments in the user's time zone, whether the window is as narrow as a phone, and Task, a request that is on its way
+                           floating.ts: windows that float over the page and never overlap
                            notices.svelte.ts: messages at the bottom of the screen, and tryOrShowError
 plugins/
 tests/
@@ -61,7 +59,7 @@ tests/
 
 - **Changed on 2026-12-31:** a class is for code that shares a subject or state, also when nothing stays in memory. In core: `Collection`, `LinkedCollection` (one per collection setting of a service that runs), `Plugin`, `Service`, `Page` and `Release` (one per plugin that can be installed). Elsewhere: `Channel` (one per connection) and, in the browser, `LiveCollection`. The rest are functions.
 - A `Page` is a page as it was when it was read. None is kept in memory, so after a change it has to be read again.
-- `db` and `secrets` are global: `openDatabases(folder)` is called once at the start, and other files import them. They are not opened on import, so that importing a file creates no database and the demo can choose its folder. Code inside a transaction uses its `tx`.
+- `db` and `secrets` are global: `initializeDatabase(folder)` is called once at the start, and other files import them. They are not opened on import, so that importing a file creates no database and the demo can choose its folder. Code inside a transaction uses its `tx`.
 - `Collection.open(id)` opens each collection once and gives everyone the same object, so every service sees new fields right away. It is undefined when the collection does not exist. `linkServiceType` prepares it for one type of service, such as `weather.weather`, whose services share their ids (`10-sdk.md`, "Record ids").
 - Only `collection.ts` touches collection tables, so checks, `deletedBy` and change notices cannot be skipped.
 - `api/` imports `core/`, never the other way round.
@@ -80,7 +78,7 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 
 - `Plugin` is only about the process: starting and ending it, noticing a crash or a frozen one and starting again, and passing each message to the right service.
 - `Service` has its record from the database (`record`), with the settings. It starts, stops and retries itself, and knows which services it needs and which depend on it. Only this class writes to the `services` table, so its record in memory cannot disagree with the database.
-- At startup: `openDatabases(folder)`, then `Service.load()`, then `Plugin.load(folder)`, which starts everything. `Plugin.stopAll()` when Cove shuts down.
+- At startup: `initializeDatabase(folder)`, then `Service.load()`, then `Plugin.load(folder)`, which starts everything. `Plugin.stopAll()` when Cove shuts down.
 - The two files import each other. That works as long as they use each other only inside methods.
 - Core never imports a plugin's code. What it knows about a plugin comes from `manifest.json`.
 
@@ -93,7 +91,8 @@ Both work like `Collection`: one class, and its file owns all logic about its su
 | hear about changes | `onServicesChange(listener)` |
 | offer services and widgets to add | `manifest` of each `Plugin.list()` that is `enabled` |
 | turn a plugin on or off | `Plugin.setEnabled(id, enabled)` |
-| show which secrets are saved | `service.savedSecrets`, only their names. `src/api/` never reads a secret |
+| show which secrets are saved | `service.savedSecrets`, only their names and labels. `src/api/` never reads a secret |
+| replace or remove a saved secret | `service.changeSecret(name, value)`, which restarts the service |
 | show what uses a collection | `readCollectionUses()` in `pages.ts`, for services, widgets and plugin pages |
 | list, add, change or delete a page | `Page.list()`, `Page.create(values)`, `page.save(values)`, `page.arrange(dashboard)`, `page.delete()` |
 | list, install or update plugins | `Release.list()`, `release.install()`, `Release.findUpdateFor(plugin)` |

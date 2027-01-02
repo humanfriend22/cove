@@ -2,14 +2,14 @@
 export type RecordData = Record<string, unknown>;
 
 // In every message, service is the id of a service the user created,
-// and collection is the name of one of its settings, such as assignments
+// and collection is the path of one of its settings, such as assignments or sources.0.courses (settings.ts)
 
 export interface PluginMethods {
   'service.start'(input: {
     service: string;
     type: string;
     settings: Record<string, unknown>;
-    // Names of the collection settings that are filled in
+    // Paths of the collection settings that are filled in
     collections: string[];
   }): void;
   'service.stop'(input: { service: string }): void;

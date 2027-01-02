@@ -6,7 +6,7 @@
   import Icon from '../../components/Icon.svelte';
   import { cove, request } from '../../data/cove.svelte.ts';
   import { findPlugin } from '../../data/plugins.svelte.ts';
-  import { Task } from '../../data/task.svelte.ts';
+  import { Task } from '../../data/utils.svelte.ts';
   import ListAndPanel from './ListAndPanel.svelte';
 
   const { children, route }: LayoutProps = $props();

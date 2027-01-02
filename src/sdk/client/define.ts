@@ -1,12 +1,14 @@
 import type {
   CollectionSetting,
+  ListSetting,
   PictureSetting,
   RecordOf,
   SecretSetting,
   ServiceSettingOf,
   Setting,
+  Shape,
 } from '../builders/index.ts';
-import type { PlainValueOf, Service, UndefinedIfOptional } from '../server/service.ts';
+import type { IsData, PlainValueOf, Service, UndefinedIfOptional } from '../server/service.ts';
 
 // No secrets: they never leave the server
 export type WidgetSettings = Record<string, Exclude<Setting, SecretSetting> | PictureSetting>;
@@ -36,10 +38,24 @@ export interface PageDefinition<S extends WidgetSettings = WidgetSettings> {
 }
 
 // Assigning to a field of a record saves it
+export type LiveRecords<C extends Shape> = RecordOf<C>[] & {
+  // The collection's id and name
+  readonly id: string;
+  readonly label: string;
+  // Names of the fields that the user matched
+  readonly fields: readonly (keyof C)[];
+  // Its answer is the new record's id
+  add(values: Partial<Omit<RecordOf<C>, 'id'>>): Promise<number>;
+  // Marks it as deleted. The user can restore it in Collections
+  remove(id: number): Promise<void>;
+};
+
+type RowOf<I> = I extends { kind: string }
+  ? PropOf<I>
+  : { readonly [K in keyof I]: PropOf<I[K]> | UndefinedIfOptional<I[K]> };
+
 type LiveDataOf<S> = {
-  readonly [K in keyof S as S[K] extends CollectionSetting ? K : never]: S[K] extends CollectionSetting<infer C>
-    ? RecordOf<C>[] | UndefinedIfOptional<S[K]>
-    : never;
+  readonly [K in keyof S as IsData<S[K]> extends true ? K : never]: PropOf<S[K]> | UndefinedIfOptional<S[K]>;
 };
 
 type LiveServiceOf<T> =
@@ -49,10 +65,12 @@ type LiveServiceOf<T> =
 
 type PropOf<S> =
   S extends CollectionSetting<infer C>
-    ? RecordOf<C>[]
-    : S extends ServiceSettingOf<infer T>
-      ? LiveServiceOf<T>
-      : PlainValueOf<S>;
+    ? LiveRecords<C>
+    : S extends ListSetting<infer I>
+      ? readonly RowOf<I>[]
+      : S extends ServiceSettingOf<infer T>
+        ? LiveServiceOf<T>
+        : PlainValueOf<S>;
 
 export type Props<W extends { settings: WidgetSettings }> = {
   readonly [K in keyof W['settings']]: PropOf<W['settings'][K]> | UndefinedIfOptional<W['settings'][K]>;

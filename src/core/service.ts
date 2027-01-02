@@ -1,27 +1,21 @@
 import { setTimeout } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { eq } from 'drizzle-orm';
-import type { ServiceValues } from '#protocol/browser.ts';
+import type { SecretInfo, ServiceValues } from '#protocol/browser.ts';
 import { STATUS_TEXT, type ServiceState, type ServiceStatus } from '#protocol/plugin.ts';
-import type { CollectionSetting, SavedCollection } from '#sdk/builders/index.ts';
+import { findChosenServices, hasCollection, labelOf, listLeaves } from '#protocol/settings.ts';
+import type { CollectionSetting, ListSetting, SavedCollection } from '#sdk/builders/index.ts';
 import { SettingError } from '#sdk/server/service.ts';
 import { Collection, findReferencedFields, LinkedCollection, onDefinitionChange } from './collection.ts';
 import { db, secrets } from './db.ts';
 import { Plugin } from './plugin.ts';
 import { services } from './schema.ts';
-import {
-  assertLabel,
-  CoveError,
-  createChangeEvent,
-  createId,
-  findSettingNames,
-  resolveRetryWaitDuration,
-} from './utils.ts';
+import { assertLabel, CoveError, createChangeEvent, createId, resolveRetryWaitDuration } from './utils.ts';
 import { problemWith } from './values.ts';
 
 interface ServiceConfig {
   settings: Record<string, unknown>;
-  // setting name, selected collection
+  // The path of each setting, with the chosen collection
   collections: Map<string, LinkedCollection>;
 }
 
@@ -36,16 +30,9 @@ export { onServicesChange };
 const leadsTo = (from: string, to: string): boolean =>
   from === to || !!Service.get(from)?.needs.some(id => leadsTo(id, to));
 
-/**
- * Checks the fields that the user chose for a collection setting
- * @param name the setting's name
- * @param shape the fields that the service asks for
- * @param collection the chosen collection
- * @param saved the chosen field ids
- * @returns field ids by the service's own field names, null for one that was not chosen
- */
+// Checks the chosen fields, and returns their ids by the service's own field names. Null for one that was not chosen
 function buildFieldMap(
-  name: string,
+  path: string,
   { shape }: CollectionSetting,
   collection: Collection,
   saved: SavedCollection,
@@ -54,11 +41,19 @@ function buildFieldMap(
     const id = saved.fieldMap[field];
     if (!id) return [field, null];
     if (collection.fields.find(field => field.id === id)?.kind !== kind) {
-      throw new SettingError(`The field chosen for "${label}" no longer fits`, { setting: name });
+      throw new SettingError(`The field chosen for "${label}" no longer fits`, { setting: path });
     }
     return [field, id];
   });
   return Object.fromEntries(entries);
+}
+
+// Its rows are checked one setting at a time
+function assertList(name: string, { label = name, optional }: ListSetting, value: unknown) {
+  const isList = Array.isArray(value);
+  const isMissing = isList ? !value.length : value === undefined || value === null;
+  if (isMissing && !optional) throw new SettingError(`${label} is missing`, { setting: name });
+  if (!isMissing && !isList) throw new SettingError(`${label} must be a list`, { setting: name });
 }
 
 export class Service {
@@ -121,11 +116,15 @@ export class Service {
   }
 
   get needs() {
-    return this.#chosen<string>('service').map(([, id]) => id);
+    return findChosenServices(this.definition?.settings, this.record.settings);
   }
 
-  get collections() {
-    return Object.fromEntries(this.#chosen<SavedCollection>('collection'));
+  // What is saved for each setting with a collection in it
+  get data() {
+    const settings = Object.entries(this.definition?.settings ?? {});
+    return Object.fromEntries(
+      settings.filter(([, setting]) => hasCollection(setting)).map(([name]) => [name, this.record.settings[name]]),
+    );
   }
 
   get dependents() {
@@ -134,7 +133,10 @@ export class Service {
 
   // Names only: the secrets themselves never leave the server
   get savedSecrets() {
-    return findSettingNames(this.definition, 'secret').filter(name => secrets.get(this.record.id, name) !== undefined);
+    return secrets.listNames(this.record.id).map((name): SecretInfo => {
+      const setting = this.definition?.settings[name];
+      return { name, label: setting?.label ?? name, isRequired: !!setting && !setting.optional };
+    });
   }
 
   save(input: ServiceInput) {
@@ -143,6 +145,16 @@ export class Service {
       throw new CoveError('A service cannot become one of another type');
     }
     this.#write(input);
+    announceServiceChange('setup');
+    this.#restart();
+  }
+
+  // Also works without its plugin, unlike save()
+  changeSecret(name: string, value: string | null) {
+    const { id } = this.record;
+    if (secrets.get(id, name) === undefined) throw new CoveError('This secret does not exist any more');
+    if (value === null) secrets.remove(id, name);
+    else secrets.set(id, name, value);
     announceServiceChange('setup');
     this.#restart();
   }
@@ -243,9 +255,9 @@ export class Service {
     if (state.status === 'needsSetup') void this.stop();
   }
 
-  resolveCollection(setting: string) {
-    const collection = this.#current?.collections.get(setting);
-    if (!collection) throw new Error(`Service ${this.record.id} has no collection ${setting}`);
+  resolveCollection(path: string) {
+    const collection = this.#current?.collections.get(path);
+    if (!collection) throw new Error(`Service ${this.record.id} has no collection ${path}`);
     return collection;
   }
 
@@ -255,11 +267,11 @@ export class Service {
 
     const { id, type } = this.record;
     this.#current = { signal, collections };
-    for (const [name, collection] of collections) {
+    for (const [path, collection] of collections) {
       // Before start() has finished, so it misses no change made after it read its records
       const stopListening = collection.onChange(records => {
         // Fails only when the process is gone, and then the service starts again anyway
-        plugin.request('data.changed', { service: id, collection: name, records }).catch(() => {});
+        plugin.request('data.changed', { service: id, collection: path, records }).catch(() => {});
       });
       signal.addEventListener('abort', stopListening);
     }
@@ -285,14 +297,6 @@ export class Service {
     for (const dependent of this.dependents) dependent.attemptStart();
   }
 
-  // The settings of one kind that the user filled in, with their names
-  #chosen<T>(kind: string) {
-    const { settings } = this.record;
-    return findSettingNames(this.definition, kind)
-      .filter(name => settings[name])
-      .map(name => [name, settings[name] as T] as const);
-  }
-
   #restart() {
     void this.stop();
     this.#setState('starting');
@@ -314,11 +318,17 @@ export class Service {
 
     const config: ServiceConfig = { settings: {}, collections: new Map() };
     for (const [name, setting] of Object.entries(definition.settings)) {
-      const { kind, label = name } = setting;
-      const value = kind === 'secret' ? secrets.get(record.id, name) : record.settings[name];
-      const buildError = (message: string) => new SettingError(message, { setting: name });
+      const value = setting.kind === 'secret' ? secrets.get(record.id, name) : record.settings[name];
+      if (setting.kind === 'list') assertList(name, setting, value);
+      config.settings[name] = value;
+    }
 
-      if (value === undefined || value === null) {
+    for (const leaf of listLeaves(definition.settings, config.settings)) {
+      const { path, setting, value } = leaf;
+      const label = labelOf(leaf);
+      const buildError = (message: string) => new SettingError(message, { setting: path });
+
+      if (value === undefined) {
         if (!setting.optional && !('default' in setting)) throw buildError(`${label} is missing`);
         continue;
       }
@@ -327,20 +337,16 @@ export class Service {
         const saved = value as SavedCollection;
         const collection = Collection.open(saved.id);
         if (!collection) throw buildError(`The collection for "${label}" does not exist`);
-        const fieldMap = buildFieldMap(name, setting, collection, saved);
-        config.collections.set(name, new LinkedCollection(collection, this.fullType, fieldMap));
-        continue;
-      }
-
-      if (setting.kind === 'service') {
+        const fieldMap = buildFieldMap(path, setting, collection, saved);
+        config.collections.set(path, new LinkedCollection(collection, this.fullType, fieldMap));
+      } else if (setting.kind === 'service') {
         const needed = Service.get(value as string);
         if (needed?.plugin !== plugin || needed?.record.type !== setting.type)
           throw buildError(`The service for "${label}" does not exist`);
-      } else if (setting.kind !== 'secret') {
+      } else if (setting.kind !== 'secret' && setting.kind !== 'picture') {
         const problem = problemWith(setting, value);
         if (problem) throw buildError(`${label} ${problem}`);
       }
-      config.settings[name] = value;
     }
     return config;
   }
@@ -349,17 +355,18 @@ export class Service {
     const { id, plugin, type } = this.record;
     if (!this.definition) throw new CoveError('The plugin for this service is not installed');
     assertLabel(label);
+    for (const leaf of listLeaves(this.definition.settings, input.settings)) {
+      // Neither could ever start
+      if (leaf.setting.kind === 'service' && leaf.value && leadsTo(leaf.value as string, id)) {
+        throw new CoveError(`The service for "${labelOf(leaf)}" needs this one, so choose another`);
+      }
+    }
 
     // Only what the definition lists, and never a secret, which must not end up in cove.db
     const settings: Record<string, unknown> = {};
     const changedSecrets: [name: string, value: string | null][] = [];
-    for (const [name, { kind, label = name }] of Object.entries(this.definition.settings)) {
+    for (const [name, { kind }] of Object.entries(this.definition.settings)) {
       const secret = input.secrets[name];
-      const needed = kind === 'service' && input.settings[name];
-      // Neither could ever start
-      if (needed && leadsTo(needed as string, id)) {
-        throw new CoveError(`The service for "${label}" needs this one, so choose another`);
-      }
       if (kind !== 'secret') {
         if (name in input.settings) settings[name] = input.settings[name];
       } else if (secret !== undefined) changedSecrets.push([name, secret]);
